@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 // La carte du monde vue par la créature : le sol, les plateformes (bords du haut
 // des fenêtres), les écrans. Swift pur, sans AppKit : testable sans écran.

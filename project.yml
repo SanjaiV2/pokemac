@@ -50,6 +50,9 @@ targets:
       - path: Creature/Tests
       - path: Commun
       - path: Creature/Monde/CarteMonde.swift
+      - path: Creature/Corps/MoteurPhysique.swift
+      - path: Creature/Corps/Comportement.swift
+      - path: Creature/Corps/Hasard.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pokemac.tests

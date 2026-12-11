@@ -1,52 +1,126 @@
 import AppKit
 import SpriteKit
 
-/// Chef d'orchestre de la créature : relie la carte du monde, les fenêtres de scène
-/// et le corps. C'est le seul objet que `App/` connaît côté A.
+/// Chef d'orchestre de la créature : relie la carte du monde, les fenêtres de scène,
+/// la physique, le comportement et l'apparence. C'est le seul objet que `App/` connaît côté A.
 @MainActor
 final class ControleurCreature {
     private let fenetres = GestionnaireFenetres()
     private let monde = ObservateurMonde()
-    private let creature = SKSpriteNode(
-        color: .systemOrange,
-        size: CGSize(width: Reglages.tailleCreature, height: Reglages.tailleCreature)
-    )
-    /// Position de la créature (milieu du bas), en coordonnées globales.
-    private var position = CGPoint.zero
-    var afficherPlateformes = true
+    private let apparence = Apparence()
+    private var physique = MoteurPhysique(position: .zero)
+    private var comportement = Comportement()
+    private var derniereImage: TimeInterval?
+    private var embarqueeJusqua: TimeInterval = 0
+    private var ecranActuel: Int?
+    var afficherPlateformes = false {
+        didSet { dessinerPlateformes() }
+    }
 
     func demarrer() {
-        creature.anchorPoint = CGPoint(x: 0.5, y: 0)
-        fenetres.surReconstruction = { [weak self] in self?.monde.lire(forcer: true) }
+        Son.precharger()
+        fenetres.surReconstruction = { [weak self] in self?.reconstruire() }
         fenetres.demarrer()
-        monde.surMiseAJour = { [weak self] carte in self?.carteMiseAJour(carte) }
+        monde.surMiseAJour = { [weak self] _ in self?.dessinerPlateformes() }
         monde.demarrer()
+        apparaitre()
+        reconstruire()
     }
 
-    /// Provisoire (A2) : la créature se pose sur la plus haute plateforme au milieu de l'écran principal.
-    private func carteMiseAJour(_ carte: CarteMonde) {
-        guard let ecran = carte.ecrans.first else { return }
-        let x = ecran.cadre.midX
-        if let plateforme = carte.plateformeSous(x: x, y: ecran.cadre.maxY) {
-            position = CGPoint(x: x, y: plateforme.y)
-        }
-        afficher(sur: ecran.index, carte: carte)
+    /// Elle arrive par le haut de l'écran principal et tombe sur ce qu'elle trouve.
+    private func apparaitre() {
+        guard let ecran = monde.carte.ecrans.first else { return }
+        physique = MoteurPhysique(position: CGPoint(x: ecran.cadre.midX, y: ecran.basBarreMenu))
+        physique.tomber()
     }
 
-    private func afficher(sur index: Int, carte: CarteMonde) {
-        guard fenetres.scenes.indices.contains(index) else { return }
-        let scene = fenetres.scenes[index]
-        if creature.scene !== scene {
-            creature.removeFromParent()
-            scene.addChild(creature)
-            fenetres.activer(ecran: index)
+    private func reconstruire() {
+        monde.lire(forcer: true)
+        ecranActuel = nil
+        for scene in fenetres.scenes {
+            scene.surImage = { [weak self] temps in self?.image(temps) }
         }
-        creature.position = scene.versLocal(position)
-        for (i, s) in fenetres.scenes.enumerated() {
+        placerSurEcran()
+        dessinerPlateformes()
+    }
+
+    // MARK: - Une image
+
+    private func image(_ temps: TimeInterval) {
+        let dt = min(temps - (derniereImage ?? temps), 1.0 / 20)
+        derniereImage = temps
+        guard dt > 0 else { return }
+
+        // Pendant qu'une fenêtre l'embarque, on relit les fenêtres à chaque image pour suivre sans à-coups.
+        if temps < embarqueeJusqua { monde.lire() }
+
+        let carte = monde.carte
+        let evenements = physique.avancer(dt: dt, carte: carte)
+        let signaux = comportement.decider(dt: dt, physique: &physique, carte: carte, evenements: evenements)
+        for signal in signaux { jouer(signal, temps: temps) }
+        if evenements.contains(.embarquee) { embarqueeJusqua = temps + 0.5 }
+        apparence.montrerBras(temps < embarqueeJusqua && physique.estAuSol)
+
+        placerSurEcran()
+    }
+
+    private func jouer(_ signal: SignalCorps, temps: TimeInterval) {
+        switch signal {
+        case .saute, .grimpe:
+            break
+        case .cri:
+            Son.cri.jouer()
+        case .atterrissage(let hauteur):
+            if hauteur > 20 { apparence.ecraser(force: hauteur / Reglages.hauteurEtourdie) }
+        case .etourdie:
+            apparence.ecraser(force: 1)
+            apparence.montrerEtoiles(true)
+            Son.rebond.jouer()
+        case .finEtourdie:
+            apparence.montrerEtoiles(false)
+        case .embarquee:
+            break
+        case .teleportee(let depart):
+            if let scene = scene(contenant: depart) { Apparence.fumee(dans: scene, a: scene.versLocal(depart)) }
+            placerSurEcran()
+            if let scene = apparence.scene { Apparence.fumee(dans: scene, a: apparence.position) }
+            Son.fumee.jouer()
+        }
+    }
+
+    // MARK: - Affichage
+
+    /// Met la créature dans la scène de l'écran où elle se trouve (un seul écran à la fois).
+    private func placerSurEcran() {
+        let carte = monde.carte
+        let point = CGPoint(x: physique.position.x, y: physique.position.y + 1)
+        guard let ecran = carte.ecran(contenant: point) ?? carte.ecranLePlusProche(de: point),
+              fenetres.scenes.indices.contains(ecran.index) else { return }
+        let scene = fenetres.scenes[ecran.index]
+        if ecranActuel != ecran.index || apparence.scene !== scene {
+            apparence.removeFromParent()
+            scene.addChild(apparence)
+            ecranActuel = ecran.index
+            derniereImage = nil
+            fenetres.activer(ecran: ecran.index)
+        }
+        apparence.position = scene.versLocal(physique.position)
+    }
+
+    private func scene(contenant point: CGPoint) -> SceneCreature? {
+        guard let ecran = monde.carte.ecranLePlusProche(de: point), fenetres.scenes.indices.contains(ecran.index) else { return nil }
+        return fenetres.scenes[ecran.index]
+    }
+
+    private func dessinerPlateformes() {
+        let carte = monde.carte
+        for (i, scene) in fenetres.scenes.enumerated() {
             if afficherPlateformes {
-                s.dessinerPlateformes(carte.plateformes.filter { carte.ecran(contenant: CGPoint(x: $0.xMin, y: $0.y))?.index == i })
+                scene.dessinerPlateformes(carte.plateformes.filter {
+                    carte.ecranLePlusProche(de: CGPoint(x: $0.xMin + 1, y: $0.y))?.index == i
+                })
             } else {
-                s.effacerPlateformes()
+                scene.effacerPlateformes()
             }
         }
     }
