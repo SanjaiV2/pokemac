@@ -19,9 +19,11 @@ final class CapteurAppActive: Capteur {
         ) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             let identifiant = app?.bundleIdentifier
-            MainActor.assumeIsolated { self?.signaler(identifiant) }
+            let url = app?.bundleURL
+            MainActor.assumeIsolated { self?.signaler(identifiant, url: url) }
         }
-        signaler(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        let devant = NSWorkspace.shared.frontmostApplication
+        signaler(devant?.bundleIdentifier, url: devant?.bundleURL)
     }
 
     func arreter() {
@@ -29,10 +31,10 @@ final class CapteurAppActive: Capteur {
         observateur = nil
     }
 
-    private func signaler(_ identifiant: String?) {
+    private func signaler(_ identifiant: String?, url: URL?) {
         // Cliquer sur la créature active notre propre app : ce n'est pas un changement d'activité.
         guard identifiant != Bundle.main.bundleIdentifier else { return }
-        let categorie = ClassificateurApp.categorie(de: identifiant)
+        let categorie = ClassificateurApp.categorie(de: identifiant, urlApp: url)
         guard categorie != derniere else { return }
         derniere = categorie
         emettre(.appActive(categorie: categorie))
