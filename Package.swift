@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 // Sert seulement à lancer les tests de la logique de la créature (Swift pur, sans écran) :
 //     swift test
 // L'app elle-même se compile avec le projet Xcode PokeMac/PokeMac.xcodeproj.
@@ -11,6 +11,8 @@ let package = Package(
         .testTarget(
             name: "LogiqueCreatureTests",
             path: ".",
+            // Données lues par l'app depuis son bundle ; les tests les lisent directement.
+            exclude: ["Systeme/Capteurs/TableApps.json"],
             sources: [
                 "Tests",
                 "Commun",
@@ -23,7 +25,10 @@ let package = Package(
                 "Creature/Cerveau",
                 "Creature/Accueil/ProfilCreature.swift",
                 "Creature/Accueil/StockageProvisoire.swift",
-            ]
+                "Systeme",
+            ],
+            // Comme le projet Xcode : tout est isolé sur le fil principal par défaut.
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]
 )
