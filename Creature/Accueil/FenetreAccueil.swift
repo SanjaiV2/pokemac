@@ -34,7 +34,7 @@ private struct VueAccueil: View {
     @State private var espece: Espece?
     @State private var nom = ""
     @State private var suggestions: [String] = []
-    @State private var teinte = Teinte.orange
+    @State private var teinte = Couleur.Teinte.orange
     @State private var hasard = Hasard()
 
     var body: some View {
@@ -93,7 +93,7 @@ private struct VueAccueil: View {
                 .frame(width: 260)
                 .onSubmit(naitre)
             HStack(spacing: 10) {
-                ForEach(Teinte.allCases, id: \.self) { choix in
+                ForEach(Couleur.Teinte.allCases, id: \.self) { choix in
                     Circle()
                         .fill(couleur(choix))
                         .frame(width: 26, height: 26)
@@ -113,12 +113,12 @@ private struct VueAccueil: View {
 
     private func naitre() {
         guard let espece, let nom = Naissance.nomValide(nom) else { return }
-        valider(ProfilCreature(espece: espece, nom: nom, teinte: teinte,
-                               brillante: Naissance.tirerBrillante(hasard: &hasard), anniversaire: Date()))
+        valider(Naissance.profil(espece: espece, nom: nom, teinte: teinte,
+                                 brillante: Naissance.tirerBrillante(hasard: &hasard), le: Date()))
     }
 }
 
-func couleur(_ teinte: Teinte) -> Color {
+func couleur(_ teinte: Couleur.Teinte) -> Color {
     let (r, v, b) = teinte.rvb
     return Color(red: r, green: v, blue: b)
 }
@@ -126,7 +126,7 @@ func couleur(_ teinte: Teinte) -> Color {
 /// Une créature provisoire qui bouge à la façon de son espèce (l'accueil est court : on peut animer en continu).
 private struct PetiteCreature: View {
     let espece: Espece
-    let teinte: Teinte
+    let teinte: Couleur.Teinte
 
     var body: some View {
         TimelineView(.animation) { contexte in

@@ -23,14 +23,16 @@ struct AccueilTests {
     }
 
     @Test func leProfilSeGardeEtSeRelit() throws {
-        let profil = ProfilCreature(espece: .reveur, nom: "Moka", teinte: .violet, brillante: true,
-                                    anniversaire: Date(timeIntervalSince1970: 1_800_000_000))
-        let relu = try JSONDecoder().decode(ProfilCreature.self, from: JSONEncoder().encode(profil))
+        let profil = Naissance.profil(espece: .reveur, nom: "Moka", teinte: .violet, brillante: true,
+                                      le: Date(timeIntervalSince1970: 1_800_000_000))
+        let donnees = try JSONEncoder().encode(StockageProvisoire.Sauvegarde(profil))
+        let relu = try JSONDecoder().decode(StockageProvisoire.Sauvegarde.self, from: donnees).profil
         #expect(relu == profil)
+        #expect(relu?.stade == .bebe)
     }
 
     @Test func sixEspecesEtHuitTeintes() {
         #expect(Espece.allCases.count == 6)
-        #expect(Teinte.allCases.count == 8)
+        #expect(Couleur.Teinte.allCases.count == 8)
     }
 }

@@ -1,11 +1,9 @@
 import Foundation
 
-// PROVISOIRE (le modèle appartient à B) : ce que l'écran d'accueil choisit — espèce, nom,
-// couleur, brillante ou non, date d'anniversaire. À remplacer par le modèle de B (SwiftData).
+// Ce que l'écran d'accueil ajoute aux types du Contrat (Espece, Couleur, ProfilCreature appartiennent à B) :
+// textes et symboles des espèces, couleurs des teintes, prénoms, tirage « brillante ».
 
-enum Espece: String, CaseIterable, Codable, Sendable {
-    case codeur, reveur, gamer, lecteur, bavard, toucheATout
-
+extension Espece {
     var nom: String {
         switch self {
         case .codeur: "Codeur"
@@ -41,33 +39,20 @@ enum Espece: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Les 8 teintes proposées.
-enum Teinte: Int, CaseIterable, Codable, Sendable {
-    case orange, rouge, rose, violet, bleu, turquoise, vert, jaune
-
-    /// Rouge, vert, bleu entre 0 et 1.
+extension Couleur.Teinte {
+    /// Rouge, vert, bleu entre 0 et 1 (provisoire, en attendant la palette des dessins).
     var rvb: (Double, Double, Double) {
         switch self {
-        case .orange: (1.00, 0.58, 0.20)
         case .rouge: (0.93, 0.30, 0.30)
-        case .rose: (0.98, 0.55, 0.72)
-        case .violet: (0.62, 0.45, 0.90)
-        case .bleu: (0.30, 0.56, 0.96)
-        case .turquoise: (0.25, 0.78, 0.78)
-        case .vert: (0.40, 0.78, 0.38)
+        case .orange: (1.00, 0.58, 0.20)
         case .jaune: (0.97, 0.80, 0.25)
+        case .vert: (0.40, 0.78, 0.38)
+        case .bleu: (0.30, 0.56, 0.96)
+        case .violet: (0.62, 0.45, 0.90)
+        case .rose: (0.98, 0.55, 0.72)
+        case .gris: (0.62, 0.64, 0.68)
         }
     }
-}
-
-struct ProfilCreature: Codable, Equatable, Sendable {
-    var espece: Espece
-    var nom: String
-    var teinte: Teinte
-    /// 1 chance sur 50 : une version « brillante », tirée une seule fois à la naissance.
-    var brillante: Bool
-    /// L'anniversaire = la date du premier lancement.
-    var anniversaire: Date
 }
 
 enum Naissance {
@@ -91,5 +76,12 @@ enum Naissance {
         let nom = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !nom.isEmpty else { return nil }
         return String(nom.prefix(Reglages.longueurMaxNom))
+    }
+
+    /// Le profil d'une créature qui vient de naître (curseurs au milieu, aucun objet, bébé).
+    static func profil(espece: Espece, nom: String, teinte: Couleur.Teinte, brillante: Bool, le date: Date) -> ProfilCreature {
+        ProfilCreature(espece: espece, couleur: Couleur(teinte: teinte, brillante: brillante), nom: nom,
+                       anniversaire: date, curseurs: Personnalite(energie: 50, calin: 50, sociabilite: 50),
+                       objetsGagnes: [], objetsPortes: [], stade: .bebe, joursActifs: 0, souvenirs: [])
     }
 }

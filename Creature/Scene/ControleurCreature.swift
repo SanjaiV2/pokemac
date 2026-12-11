@@ -57,8 +57,8 @@ final class ControleurCreature {
 
     func appliquer(_ profil: ProfilCreature) {
         self.profil = profil
-        let (r, v, b) = profil.teinte.rvb
-        apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.brillante)
+        let (r, v, b) = profil.couleur.teinte.rvb
+        apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
     }
 
     /// Une bulle au-dessus de sa tête (symbole).

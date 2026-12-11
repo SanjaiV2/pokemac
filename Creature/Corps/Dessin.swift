@@ -3,10 +3,9 @@ import QuartzCore
 
 /// Calque sans animation implicite : quand on change sa position à chaque image,
 /// il saute directement à la nouvelle valeur (les animations explicites marchent toujours).
-class Calque: CALayer {
+nonisolated class Calque: CALayer {
     override init() {
         super.init()
-        contentsScale = NSScreen.main?.backingScaleFactor ?? 2
     }
 
     override init(layer: Any) {
@@ -75,6 +74,7 @@ enum Dessin {
     /// Un calque qui affiche une image à sa taille en points.
     static func calque(image: CGImage?) -> Calque {
         let calque = Calque()
+        calque.contentsScale = echelle
         calque.contents = image
         if let image {
             calque.bounds = CGRect(x: 0, y: 0, width: CGFloat(image.width) / echelle, height: CGFloat(image.height) / echelle)

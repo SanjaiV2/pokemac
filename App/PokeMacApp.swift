@@ -18,6 +18,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     // Provisoire : remplacé par la fiche et le menu de B.
     private lazy var menuProvisoire = MenuProvisoire(creature: creature)
     private let accueil = FenetreAccueil()
+    /// Les capteurs de B : leurs événements vont au cerveau de la créature.
+    private lazy var capteurs = CentraleCapteurs { [weak self] evenement in self?.creature.recevoir(evenement) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         creature.surDemande = { [weak self] demande in self?.menuProvisoire.repondre(demande) }
@@ -35,6 +37,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     private func naitre(_ profil: ProfilCreature, nouvelle: Bool) {
         creature.appliquer(profil)
         creature.demarrer()
-        if nouvelle { creature.direBulle(profil.brillante ? "✨" : "👋") }
+        capteurs.demarrer()
+        if nouvelle { creature.direBulle(profil.couleur.brillante ? "✨" : "👋") }
     }
 }
