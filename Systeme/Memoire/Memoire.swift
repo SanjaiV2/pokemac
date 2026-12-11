@@ -1,0 +1,224 @@
+// La mémoire locale de la créature (SwiftData), sur le Mac uniquement.
+//  - garde le `ProfilCreature` du Contrat (un seul) ;
+//  - compte le temps éveillé et le temps d'usage par catégorie, jour par jour ;
+//  - ajoute les « jours actifs » au profil (30 min de Mac éveillé avec l'app ouverte) ;
+//  - fait évoluer les curseurs de personnalité une fois par journée terminée (±2 max).
+// Elle écoute les événements des capteurs via `recevoir(_:)`.
+
+import AppKit
+import SwiftData
+
+final class Memoire {
+    let conteneur: ModelContainer
+    private var contexte: ModelContext { conteneur.mainContext }
+    private var compteur: CompteurActivite
+    private var minuteur: Timer?
+    private var observateurFin: NSObjectProtocol?
+    private let horloge: () -> Date
+    private let calendrier: Calendar
+    private var dernierJourEntretenu: Date?
+
+    /// - Parameters:
+    ///   - url: fichier de la base (nil = emplacement par défaut, dans le conteneur de l'app).
+    ///   - enMemoire: base jetable, pour les tests.
+    ///   - horloge, calendrier: remplaçables pour les tests.
+    init(url: URL? = nil, enMemoire: Bool = false,
+         horloge: @escaping () -> Date = Date.init, calendrier: Calendar = .current) throws {
+        let configuration: ModelConfiguration
+        if enMemoire {
+            configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        } else if let url {
+            configuration = ModelConfiguration(url: url)
+        } else {
+            configuration = ModelConfiguration("PokeMac")
+        }
+        conteneur = try ModelContainer(for: ProfilStocke.self, JourneeStockee.self, configurations: configuration)
+        conteneur.mainContext.autosaveEnabled = false
+        self.horloge = horloge
+        self.calendrier = calendrier
+        compteur = CompteurActivite(debut: horloge(), calendrier: calendrier)
+    }
+
+    // MARK: - Profil
+
+    /// Le profil de la créature, ou nil avant l'écran d'accueil.
+    var profil: ProfilCreature? { profilStocke?.profil }
+
+    /// Naissance de la créature (écran d'accueil) : curseurs de départ selon l'espèce,
+    /// variante brillante 1 fois sur 50, anniversaire = maintenant.
+    @discardableResult
+    func creerProfil(espece: Espece, teinte: Couleur.Teinte, nom: String, brillante: Bool? = nil) -> ProfilCreature {
+        let p = ProfilCreature(
+            espece: espece,
+            couleur: Couleur(teinte: teinte,
+                             brillante: brillante ?? (Int.random(in: 1...ReglagesMemoire.chanceBrillante) == 1)),
+            nom: nom,
+            anniversaire: horloge(),
+            curseurs: EvolutionPersonnalite.initiale(pour: espece),
+            objetsGagnes: [],
+            objetsPortes: [],
+            stade: .bebe,
+            joursActifs: 0,
+            souvenirs: []
+        )
+        if let ancien = profilStocke { contexte.delete(ancien) }
+        contexte.insert(ProfilStocke(p))
+        // Si l'app tournait déjà depuis 30 min aujourd'hui, ce jour compte.
+        verifierJourActif(calendrier.startOfDay(for: horloge()))
+        sauvegarder()
+        return profil ?? p
+    }
+
+    /// Enregistre un profil modifié (objets portés, stade…).
+    func enregistrer(_ p: ProfilCreature) {
+        if let stocke = profilStocke { stocke.mettreAJour(depuis: p) } else { contexte.insert(ProfilStocke(p)) }
+        sauvegarder()
+    }
+
+    /// Ajoute un souvenir ; seuls les 10 derniers sont gardés.
+    func ajouterSouvenir(_ texte: String) {
+        guard var p = profil else { return }
+        p.souvenirs.append(Souvenir(date: horloge(), texte: texte))
+        p.souvenirs = Array(p.souvenirs.suffix(ReglagesMemoire.nombreSouvenirs))
+        enregistrer(p)
+    }
+
+    /// Une caresse (sert au curseur « câlin »). À brancher par A, voir la fiche de journal.
+    func noterCaresse() {
+        let j = journee(calendrier.startOfDay(for: horloge()))
+        j.caresses = (j.caresses ?? 0) + 1
+        sauvegarder()
+    }
+
+    // MARK: - Activité
+
+    /// Compte le temps qui passe toutes les minutes.
+    func demarrer() {
+        guard minuteur == nil else { return }
+        let t = Timer.scheduledTimer(withTimeInterval: ReglagesMemoire.intervalleComptage, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.compter(enregistrer: true) }
+        }
+        t.tolerance = 5
+        minuteur = t
+        // Quand l'app quitte, on enregistre la dernière minute entamée.
+        observateurFin = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.arreter() }
+        }
+        compter(enregistrer: true)
+    }
+
+    func arreter() {
+        compter(enregistrer: true)
+        minuteur?.invalidate()
+        minuteur = nil
+        if let observateurFin { NotificationCenter.default.removeObserver(observateurFin) }
+        observateurFin = nil
+    }
+
+    /// À brancher sur les événements des capteurs.
+    func recevoir(_ evenement: EvenementSysteme) {
+        compter(enregistrer: false)          // clore la période précédente avec l'ancien état
+        compteur.recevoir(evenement)
+        switch evenement {
+        case .veille, .verrouillage: sauvegarder()
+        default: break
+        }
+    }
+
+    /// Ajoute le temps écoulé, compte les jours actifs, fait évoluer les curseurs.
+    func compter(enregistrer: Bool) {
+        let maintenant = horloge()
+        if let inc = compteur.avancer(jusqua: maintenant) {
+            let j = journee(inc.jour)
+            j.secondesEveille += inc.secondesEveille
+            if let c = inc.categorie {
+                j.secondesParCategorie[c.rawValue, default: 0] += inc.secondesUsage
+            }
+            verifierJourActif(inc.jour)
+        }
+        let aujourdhui = calendrier.startOfDay(for: maintenant)
+        if dernierJourEntretenu != aujourdhui {
+            appliquerCurseurs(avant: aujourdhui)
+            purger(avant: aujourdhui)
+            dernierJourEntretenu = aujourdhui
+        }
+        if enregistrer { sauvegarder() }
+    }
+
+    // MARK: - Statistiques (restent sur le Mac)
+
+    /// L'usage d'une journée (vide si rien n'a été compté).
+    func usage(le date: Date) -> UsageJournee {
+        journeeExistante(calendrier.startOfDay(for: date))?.usage ?? UsageJournee()
+    }
+
+    /// L'usage des `n` derniers jours, du plus ancien au plus récent (aujourd'hui inclus).
+    func usage(derniersJours n: Int) -> [UsageJournee] {
+        let aujourdhui = calendrier.startOfDay(for: horloge())
+        return (0..<n).reversed().map { decalage in
+            usage(le: calendrier.date(byAdding: .day, value: -decalage, to: aujourdhui) ?? aujourdhui)
+        }
+    }
+
+    // MARK: - Interne
+
+    private var profilStocke: ProfilStocke? {
+        try? contexte.fetch(FetchDescriptor<ProfilStocke>()).first
+    }
+
+    private func journeeExistante(_ jour: Date) -> JourneeStockee? {
+        var requete = FetchDescriptor<JourneeStockee>(predicate: #Predicate { $0.jour == jour })
+        requete.fetchLimit = 1
+        return try? contexte.fetch(requete).first
+    }
+
+    private func journee(_ jour: Date) -> JourneeStockee {
+        if let j = journeeExistante(jour) { return j }
+        let j = JourneeStockee(jour: jour)
+        contexte.insert(j)
+        return j
+    }
+
+    /// Le jour devient « actif » au passage des 30 min ; il est ajouté une seule fois au profil.
+    private func verifierJourActif(_ jour: Date) {
+        guard let j = journeeExistante(jour), !j.compteeActive,
+              j.secondesEveille >= ReglagesMemoire.seuilJourActif,
+              let stocke = profilStocke else { return }
+        stocke.joursActifs += 1
+        j.compteeActive = true
+    }
+
+    /// Chaque journée terminée et active fait évoluer les curseurs une seule fois.
+    /// Les journées d'avant la naissance de la créature ne comptent pas.
+    private func appliquerCurseurs(avant aujourdhui: Date) {
+        let requete = FetchDescriptor<JourneeStockee>(
+            predicate: #Predicate { $0.jour < aujourdhui && !$0.curseursAppliques },
+            sortBy: [SortDescriptor(\.jour)]
+        )
+        guard let journees = try? contexte.fetch(requete), !journees.isEmpty else { return }
+        let stocke = profilStocke
+        let naissance = stocke.map { calendrier.startOfDay(for: $0.anniversaire) }
+        for j in journees {
+            if let stocke, let naissance, j.jour >= naissance, j.compteeActive {
+                var p = stocke.profil
+                p.curseurs = EvolutionPersonnalite.evoluer(p.curseurs, apres: j.usage)
+                stocke.mettreAJour(depuis: p)
+            }
+            j.curseursAppliques = true
+        }
+    }
+
+    /// Les statistiques de plus de 90 jours sont effacées.
+    private func purger(avant aujourdhui: Date) {
+        guard let limite = calendrier.date(byAdding: .day, value: -ReglagesMemoire.conservationStats, to: aujourdhui)
+        else { return }
+        try? contexte.delete(model: JourneeStockee.self, where: #Predicate { $0.jour < limite })
+    }
+
+    private func sauvegarder() {
+        guard contexte.hasChanges else { return }
+        do { try contexte.save() } catch { print("[Mémoire] enregistrement impossible : \(error)") }
+    }
+}
