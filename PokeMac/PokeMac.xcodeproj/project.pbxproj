@@ -29,7 +29,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Interface/.gitkeep,
-				Memoire/.gitkeep,
 			);
 			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
 		};
