@@ -73,6 +73,8 @@ enum Reglages {
     static let sautAuHasardMax: TimeInterval = 35
 
     // MARK: Cerveau
+    /// Le cerveau réfléchit 4 fois par seconde (pas besoin de plus).
+    static let ticsCerveauParSeconde: Double = 4
     /// Une réaction forte (venue du système) toutes les 5 minutes au plus.
     static let reposReactionForte: TimeInterval = 300
     /// Elle change d'activité de fond au plus une fois toutes les 20 secondes.

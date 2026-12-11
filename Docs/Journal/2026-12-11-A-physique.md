@@ -27,4 +27,4 @@ Tout est dans `Commun/Reglages.swift` : `vitesseMarche`, `gravite`, `porteeSaut`
 - L'escalade démarre directement contre le mur (pas de marche jusqu'au mur).
 - Le saut est calculé image par image : elle atterrit à quelques points près de la cible.
 - Toujours un carré : les vraies poses arrivent en A7.
-- Mesuré : environ 1 % de CPU pendant qu'elle se promène.
+- CPU : la première mesure (~1 %) était fausse (mauvaise lecture de `ps`). Mesuré correctement : ~7 % avec SpriteKit ; corrigé en A4 (Core Animation, 1,45 %).

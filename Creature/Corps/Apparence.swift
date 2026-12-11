@@ -14,6 +14,11 @@ final class Apparence {
     private let brasDroit = Calque()
     private var etoiles: Calque?
     private var couleur = NSColor.systemOrange
+    private var grise = false
+    private var pale = false
+    private var accessoireCalque: Calque?
+    private var accessoireActuel: String?
+    private var postureActuelle = NiveauSommeil.eveillee
 
     init() {
         let cadre = CGRect(x: 0, y: 0, width: taille, height: taille)
@@ -100,7 +105,20 @@ final class Apparence {
 
     /// Couleur grisée (bouderie) ou normale.
     func griser(_ actif: Bool) {
-        let cible = (actif ? NSColor.systemGray : couleur).cgColor
+        grise = actif
+        appliquerCouleur()
+    }
+
+    /// Pâle quand la batterie est presque vide.
+    func palir(_ actif: Bool) {
+        guard actif != pale else { return }
+        pale = actif
+        appliquerCouleur()
+    }
+
+    private func appliquerCouleur() {
+        let teinte = grise ? NSColor.systemGray : pale ? (couleur.blended(withFraction: 0.5, of: .white) ?? couleur) : couleur
+        let cible = teinte.cgColor
         for calque in [forme, brasGauche, brasDroit] {
             let transition = CABasicAnimation(keyPath: "backgroundColor")
             transition.fromValue = calque.backgroundColor
@@ -109,6 +127,37 @@ final class Apparence {
             calque.backgroundColor = cible
             calque.add(transition, forKey: "couleur")
         }
+    }
+
+    /// Debout, assise, allongée, endormie (provisoire : le corps se tasse).
+    func posture(_ niveau: NiveauSommeil) {
+        guard niveau != postureActuelle else { return }
+        postureActuelle = niveau
+        let (hauteur, largeur): (CGFloat, CGFloat) = switch niveau {
+        case .eveillee: (1, 1)
+        case .assise: (0.82, 1)
+        case .allongee: (0.6, 1.15)
+        case .dort: (0.55, 1.2)
+        }
+        let cadre = CGRect(x: taille * (1 - largeur) / 2, y: 0, width: taille * largeur, height: taille * hauteur)
+        let transition = CABasicAnimation(keyPath: "bounds")
+        transition.fromValue = forme.bounds
+        transition.duration = 0.4
+        forme.frame = cadre
+        forme.add(transition, forKey: "posture")
+    }
+
+    /// Un petit objet à côté d'elle (emoji provisoire), ou rien.
+    func accessoire(_ texte: String?) {
+        guard texte != accessoireActuel else { return }
+        accessoireActuel = texte
+        accessoireCalque?.removeFromSuperlayer()
+        accessoireCalque = nil
+        guard let texte else { return }
+        let calque = Dessin.calque(image: Dessin.symbole(texte, taille: 18))
+        calque.position = texte == "💤" ? CGPoint(x: taille * 0.85, y: taille * 0.9) : CGPoint(x: taille + 8, y: taille * 0.35)
+        racine.addSublayer(calque)
+        accessoireCalque = calque
     }
 
     /// Trois étoiles qui tournent au-dessus de la tête (étourdie, tournis).

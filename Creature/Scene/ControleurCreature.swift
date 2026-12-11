@@ -12,6 +12,8 @@ final class ControleurCreature {
     var comportement = Comportement()
     var gestes = DetecteurGestes()
     var interaction = EtatInteraction()
+    var cerveau = Cerveau(maintenant: CACurrentMediaTime())
+    var prochainTicCerveau: TimeInterval = 0
     /// A → B : la créature demande d'ouvrir la fiche ou le menu.
     var surDemande: ((DemandeCreature) -> Void)?
     var afficherPlateformes = false {
@@ -81,6 +83,10 @@ final class ControleurCreature {
             monde.lire()
         }
 
+        if t >= prochainTicCerveau {
+            prochainTicCerveau = t + 1 / Reglages.ticsCerveauParSeconde
+            penser(t: t)
+        }
         suivreLaSouris(t: t)
 
         let carte = monde.carte
@@ -91,11 +97,12 @@ final class ControleurCreature {
         apparence.montrerBras(t < embarqueeJusqua && physique.estAuSol)
 
         placer()
-        let rapide = !physique.estAuSol || interaction.enCourse
+        // 30 images/s quand elle marche tranquillement, dort, ou que le Mac est sur batterie.
+        let rapide = (!physique.estAuSol || interaction.enCourse) && cerveau.branche && cerveau.sommeil < .dort
         fenetres.changerImagesParSeconde(rapide ? Reglages.imagesParSeconde : Reglages.imagesParSecondeCalme)
     }
 
-    private func jouer(_ signal: SignalCorps) {
+    func jouer(_ signal: SignalCorps) {
         switch signal {
         case .saute, .grimpe, .embarquee:
             break

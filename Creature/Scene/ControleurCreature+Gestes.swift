@@ -2,7 +2,8 @@ import AppKit
 
 /// Ce que les gestes ont déclenché et qui dure un moment.
 struct EtatInteraction {
-    var boudeJusqua: TimeInterval = 0
+    /// La couleur grise affichée (suit la bouderie du cerveau).
+    var grisee = false
     var immobileJusqua: TimeInterval = 0
     var prochainBond: TimeInterval = 0
     var enCourse = false
@@ -10,7 +11,7 @@ struct EtatInteraction {
 
 /// Les gestes de la souris : chaque interaction = un son + une animation, tout de suite (règle d'or n° 7).
 extension ControleurCreature {
-    var boude: Bool { maintenant < interaction.boudeJusqua }
+    var boude: Bool { cerveau.boude(a: maintenant) }
 
     /// À chaque image : la souris, la capture des clics, la chasse, la créature tenue.
     func suivreLaSouris(t: TimeInterval) {
@@ -25,9 +26,10 @@ extension ControleurCreature {
         fenetres.capter(gestes.capte)
         detectes.forEach { traiter($0, souris: souris, t: t) }
 
-        if interaction.boudeJusqua > 0, t >= interaction.boudeJusqua {
-            interaction.boudeJusqua = 0
-            apparence.griser(false)
+        let boudeuse = cerveau.boude(a: t)
+        if boudeuse != interaction.grisee {
+            interaction.grisee = boudeuse
+            apparence.griser(boudeuse)
         }
 
         if gestes.enChasse, !boude {
@@ -35,8 +37,8 @@ extension ControleurCreature {
         } else if interaction.enCourse, comportement.destinationX == nil {
             interaction.enCourse = false
         }
-        physique.facteurVitesse = interaction.enCourse ? Reglages.facteurCourse : 1
-        comportement.immobile = boude || t < interaction.immobileJusqua
+        physique.facteurVitesse = interaction.enCourse ? Reglages.facteurCourse : cerveau.facteurVitesse
+        comportement.immobile = boude || t < interaction.immobileJusqua || doitResterSurPlace
     }
 
     /// Les clics captés par la fenêtre de scène.
@@ -62,7 +64,9 @@ extension ControleurCreature {
             comportement.destinationX = x + (souris.x < x ? 1 : -1) * Reglages.distanceSePousser
 
         case .clic:
-            if boude {
+            if let reaction = cerveau.interaction(.clic, a: t) {
+                jouer(reaction)
+            } else if boude {
                 apparence.trembler()
                 Son.boude.jouer()
             } else {
@@ -72,8 +76,7 @@ extension ControleurCreature {
             }
 
         case .clicsRapides:
-            interaction.boudeJusqua = t + Reglages.dureeBoude
-            apparence.griser(true)
+            _ = cerveau.interaction(.clicsRapides, a: t)
             apparence.bulle("💢")
             Son.boude.jouer()
             comportement.destinationX = x + (souris.x < x ? 1 : -1) * 2 * Reglages.distanceSePousser
@@ -88,6 +91,7 @@ extension ControleurCreature {
             surDemande?(.ouvrirMenu(x: souris.x, y: souris.y))
 
         case .attrape:
+            _ = cerveau.interaction(.attrape, a: t)
             physique.attraper()
             comportement.destinationX = nil
             apparence.gigoter(true)
@@ -101,18 +105,17 @@ extension ControleurCreature {
         case .lance(let vitesse):
             apparence.gigoter(false)
             physique.lancer(vitesse: vitesse)
+            _ = cerveau.interaction(.lancer, a: t)
             Son.cri.jouer()
 
         case .lancersRepetes:
+            _ = cerveau.interaction(.lancersRepetes, a: t)
             comportement.etourdir(duree: Reglages.dureeTournis)
             apparence.montrerEtoiles(true)
             apparence.bulle("💫")
 
         case .caresse:
-            if boude {
-                interaction.boudeJusqua = 0
-                apparence.griser(false)
-            }
+            _ = cerveau.interaction(.caresse, a: t)
             interaction.immobileJusqua = t + 2
             apparence.envol("♥")
             Son.ronron.jouer()

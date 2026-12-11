@@ -28,6 +28,6 @@ Lancer les tests : `xcodebuild -project PokeMac.xcodeproj -scheme PokeMac test` 
 - Couper les traits verts : `ControleurCreature.swift`, `afficherPlateformes`.
 
 ## Limites connues
-- Mesuré : 1,5 à 1,8 % de CPU sur un Mac Apple Silicon. Pas testé sur un vieux Mac Intel.
+- CPU : la lecture des fenêtres seule coûte ~1 % à 15 fois/s, d'où 8 fois/s depuis A4 (la mesure de départ, 1,5 à 1,8 %, était fausse). Pas testé sur un vieux Mac Intel.
 - Pas encore testé avec des apps Electron ou des jeux (la liste d'exceptions est vide pour l'instant).
 - Si le Dock est en masquage automatique, le sol est le bas de l'écran.

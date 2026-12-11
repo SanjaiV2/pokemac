@@ -27,6 +27,12 @@ final class ObservateurMonde {
         self.minuteur = minuteur
     }
 
+    /// La fenêtre la plus en avant de l'app au premier plan (sans permission).
+    var fenetreActive: FenetreMonde? {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        return carte.fenetres.first { $0.pid == pid }
+    }
+
     func arreter() {
         minuteur?.invalidate()
         minuteur = nil
