@@ -5,6 +5,8 @@
 //   nuit     0 h - 2 h
 //   tardNuit 2 h - 6 h
 // Hors de ces créneaux, rien n'est émis.
+// L'heure de coucher (réglages, 23 h par défaut) décale le soir, la nuit et le tard dans la nuit :
+// avec un coucher à 1 h → soir 1 h - 2 h, nuit 2 h - 4 h, tardNuit 4 h - 6 h.
 
 import AppKit
 
@@ -13,6 +15,8 @@ final class CapteurHeure: Capteur {
     private var minuteur: Timer?
     private var observateurs: [(NotificationCenter, NSObjectProtocol)] = []
     private var dernier: Creneau?
+    /// Heure de coucher choisie dans les réglages (B7), lue à chaque relevé.
+    static var heureCoucher = ReglagesPreferences.heureCoucherDefaut
 
     init(emettre: @escaping Emetteur) {
         self.emettre = emettre
@@ -46,21 +50,25 @@ final class CapteurHeure: Capteur {
     }
 
     private func relever() {
-        let creneau = Self.creneau(pour: Date())
+        let creneau = Self.creneau(pour: Date(), coucher: Self.heureCoucher)
         defer { dernier = creneau }
         guard let creneau, creneau != dernier else { return }
         emettre(.creneauHoraire(creneau))
     }
 
-    static func creneau(pour date: Date, calendrier: Calendar = .current) -> Creneau? {
+    static func creneau(pour date: Date, coucher: Int = ReglagesPreferences.heureCoucherDefaut,
+                        calendrier: Calendar = .current) -> Creneau? {
         let c = calendrier.dateComponents([.hour, .minute], from: date)
         let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let debutSoir = ((coucher % 24) + 24) % 24 * 60
+        let depuisSoir = (minutes - debutSoir + 1440) % 1440
+        let finNuit = (360 - debutSoir + 1440) % 1440  // 6 h du matin, compté depuis le soir
+        if depuisSoir < 60 { return .soir }
+        if depuisSoir < 180 { return .nuit }
+        if depuisSoir < finNuit { return .tardNuit }
         switch minutes {
-        case 0..<120: return .nuit
-        case 120..<360: return .tardNuit
         case 360..<540: return .matin
         case 720..<810: return .midi
-        case 1380..<1440: return .soir
         default: return nil
         }
     }

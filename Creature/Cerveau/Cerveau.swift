@@ -119,6 +119,12 @@ struct Cerveau: Sendable {
         }
     }
 
+    /// Réglages de B : famille « heure » coupée, ou plus aucun créneau à la nouvelle heure de coucher.
+    /// Elle oublie le créneau en cours (sinon « au lit ? » continuerait toute la journée).
+    mutating func oublierCreneau() {
+        creneau = nil
+    }
+
     // MARK: - Interactions (gestes)
 
     /// Renvoie une réaction qui remplace la réponse normale au geste (ex. panique si batterie très faible).
