@@ -116,6 +116,7 @@ extension ControleurCreature {
 
         case .caresse:
             _ = cerveau.interaction(.caresse, a: t)
+            surCaresse?()
             interaction.immobileJusqua = t + 2
             apparence.envol("♥")
             Son.ronron.jouer()

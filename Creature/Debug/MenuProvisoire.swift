@@ -5,6 +5,8 @@ import AppKit
 @MainActor
 final class MenuProvisoire: NSObject {
     private weak var creature: ControleurCreature?
+    /// Efface le profil gardé par la mémoire de B (branché dans `App/`).
+    var surEffacerProfil: (() -> Void)?
     private lazy var panneau = PanneauDebug { [weak self] evenement in self?.creature?.recevoir(evenement) }
 
     init(creature: ControleurCreature) {
@@ -48,7 +50,7 @@ final class MenuProvisoire: NSObject {
     }
 
     @objc private func effacerProfil() {
-        StockageProvisoire.effacer()
+        surEffacerProfil?()
     }
 
     @objc private func quitter() {
