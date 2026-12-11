@@ -20,6 +20,12 @@ final class Memoire {
     private let aleatoire: () -> Double
     private var dernierJourEntretenu: Date?
 
+    /// Appelé (sur le fil principal) avec le nouveau profil chaque fois qu'il change : naissance,
+    /// jour actif, stade, objet gagné, porté ou retiré, souvenir, évolution des curseurs.
+    /// Un seul abonné : `App/` le branche et fait suivre à qui en a besoin (la fiche aujourd'hui ;
+    /// A pourra s'en servir pour la cérémonie de stade et l'affichage des objets).
+    var surChangement: ((ProfilCreature) -> Void)?
+
     /// - Parameters:
     ///   - url: fichier de la base (nil = emplacement par défaut, dans le conteneur de l'app).
     ///   - enMemoire: base jetable, pour les tests.
@@ -72,6 +78,7 @@ final class Memoire {
         verifierJourActif(calendrier.startOfDay(for: horloge()))
         progresser()
         sauvegarder()
+        signaler()
         return profil ?? p
     }
 
@@ -93,6 +100,7 @@ final class Memoire {
     func enregistrer(_ p: ProfilCreature) {
         if let stocke = profilStocke { stocke.mettreAJour(depuis: p) } else { contexte.insert(ProfilStocke(p)) }
         sauvegarder()
+        signaler()
     }
 
     /// Ajoute un souvenir ; seuls les 10 derniers sont gardés.
@@ -284,14 +292,24 @@ final class Memoire {
         guard let journees = try? contexte.fetch(requete), !journees.isEmpty else { return }
         let stocke = profilStocke
         let naissance = stocke.map { calendrier.startOfDay(for: $0.anniversaire) }
+        var change = false
         for j in journees {
             if let stocke, let naissance, j.jour >= naissance, j.compteeActive {
                 var p = stocke.profil
                 p.curseurs = EvolutionPersonnalite.evoluer(p.curseurs, apres: j.usage)
+                change = change || p != stocke.profil
                 stocke.mettreAJour(depuis: p)
             }
             j.curseursAppliques = true
         }
+        if change {
+            sauvegarder()
+            signaler()
+        }
+    }
+
+    private func signaler() {
+        if let surChangement, let p = profil { surChangement(p) }
     }
 
     /// Les statistiques de plus de 90 jours sont effacées.
