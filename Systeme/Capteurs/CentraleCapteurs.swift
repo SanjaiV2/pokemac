@@ -37,6 +37,7 @@ final class CentraleCapteurs {
             CapteurApparence(emettre: e),
             CapteurPressePapiers(emettre: e),
             CapteurCamera(emettre: e),
+            CapteurCorbeille(emettre: e),
         ]
         capteurs.forEach { $0.demarrer() }
     }

@@ -128,6 +128,7 @@ extension ControleurCreature {
         case .themeSombre: apparence.bulle("🕶️")
         case .copierColler: apparence.bulle("📋")
         case .camera: apparence.bulle("👋")
+        case .corbeilleVidee: apparence.bulle("🗑️")
         case .reveilSysteme:
             apparence.ecraser(force: 0.5)
             apparence.bulle("🥱")
