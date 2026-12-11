@@ -224,3 +224,15 @@ enum ReglagesEvolution {
     static let objetsDeTeteMax = 1
     static let accessoiresMax: [Stade: Int] = [.bebe: 1, .jeune: 1, .adulte: 2, .ancienne: 2]
 }
+
+/// La fiche de la créature (tâche B6 de B, `Systeme/Interface/`).
+enum ReglagesFiche {
+    /// Taille de la fenêtre de la fiche, en points.
+    static let largeur: CGFloat = 420
+    static let hauteur: CGFloat = 600
+    /// Écart entre la créature et la fiche qui s'ouvre au-dessus d'elle.
+    static let ecartCreature: CGFloat = 12
+    /// Seuils des phrases de personnalité (curseurs 0-100) : « très … » au-dessus, « plutôt … » au-dessus.
+    static let seuilTres = 70
+    static let seuilPlutot = 40
+}

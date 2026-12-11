@@ -25,13 +25,6 @@
 			);
 			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
 		};
-		B2AF2E1330CC437F00D251F7 /* Exceptions for "Systeme" folder in "PokeMac" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Interface/.gitkeep,
-			);
-			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
-		};
 		B2AF2E1430CC437F00D251F7 /* Exceptions for "Creature" folder in "PokeMac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -85,9 +78,6 @@
 		};
 		B2AF2E0330CC437F00D251F7 /* Systeme */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				B2AF2E1330CC437F00D251F7 /* Exceptions for "Systeme" folder in "PokeMac" target */,
-			);
 			name = Systeme;
 			path = ../Systeme;
 			sourceTree = "<group>";

@@ -1,0 +1,128 @@
+// Ce que montre la fiche de la créature, calculé à partir du profil (logique pure, testée).
+// Rien ici ne nomme une app : la fiche ne montre que le profil (règle d'or 4).
+
+import Foundation
+
+struct ContenuFiche: Equatable {
+    enum Emplacement: String, Equatable { case tete = "Tête", accessoire = "Accessoire" }
+
+    struct Curseur: Equatable, Identifiable {
+        var nom: String
+        var valeur: Int          // 0-100 : affiché en barre, jamais en chiffres
+        var phrase: String
+        var id: String { nom }
+    }
+
+    struct LigneObjet: Equatable, Identifiable {
+        var objet: Objet
+        var nom: String
+        var emplacement: Emplacement
+        var condition: String
+        var gagne: Bool
+        var porte: Bool
+        var id: Objet { objet }
+    }
+
+    var nom: String
+    var espece: Espece
+    var teinte: Couleur.Teinte
+    var brillante: Bool
+    var stade: String
+    var joursActifs: Int
+    var anniversaire: Date
+    var curseurs: [Curseur]
+    var objets: [LigneObjet]
+    var souvenirs: [Souvenir]    // du plus récent au plus ancien
+
+    init(_ p: ProfilCreature) {
+        nom = p.nom
+        espece = p.espece
+        teinte = p.couleur.teinte
+        brillante = p.couleur.brillante
+        stade = Progression.nom(p.stade)
+        joursActifs = p.joursActifs
+        anniversaire = p.anniversaire
+        curseurs = [
+            Curseur(nom: "Énergie", valeur: p.curseurs.energie,
+                    phrase: Self.phrase(p.nom, p.curseurs.energie,
+                                        ["déborde d'énergie", "a de l'énergie", "aime prendre son temps"])),
+            Curseur(nom: "Sociabilité", valeur: p.curseurs.sociabilite,
+                    phrase: Self.phrase(p.nom, p.curseurs.sociabilite,
+                                        ["adore la compagnie", "aime bien la compagnie", "aime sa tranquillité"])),
+            Curseur(nom: "Câlin", valeur: p.curseurs.calin,
+                    phrase: Self.phrase(p.nom, p.curseurs.calin,
+                                        ["adore les câlins", "aime bien les câlins", "préfère son indépendance"])),
+        ]
+        objets = Objet.allCases.map { objet in
+            LigneObjet(objet: objet, nom: Self.nom(objet), emplacement: Self.emplacement(objet),
+                       condition: Self.condition(objet), gagne: p.objetsGagnes.contains(objet),
+                       porte: p.objetsPortes.contains(objet))
+        }
+        souvenirs = p.souvenirs.reversed()   // ajoutés dans l'ordre : le dernier est le plus récent
+    }
+
+    /// « Bit adore les câlins. » selon le niveau du curseur : haut, moyen, bas.
+    static func phrase(_ nom: String, _ valeur: Int, _ niveaux: [String]) -> String {
+        let i = valeur >= ReglagesFiche.seuilTres ? 0 : valeur >= ReglagesFiche.seuilPlutot ? 1 : 2
+        return "\(nom) \(niveaux[i])."
+    }
+
+    static func emplacement(_ objet: Objet) -> Emplacement {
+        Progression.estDeTete(objet) ? .tete : .accessoire
+    }
+
+    static func nom(_ objet: Objet) -> String {
+        switch objet {
+        case .bonnetDeNuit: "Bonnet de nuit"
+        case .lunettesDeSoleil: "Lunettes de soleil"
+        case .echarpe: "Écharpe"
+        case .badgeAmi: "Badge d'ami"
+        case .ballon: "Ballon"
+        }
+    }
+
+    /// La condition de déblocage, avec les chiffres de `ReglagesEvolution`.
+    static func condition(_ objet: Objet) -> String {
+        let r = ReglagesEvolution.self
+        switch objet {
+        case .bonnetDeNuit: return "Utiliser le Mac après minuit, \(r.nuitsPourBonnet) nuits différentes"
+        case .lunettesDeSoleil: return "Utiliser le Mac avant 7 h, \(r.matinsPourLunettes) matins différents"
+        case .echarpe: return "\(r.joursDAffileePourEcharpe) jours actifs d'affilée"
+        case .badgeAmi: return "Se faire un premier ami (bientôt)"
+        case .ballon: return "Recevoir 10 messages d'amis (bientôt)"
+        }
+    }
+}
+
+/// L'état de la fiche ouverte : le profil affiché, et les actions sur les objets.
+/// Se rafraîchit par `mettreAJour(_:)`, branché sur `Memoire.surChangement` dans `App/`.
+@Observable
+final class ModeleFiche {
+    private(set) var contenu: ContenuFiche?
+    private let memoire: Memoire?
+
+    init(memoire: Memoire?) {
+        self.memoire = memoire
+        contenu = memoire?.profil.map(ContenuFiche.init)
+    }
+
+    func mettreAJour(_ profil: ProfilCreature) {
+        contenu = ContenuFiche(profil)
+    }
+
+    /// Relit le profil (à l'ouverture de la fiche).
+    func relire() {
+        contenu = memoire?.profil.map(ContenuFiche.init)
+    }
+
+    /// Porte un objet gagné ; celui qui occupait la même place est retiré.
+    func porter(_ objet: Objet) {
+        memoire?.porter(objet)
+        relire()
+    }
+
+    func retirer(_ objet: Objet) {
+        memoire?.retirer(objet)
+        relire()
+    }
+}

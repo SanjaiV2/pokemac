@@ -20,6 +20,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     private let accueil = FenetreAccueil()
     /// La mémoire locale de B (SwiftData, sur le Mac uniquement) : profil, jours actifs, curseurs, stats.
     private let memoire = DelegueApp.ouvrirMemoire()
+    /// La fiche de la créature (B), ouverte au double-clic.
+    private lazy var fiche = FenetreFiche(memoire: memoire)
     /// Les capteurs de B : leurs événements vont au cerveau de la créature et à la mémoire.
     private lazy var capteurs = CentraleCapteurs { [weak self] evenement in
         self?.creature.recevoir(evenement)
@@ -27,7 +29,14 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        creature.surDemande = { [weak self] demande in self?.menuProvisoire.repondre(demande) }
+        creature.surDemande = { [weak self] demande in
+            switch demande {
+            case let .ouvrirFiche(x, y): self?.fiche.ouvrir(x: x, y: y)
+            case .ouvrirMenu: self?.menuProvisoire.repondre(demande)
+            }
+        }
+        // Le profil change (jour actif, stade, objet, souvenir…) : la fiche se rafraîchit.
+        memoire?.surChangement = { [weak self] profil in self?.fiche.modele.mettreAJour(profil) }
         creature.surCaresse = { [weak self] in self?.memoire?.noterCaresse() }
         menuProvisoire.surEffacerProfil = { [weak self] in self?.memoire?.effacerProfil() }
         memoire?.demarrer()
