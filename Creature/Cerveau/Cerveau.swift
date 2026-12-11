@@ -17,7 +17,10 @@ struct Cerveau: Sendable {
     private(set) var creneau: Creneau?
     private(set) var nePasDeranger = false
     /// Plein écran ou réunion : elle est cachée, aucune réaction.
-    private(set) var cachee = false
+    /// Deux raisons séparées : sortir de l'une ne la montre pas si l'autre dure encore.
+    private(set) var cacheePleinEcran = false
+    private(set) var cacheeReunion = false
+    var cachee: Bool { cacheePleinEcran || cacheeReunion }
     /// Après 2 h du matin : elle dort sur le Dock et se rendort si on la réveille.
     var nuitTardive: Bool { creneau == .tardNuit }
     /// Batterie sous 10 % : affalée et pâle.
@@ -93,8 +96,12 @@ struct Cerveau: Sendable {
         case .reveil:
             return reactionForte(.micro(.reveilSysteme), type: "reveil", repos: 0, a: t, toujours: true)
 
-        case .pleinEcran(let actif), .reunion(let actif):
-            cachee = actif
+        case .pleinEcran(let actif):
+            cacheePleinEcran = actif
+            return nil
+
+        case .reunion(let actif):
+            cacheeReunion = actif
             return nil
 
         case .nePasDeranger(let actif):

@@ -69,6 +69,18 @@ struct CerveauTests {
         #expect(c.recevoir(.microReaction(.airpods), a: 610) == .micro(.airpods))
     }
 
+    @Test func sortirDuPleinEcranPendantUneReunionLaLaisseCachee() {
+        var c = Cerveau(maintenant: 0)
+        _ = c.recevoir(.reunion(actif: true), a: 0)
+        _ = c.recevoir(.pleinEcran(actif: true), a: 1)
+        _ = c.recevoir(.pleinEcran(actif: false), a: 2)
+        #expect(c.cachee)
+        #expect(c.recevoir(.microReaction(.capture), a: 3) == nil)
+        _ = c.recevoir(.reunion(actif: false), a: 4)
+        #expect(!c.cachee)
+        #expect(c.recevoir(.microReaction(.capture), a: 5) == .micro(.capture))
+    }
+
     @Test func aucuneReactionQuandElleEstCacheeOuEnNePasDeranger() {
         var c = Cerveau(maintenant: 0)
         _ = c.recevoir(.pleinEcran(actif: true), a: 0)
