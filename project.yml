@@ -54,6 +54,7 @@ targets:
       - path: Creature/Corps/Comportement.swift
       - path: Creature/Corps/Hasard.swift
       - path: Creature/Scene/DetecteurGestes.swift
+      - path: Creature/Cerveau
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pokemac.tests

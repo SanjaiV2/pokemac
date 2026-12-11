@@ -72,6 +72,32 @@ enum Reglages {
     static let sautAuHasardMin: TimeInterval = 15
     static let sautAuHasardMax: TimeInterval = 35
 
+    // MARK: Cerveau
+    /// Une réaction forte (venue du système) toutes les 5 minutes au plus.
+    static let reposReactionForte: TimeInterval = 300
+    /// Elle change d'activité de fond au plus une fois toutes les 20 secondes.
+    static let delaiChangementActivite: TimeInterval = 20
+    /// Contente si caressée dans les 10 dernières minutes.
+    static let dureeContente: TimeInterval = 600
+    /// Concentrée après 15 minutes d'app de code, de créa ou de bureautique.
+    static let delaiConcentration: TimeInterval = 900
+    /// Ennuyée après 2 heures sans interaction (elle joue seule avec une balle).
+    static let delaiEnnui: TimeInterval = 7200
+    /// Excitée pendant 2 minutes quand tu reviens après une longue absence.
+    static let dureeExcitation: TimeInterval = 120
+    /// 3 lancers dans la même minute : elle boude.
+    static let lancersAvantBouderie = 3
+    /// « Au lit ? » au plus une fois par heure, après minuit.
+    static let intervalleAuLit: TimeInterval = 3600
+    /// Seuils de batterie (%) : fatiguée, affalée, montre une prise.
+    static let batterieFatiguee = 20
+    static let batterieAffalee = 10
+    static let batteriePrise = 5
+    static let facteurVitesseFatiguee: Double = 0.6
+    static let facteurVitesseExcitee: Double = 1.4
+    /// Coincée loin de la fenêtre active depuis ce temps : elle s'y téléporte.
+    static let delaiAvantTeleportObjectif: TimeInterval = 10
+
     // MARK: Gestes souris
     /// Marge autour de la silhouette où les clics sont captés.
     static let margeCapture: CGFloat = 4

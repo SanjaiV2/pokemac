@@ -145,4 +145,19 @@ struct PhysiqueTests {
         #expect(physique.position.x >= 280)
         #expect(!physique.enMarche)
     }
+
+    @Test func elleRejointLaFenetreActive() {
+        let carte = CarteMonde(ecrans: [ecran], fenetres: [fenetre])
+        var physique = MoteurPhysique(position: CGPoint(x: 1300, y: 70))
+        physique.tomber()
+        _ = simuler(&physique, carte: carte, duree: 0.5)
+        var comportement = Comportement(hasard: Hasard(graine: 1))
+        comportement.objectif = .fenetre(id: 1)
+        for _ in 0..<(15 * 60) {
+            let evenements = physique.avancer(dt: 1.0 / 60, carte: carte)
+            _ = comportement.decider(dt: 1.0 / 60, physique: &physique, carte: carte, evenements: evenements)
+        }
+        #expect(physique.support?.genre == .fenetre(id: 1))
+        #expect(comportement.surObjectif)
+    }
 }

@@ -22,6 +22,14 @@ struct Comportement: Sendable {
     var immobile = false
     /// Un x à rejoindre sur la plateforme actuelle (s'écarter, rejoindre une fenêtre…).
     var destinationX: CGFloat?
+    /// Une plateforme à rejoindre pour y faire son activité (le haut de la fenêtre active).
+    /// Elle y va en marchant et en sautant ; coincée trop longtemps, elle s'y téléporte.
+    var objectif: Plateforme.Genre? {
+        didSet { if objectif != oldValue { versObjectifDepuis = 0 } }
+    }
+    /// Vrai quand elle est arrivée sur son objectif et s'y est arrêtée.
+    private(set) var surObjectif = false
+    private var versObjectifDepuis: TimeInterval = 0
     private(set) var etourdieReste: TimeInterval = 0
     private var pauseReste: TimeInterval = 0
     private var prochainSautAuHasard: TimeInterval
@@ -86,6 +94,7 @@ struct Comportement: Sendable {
             return signaux
         }
 
+        surObjectif = false
         guard physique.estAuSol, let support = physique.support else { return signaux }
 
         if let cible = destinationX {
@@ -103,8 +112,62 @@ struct Comportement: Sendable {
             return signaux
         }
 
+        if let objectif, let cible = carte.plateformes.filter({ $0.genre == objectif && $0.largeur >= Reglages.tailleCreature })
+            .max(by: { $0.largeur < $1.largeur }) {
+            rejoindre(cible, dt: dt, physique: &physique, carte: carte, support: support, auBout: auBout, signaux: &signaux)
+            return signaux
+        }
+
         flaner(dt: dt, physique: &physique, carte: carte, support: support, auBout: auBout, signaux: &signaux)
         return signaux
+    }
+
+    // MARK: - Rejoindre l'objectif
+
+    private mutating func rejoindre(_ cible: Plateforme, dt: TimeInterval, physique: inout MoteurPhysique, carte: CarteMonde,
+                                    support: Plateforme, auBout: Bool, signaux: inout [SignalCorps]) {
+        let position = physique.position
+        let place = pointDArrivee(sur: cible, depuis: CGPoint(x: (cible.xMin + cible.xMax) / 2, y: cible.y), direction: 0)
+
+        if support.genre == cible.genre {
+            versObjectifDepuis = 0
+            // Arrivée : elle sort de la zone des boutons, puis s'installe.
+            if support.estDansZoneInterdite(x: position.x), let fin = support.finZoneInterdite {
+                physique.direction = 1
+                physique.enMarche = position.x < min(fin + Reglages.tailleCreature / 2, support.xMax)
+                return
+            }
+            physique.enMarche = false
+            surObjectif = true
+            return
+        }
+
+        versObjectifDepuis += dt
+        if versObjectifDepuis >= Reglages.delaiAvantTeleportObjectif {
+            versObjectifDepuis = 0
+            physique.teleporter(sur: cible, x: place.x)
+            signaux.append(.teleportee(depart: position))
+            return
+        }
+
+        // À portée : elle saute dessus.
+        let atteignables = carte.plateformesAtteignables(depuis: position, portee: Reglages.porteeSaut, sauf: support)
+        if atteignables.contains(cible) {
+            sauter(vers: cible, physique: &physique, carte: carte, signaux: &signaux)
+            return
+        }
+        // Sinon elle marche vers elle, et au bout saute sur ce qui l'en rapproche.
+        physique.enMarche = true
+        physique.direction = place.x >= position.x ? 1 : -1
+        if auBout {
+            let distance = { (p: Plateforme) in abs(p.y - cible.y) + p.distanceHorizontale(x: place.x) }
+            let actuelle = distance(support)
+            if let etape = atteignables.filter({ distance($0) < actuelle }).min(by: { distance($0) < distance($1) }) {
+                sauter(vers: etape, physique: &physique, carte: carte, signaux: &signaux)
+            } else {
+                physique.enMarche = false
+            }
+        }
     }
 
     // MARK: - Flânerie
