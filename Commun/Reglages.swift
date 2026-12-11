@@ -21,8 +21,8 @@ enum Reglages {
     static let dureeFondu: TimeInterval = 0.4
     /// Se cacher pendant les réunions (réglage de l'utilisateur, oui par défaut).
     static let seCacherEnReunion = true
-    /// Volume des sons (0 à 1).
-    static let volumeSons = 0.4
+    /// Volume des sons (0 à 1). Changé en direct par les réglages de l'utilisateur (B7).
+    static var volumeSons = ReglagesPreferences.volumeDefaut
 
     // MARK: Carte du monde
     /// Lectures de la position des fenêtres par seconde (15 coûtait 1 % de CPU, d'où 8).
@@ -76,7 +76,8 @@ enum Reglages {
     /// Le cerveau réfléchit 4 fois par seconde (pas besoin de plus).
     static let ticsCerveauParSeconde: Double = 4
     /// Une réaction forte (venue du système) toutes les 5 minutes au plus.
-    static let reposReactionForte: TimeInterval = 300
+    /// Changé en direct par le réglage « fréquence des réactions » (B7) : calme ×2, bavarde ×0,5.
+    static var reposReactionForte: TimeInterval = ReglagesPreferences.reposReactionForteBase
     /// Elle change d'activité de fond au plus une fois toutes les 20 secondes.
     static let delaiChangementActivite: TimeInterval = 20
     /// Contente si caressée dans les 10 dernières minutes.
@@ -235,4 +236,30 @@ enum ReglagesFiche {
     /// Seuils des phrases de personnalité (curseurs 0-100) : « très … » au-dessus, « plutôt … » au-dessus.
     static let seuilTres = 70
     static let seuilPlutot = 40
+}
+
+/// Réglages de l'utilisateur (tâche B7 de B, `Systeme/Interface/`) : valeurs par défaut et tables.
+enum ReglagesPreferences {
+    /// Volume des sons par défaut (40 %).
+    static let volumeDefaut = 0.4
+    /// Repos de base entre deux réactions fortes (5 min), multiplié selon la fréquence choisie.
+    static let reposReactionForteBase: TimeInterval = 300
+    static let facteurFrequence: [FrequenceReactions: Double] = [.calme: 2, .normale: 1, .bavarde: 0.5]
+    /// Heure de coucher (23 h par défaut) : décale le soir, la nuit et le « tard dans la nuit ».
+    static let heureCoucherDefaut = 23
+    static let heuresCoucher = [21, 22, 23, 0, 1]
+    /// Table catégorie d'app → famille de réactions. Si la famille est coupée, l'app est vue
+    /// comme « inconnue » (flânerie normale). Une catégorie absente n'est jamais coupée.
+    static let familleDeCategorie: [CategorieApp: FamilleReactions] = [
+        .video: .video,
+        .musique: .musique,
+        .reunion: .reunion,
+    ]
+    /// « Cacher 1 heure » du menu.
+    static let dureeCacher: TimeInterval = 3600
+    /// Quitter : si l'app est encore là après ce délai (fenêtre qui bloque…), on ferme quand même.
+    static let delaiQuitterForce: TimeInterval = 2
+    /// Taille de la fenêtre des réglages, en points.
+    static let largeurFenetre: CGFloat = 460
+    static let hauteurFenetre: CGFloat = 640
 }

@@ -1,44 +1,74 @@
 import AppKit
+import SwiftUI
 
 /// Point d'entrée de l'app : branche les deux moitiés (A = la créature, B = les systèmes).
+/// La seule « scène » SwiftUI est l'icône de la barre de menu ; le reste est créé par le délégué.
 @main
-@MainActor
-enum PokeMacApp {
-    static func main() {
-        let app = NSApplication.shared
-        let delegue = DelegueApp()
-        app.delegate = delegue
-        app.run()
+struct PokeMacApp: App {
+    @NSApplicationDelegateAdaptor(DelegueApp.self) private var delegue
+
+    var body: some Scene {
+        MenuBarExtra("PokéMac", systemImage: "pawprint.fill") {
+            MenuBarre(actions: delegue.actions)
+        }
     }
 }
 
 @MainActor
 final class DelegueApp: NSObject, NSApplicationDelegate {
     private let creature = ControleurCreature()
-    // Provisoire : remplacé par la fiche et le menu de B.
-    private lazy var menuProvisoire = MenuProvisoire(creature: creature)
+    /// Le menu du clic droit (B).
+    private let menu = MenuCreature()
     private let accueil = FenetreAccueil()
     /// La mémoire locale de B (SwiftData, sur le Mac uniquement) : profil, jours actifs, curseurs, stats.
     private let memoire = DelegueApp.ouvrirMemoire()
     /// La fiche de la créature (B), ouverte au double-clic.
     private lazy var fiche = FenetreFiche(memoire: memoire)
-    /// Les capteurs de B : leurs événements vont au cerveau de la créature et à la mémoire.
+    /// Les réglages de l'utilisateur (B), gardés d'un lancement à l'autre.
+    private let reglages = ModeleReglages()
+    private lazy var fenetreReglages = FenetreReglages(modele: reglages)
+    /// Les capteurs de B : leurs événements vont au cerveau de la créature (sauf les familles de
+    /// réactions coupées dans les réglages) et à la mémoire (toujours, pour des statistiques justes).
     private lazy var capteurs = CentraleCapteurs { [weak self] evenement in
-        self?.creature.recevoir(evenement)
-        self?.memoire?.recevoir(evenement)
+        guard let self else { return }
+        if let filtre = self.reglages.filtrer(evenement) { self.creature.recevoir(filtre) }
+        self.memoire?.recevoir(evenement)
     }
+    /// Vrai une fois la créature née (après l'accueil si c'est la première fois).
+    private var nee = false
+
+    /// Les actions des deux menus (barre de menu et clic droit).
+    lazy var actions = ActionsMenu(
+        basculerCreature: { [weak self] in self?.basculerCreature() },
+        cacherUneHeure: { [weak self] in
+            guard let self, self.nee else { return }
+            self.creature.cacherPendant(ReglagesPreferences.dureeCacher)
+        },
+        ouvrirFiche: { [weak self] in
+            guard let self, self.nee else { return }
+            let cadre = self.creature.cadreCreature
+            self.fiche.ouvrir(x: cadre.midX, y: cadre.maxY)
+        },
+        ouvrirReglages: { [weak self] in self?.fenetreReglages.ouvrir() },
+        quitter: { DelegueApp.quitter() },
+        outilsDeTest: outilsDeTest()
+    )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         creature.surDemande = { [weak self] demande in
             switch demande {
             case let .ouvrirFiche(x, y): self?.fiche.ouvrir(x: x, y: y)
-            case .ouvrirMenu: self?.menuProvisoire.repondre(demande)
+            case let .ouvrirMenu(x, y): self?.menu.afficher(x: x, y: y)
             }
         }
+        menu.actions = actions
+        // Réglages changés : le cerveau suit tout de suite.
+        reglages.versCreature = { [weak self] evenement in self?.creature.recevoir(evenement) }
+        reglages.oublierCreneau = { [weak self] in self?.creature.cerveau.oublierCreneau() }
+        reglages.surEffacerProfil = { [weak self] in self?.memoire?.effacerProfil() }
         // Le profil change (jour actif, stade, objet, souvenir…) : la fiche se rafraîchit.
         memoire?.surChangement = { [weak self] profil in self?.fiche.modele.mettreAJour(profil) }
         creature.surCaresse = { [weak self] in self?.memoire?.noterCaresse() }
-        menuProvisoire.surEffacerProfil = { [weak self] in self?.memoire?.effacerProfil() }
         memoire?.demarrer()
         // Une créature née avec l'ancien stockage provisoire passe dans la mémoire (une seule fois).
         if let memoire, memoire.profil == nil, let ancien = StockageProvisoire.charger() {
@@ -73,6 +103,42 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         creature.appliquer(profil)
         creature.demarrer()
         capteurs.demarrer()
+        nee = true
         if nouvelle { creature.direBulle(profil.couleur.brillante ? "✨" : "👋") }
+    }
+
+    // MARK: - Menus
+
+    /// Cachée à la demande → elle revient ; sinon elle se cache jusqu'à nouvel ordre.
+    private func basculerCreature() {
+        guard nee else { return }
+        if creature.absences.contains(.demande) {
+            creature.tacheRetour?.cancel()
+            creature.reapparaitre(.demande)
+        } else {
+            creature.cacher(.demande)
+        }
+    }
+
+    /// Quitter doit marcher à coup sûr : si quelque chose retient l'app (fenêtre qui refuse de
+    /// se fermer…), on ferme quand même après un court délai. La mémoire est déjà enregistrée
+    /// à chaque changement.
+    private static func quitter() {
+        NSApp.terminate(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + ReglagesPreferences.delaiQuitterForce) { exit(0) }
+    }
+
+    /// Le panneau de test et les plateformes : seulement dans le build de debug.
+    private func outilsDeTest() -> [(titre: String, coche: () -> Bool, action: () -> Void)] {
+        #if DEBUG
+        let panneau = PanneauDebug { [weak self] evenement in self?.creature.recevoir(evenement) }
+        return [
+            ("Panneau de test…", { false }, { panneau.ouvrir() }),
+            ("Afficher les plateformes", { [weak self] in self?.creature.afficherPlateformes ?? false },
+             { [weak self] in self?.creature.afficherPlateformes.toggle() }),
+        ]
+        #else
+        return []
+        #endif
     }
 }

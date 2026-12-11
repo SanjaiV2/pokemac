@@ -1,6 +1,8 @@
 import AppKit
 import SwiftUI
 
+// Outil de test : absent de l'app distribuée (build Release).
+#if DEBUG
 /// PROVISOIRE (simulation de la partie de B) : un panneau de boutons qui envoie à la créature
 /// les événements du Contrat, pour tester sans attendre les capteurs de B.
 @MainActor
@@ -140,3 +142,4 @@ private struct DisposeEnLignes: Layout {
         }
     }
 }
+#endif
