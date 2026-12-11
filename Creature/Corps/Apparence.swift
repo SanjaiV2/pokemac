@@ -26,6 +26,8 @@ final class Apparence {
     private var prochainClignement: TimeInterval = 0
     private var prochainBalancement: TimeInterval = 0
     private var dansant = false
+    private var brillante = false
+    private var prochainEclat: TimeInterval = 0
     private var marchant = false
     /// « Réduire les animations » (Accessibilité) : plus de respiration, de danse ni de balancement.
     private var animationsReduites: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -95,6 +97,10 @@ final class Apparence {
         if t >= prochainClignement {
             prochainClignement = t + Double.random(in: 2...7)
             if !endormie { cligner(double: Double.random(in: 0...1) < 0.2) }
+        }
+        if brillante, t >= prochainEclat {
+            prochainEclat = t + Double.random(in: 8...16)
+            envol("✦", nombre: 2, couleur: .systemYellow)
         }
         if auRepos, t >= prochainBalancement {
             prochainBalancement = t + Double.random(in: 6...14)
@@ -242,6 +248,13 @@ final class Apparence {
     /// Couleur grisée (bouderie) ou normale.
     func griser(_ actif: Bool) {
         grise = actif
+        appliquerCouleur()
+    }
+
+    /// La couleur choisie à l'accueil ; « brillante » = petits éclats de temps en temps.
+    func teindre(_ nouvelle: NSColor, brillante: Bool) {
+        couleur = nouvelle
+        self.brillante = brillante
         appliquerCouleur()
     }
 

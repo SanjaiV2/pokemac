@@ -112,6 +112,12 @@ enum Reglages {
     static let dureeCoinSecretMin: TimeInterval = 8
     static let dureeCoinSecretMax: TimeInterval = 15
 
+    // MARK: Écran d'accueil
+    /// 1 chance sur 50 d'être « brillante ».
+    static let chanceBrillante: Double = 1.0 / 50
+    /// Longueur maximale du nom.
+    static let longueurMaxNom = 20
+
     // MARK: Gestes souris
     /// Marge autour de la silhouette où les clics sont captés.
     static let margeCapture: CGFloat = 4

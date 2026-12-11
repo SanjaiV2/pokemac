@@ -17,9 +17,24 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     private let creature = ControleurCreature()
     // Provisoire : remplacé par la fiche et le menu de B.
     private lazy var menuProvisoire = MenuProvisoire(creature: creature)
+    private let accueil = FenetreAccueil()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         creature.surDemande = { [weak self] demande in self?.menuProvisoire.repondre(demande) }
+        // Premier lancement : l'écran d'accueil (profil provisoire en attendant la mémoire de B).
+        if let profil = StockageProvisoire.charger() {
+            naitre(profil, nouvelle: false)
+        } else {
+            accueil.ouvrir { [weak self] profil in
+                StockageProvisoire.enregistrer(profil)
+                self?.naitre(profil, nouvelle: true)
+            }
+        }
+    }
+
+    private func naitre(_ profil: ProfilCreature, nouvelle: Bool) {
+        creature.appliquer(profil)
         creature.demarrer()
+        if nouvelle { creature.direBulle(profil.brillante ? "✨" : "👋") }
     }
 }

@@ -28,6 +28,7 @@ final class MenuProvisoire: NSObject {
         let plateformes = NSMenuItem(title: "Afficher les plateformes", action: #selector(basculerPlateformes), keyEquivalent: "")
         plateformes.state = (creature?.afficherPlateformes ?? false) ? .on : .off
         menu.addItem(plateformes)
+        menu.addItem(NSMenuItem(title: "Effacer le profil (accueil au prochain lancement)", action: #selector(effacerProfil), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quitter PokéMac", action: #selector(quitter), keyEquivalent: ""))
         menu.items.forEach { $0.target = self }
@@ -44,6 +45,10 @@ final class MenuProvisoire: NSObject {
 
     @objc private func basculerPlateformes() {
         creature?.afficherPlateformes.toggle()
+    }
+
+    @objc private func effacerProfil() {
+        StockageProvisoire.effacer()
     }
 
     @objc private func quitter() {

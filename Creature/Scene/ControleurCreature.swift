@@ -52,6 +52,15 @@ final class ControleurCreature {
         fenetres.demarrer()
     }
 
+    /// Le profil choisi à l'accueil (provisoire : le modèle sera celui de B).
+    private(set) var profil: ProfilCreature?
+
+    func appliquer(_ profil: ProfilCreature) {
+        self.profil = profil
+        let (r, v, b) = profil.teinte.rvb
+        apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.brillante)
+    }
+
     /// Une bulle au-dessus de sa tête (symbole).
     func direBulle(_ texte: String) {
         apparence.bulle(texte)
