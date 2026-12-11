@@ -54,7 +54,7 @@ enum Creneau: String, Sendable, CaseIterable {
 
 enum MicroReaction: String, Sendable, CaseIterable {
     case telechargement, capture, cleUSB, airpods, themeSombre, copierColler,
-         camera, reveilSysteme
+         camera, reveilSysteme, corbeilleVidee
 }
 
 enum Espece: String, Sendable, CaseIterable {
@@ -89,7 +89,7 @@ struct Souvenir: Sendable, Equatable {
 }
 
 // MARK: - États de la créature (produits par A, affichés par la fiche de B)
-// Proposition de A — à valider avec B.
+// Proposés par A, validés par B le 2026-12-11.
 
 enum EtatCreature: String, Sendable {
     case marche, saute, tombe, assise, dort, joue, visite
@@ -100,7 +100,7 @@ enum Humeur: String, Sendable {
 }
 
 // MARK: - Demandes de A → B affiche l'interface
-// Proposition de A — à valider avec B.
+// Proposées par A, validées par B le 2026-12-11.
 
 enum DemandeCreature: Equatable, Sendable {
     /// Double-clic sur la créature : ouvrir sa fiche à côté d'elle (x, y en coordonnées globales).
