@@ -5,3 +5,6 @@ DerivedData/
 build/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 .swiftpm/
+
+# Claude
+CLAUDE.md
