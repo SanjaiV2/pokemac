@@ -100,6 +100,18 @@ enum Reglages {
     /// Coincée loin de la fenêtre active depuis ce temps : elle s'y téléporte.
     static let delaiAvantTeleportObjectif: TimeInterval = 10
 
+    // MARK: Animations et coins secrets
+    /// Tempo de la danse quand de la musique joue (battements par minute).
+    static let tempoDanse: Double = 110
+    /// Le regard suit la souris quand elle est à moins de cette distance.
+    static let distanceRegard: CGFloat = 400
+    /// Au plus une visite de coin secret toutes les 15 minutes, et seulement 1 chance sur 3.
+    static let intervalleCoinSecret: TimeInterval = 900
+    static let chanceCoinSecret: Double = 0.33
+    /// Combien de temps elle reste cachée.
+    static let dureeCoinSecretMin: TimeInterval = 8
+    static let dureeCoinSecretMax: TimeInterval = 15
+
     // MARK: Gestes souris
     /// Marge autour de la silhouette où les clics sont captés.
     static let margeCapture: CGFloat = 4

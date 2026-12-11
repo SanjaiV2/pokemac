@@ -19,6 +19,16 @@ final class Apparence {
     private var accessoireCalque: Calque?
     private var accessoireActuel: String?
     private var postureActuelle = NiveauSommeil.eveillee
+    private let yeux = [Calque(), Calque()]
+    private let pupilles = [Calque(), Calque()]
+    private var regardActuel = CGPoint.zero
+    private var prochaineRespiration: TimeInterval = 0
+    private var prochainClignement: TimeInterval = 0
+    private var prochainBalancement: TimeInterval = 0
+    private var dansant = false
+    private var marchant = false
+    /// « Réduire les animations » (Accessibilité) : plus de respiration, de danse ni de balancement.
+    private var animationsReduites: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     init() {
         let cadre = CGRect(x: 0, y: 0, width: taille, height: taille)
@@ -29,6 +39,7 @@ final class Apparence {
         corps.position = CGPoint(x: taille / 2, y: 0)
         racine.addSublayer(corps)
 
+        forme.anchorPoint = CGPoint(x: 0.5, y: 0)
         forme.frame = cadre
         forme.cornerRadius = taille * 0.22
         forme.backgroundColor = couleur.cgColor
@@ -42,6 +53,131 @@ final class Apparence {
             bras.isHidden = true
             corps.addSublayer(bras)
         }
+
+        for (oeil, pupille) in zip(yeux, pupilles) {
+            oeil.bounds = CGRect(x: 0, y: 0, width: 11, height: 13)
+            oeil.cornerRadius = 5.5
+            oeil.backgroundColor = NSColor.white.cgColor
+            pupille.bounds = CGRect(x: 0, y: 0, width: 6, height: 7)
+            pupille.cornerRadius = 3
+            pupille.backgroundColor = NSColor.black.cgColor
+            pupille.position = CGPoint(x: 5.5, y: 6.5)
+            oeil.addSublayer(pupille)
+            corps.addSublayer(oeil)
+        }
+        placerYeux(hauteur: 1)
+    }
+
+    private func placerYeux(hauteur: CGFloat) {
+        let y = taille * hauteur * 0.62
+        yeux[0].position = CGPoint(x: taille * 0.33, y: y)
+        yeux[1].position = CGPoint(x: taille * 0.67, y: y)
+    }
+
+    // MARK: - Vivante (règle d'or n° 5 : jamais deux fois la même boucle)
+
+    /// Appelé quelques fois par seconde : respiration, clignements et balancements à des moments variés.
+    func vivre(t: TimeInterval, auRepos: Bool) {
+        let endormie = postureActuelle == .dort
+        if t >= prochaineRespiration {
+            let duree = endormie ? Double.random(in: 4...5.5) : Double.random(in: 2.6...4.2)
+            prochaineRespiration = t + duree
+            if !animationsReduites {
+                let souffle = CAKeyframeAnimation(keyPath: "transform.scale.y")
+                let ampleur = endormie ? 0.07 : Double.random(in: 0.03...0.05)
+                souffle.values = [1, 1 + ampleur, 1]
+                souffle.keyTimes = [0, 0.45, 1]
+                souffle.duration = duree
+                souffle.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                forme.add(souffle, forKey: "souffle")
+            }
+        }
+        if t >= prochainClignement {
+            prochainClignement = t + Double.random(in: 2...7)
+            if !endormie { cligner(double: Double.random(in: 0...1) < 0.2) }
+        }
+        if auRepos, t >= prochainBalancement {
+            prochainBalancement = t + Double.random(in: 6...14)
+            if !animationsReduites, !endormie, !dansant {
+                let balance = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+                let angle = Double.random(in: 0.04...0.08)
+                balance.values = [0, angle, -angle, 0]
+                balance.duration = Double.random(in: 1.6...2.4)
+                balance.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                corps.add(balance, forKey: "balance")
+            }
+        }
+    }
+
+    private func cligner(double: Bool) {
+        let clignement = CAKeyframeAnimation(keyPath: "transform.scale.y")
+        clignement.values = double ? [1, 0.1, 1, 0.1, 1] : [1, 0.1, 1]
+        clignement.duration = double ? 0.32 : 0.15
+        yeux.forEach { $0.add(clignement, forKey: "clignement") }
+    }
+
+    /// Les pupilles suivent un point (relatif au centre de la créature), ou regardent devant elle.
+    func regarder(_ direction: CGVector) {
+        let longueur = max(hypot(direction.dx, direction.dy), 0.001)
+        let cible = CGPoint(x: (direction.dx / longueur * 2.5).rounded(), y: (direction.dy / longueur * 3).rounded())
+        guard cible != regardActuel else { return }
+        regardActuel = cible
+        pupilles.forEach { $0.position = CGPoint(x: 5.5 + cible.x, y: 6.5 + cible.y) }
+    }
+
+    /// Petit rebond à chaque pas.
+    func marcher(_ actif: Bool) {
+        guard actif != marchant else { return }
+        marchant = actif
+        guard actif, !animationsReduites else {
+            corps.removeAnimation(forKey: "pas")
+            return
+        }
+        let pas = CAKeyframeAnimation(keyPath: "position.y")
+        pas.values = [0, 2, 0]
+        pas.duration = 0.3
+        pas.repeatCount = .infinity
+        pas.isAdditive = true
+        corps.add(pas, forKey: "pas")
+    }
+
+    /// Danse en rythme (110 battements par minute : on ne lit pas le son, juste le tempo).
+    func danser(_ actif: Bool) {
+        guard actif != dansant else { return }
+        dansant = actif
+        guard actif, !animationsReduites else {
+            corps.removeAnimation(forKey: "danse")
+            return
+        }
+        let battement = 60.0 / Reglages.tempoDanse
+        let saut = CAKeyframeAnimation(keyPath: "position.y")
+        saut.values = [0, 5, 0]
+        saut.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeIn)]
+        saut.duration = battement
+        saut.repeatCount = .infinity
+        saut.isAdditive = true
+        let balance = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        balance.values = [-0.12, 0.12, -0.12]
+        balance.duration = battement * 2
+        balance.repeatCount = .infinity
+        let groupe = CAAnimationGroup()
+        groupe.animations = [saut, balance]
+        groupe.duration = .infinity
+        corps.add(groupe, forKey: "danse")
+    }
+
+    /// Ne montre que la partie entre deux x locaux (le reste est « derrière » une fenêtre) ; nil = tout.
+    func montrerSeulement(xMin: CGFloat?, xMax: CGFloat?) {
+        guard xMin != nil || xMax != nil else {
+            racine.mask = nil
+            return
+        }
+        let masque = Calque()
+        masque.backgroundColor = NSColor.black.cgColor
+        let gauche = xMin ?? -taille
+        let droite = xMax ?? taille * 2
+        masque.frame = CGRect(x: gauche, y: -taille, width: max(0, droite - gauche), height: taille * 4)
+        racine.mask = masque
     }
 
     var position: CGPoint {
@@ -145,6 +281,8 @@ final class Apparence {
         transition.duration = 0.4
         forme.frame = cadre
         forme.add(transition, forKey: "posture")
+        placerYeux(hauteur: hauteur)
+        yeux.forEach { $0.transform = niveau == .dort ? CATransform3DMakeScale(1, 0.12, 1) : CATransform3DIdentity }
     }
 
     /// Un petit objet à côté d'elle (emoji provisoire), ou rien.

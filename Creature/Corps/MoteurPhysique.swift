@@ -74,6 +74,14 @@ struct MoteurPhysique: Sendable {
         vitesse = .zero
     }
 
+    /// Posée à un endroit précis, hors physique (coin secret). Il faut ensuite `tomber` ou `teleporter`.
+    mutating func percher(a point: CGPoint) {
+        position = point
+        vitesse = .zero
+        support = nil
+        enMarche = false
+    }
+
     mutating func tomber(vitesseInitiale: CGVector = .zero) {
         vitesse = vitesseInitiale
         decoller()

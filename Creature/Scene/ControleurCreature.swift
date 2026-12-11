@@ -14,6 +14,10 @@ final class ControleurCreature {
     var interaction = EtatInteraction()
     var cerveau = Cerveau(maintenant: CACurrentMediaTime())
     var prochainTicCerveau: TimeInterval = 0
+    /// Le coin secret où elle se cache en ce moment, et jusqu'à quand.
+    var cachette: Cachette?
+    var finCachette: TimeInterval = 0
+    var prochainCoinSecret = CACurrentMediaTime() + Reglages.intervalleCoinSecret / 3
     /// A → B : la créature demande d'ouvrir la fiche ou le menu.
     var surDemande: ((DemandeCreature) -> Void)?
     var afficherPlateformes = false {
@@ -86,17 +90,24 @@ final class ControleurCreature {
         if t >= prochainTicCerveau {
             prochainTicCerveau = t + 1 / Reglages.ticsCerveauParSeconde
             penser(t: t)
+            vivre(t: t)
         }
         suivreLaSouris(t: t)
 
-        let carte = monde.carte
-        let evenements = physique.avancer(dt: dt, carte: carte)
-        let signaux = comportement.decider(dt: dt, physique: &physique, carte: carte, evenements: evenements)
-        for signal in signaux { jouer(signal) }
-        if evenements.contains(.embarquee) { embarqueeJusqua = t + 0.5 }
-        apparence.montrerBras(t < embarqueeJusqua && physique.estAuSol)
+        if resterCachee(t: t) {
+            // Suspendue sous la barre de menu ou l'encoche : bras levés.
+            apparence.montrerBras(cachette?.plateforme == nil)
+        } else {
+            let carte = monde.carte
+            let evenements = physique.avancer(dt: dt, carte: carte)
+            let signaux = comportement.decider(dt: dt, physique: &physique, carte: carte, evenements: evenements)
+            for signal in signaux { jouer(signal) }
+            if evenements.contains(.embarquee) { embarqueeJusqua = t + 0.5 }
+            apparence.montrerBras(t < embarqueeJusqua && physique.estAuSol)
+        }
 
         placer()
+        animer()
         // 30 images/s quand elle marche tranquillement, dort, ou que le Mac est sur batterie.
         let rapide = (!physique.estAuSol || interaction.enCourse) && cerveau.branche && cerveau.sommeil < .dort
         fenetres.changerImagesParSeconde(rapide ? Reglages.imagesParSeconde : Reglages.imagesParSecondeCalme)

@@ -53,6 +53,7 @@ targets:
       - path: Creature/Corps/MoteurPhysique.swift
       - path: Creature/Corps/Comportement.swift
       - path: Creature/Corps/Hasard.swift
+      - path: Creature/Corps/CoinsSecrets.swift
       - path: Creature/Scene/DetecteurGestes.swift
       - path: Creature/Cerveau
     settings:

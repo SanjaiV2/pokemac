@@ -70,3 +70,26 @@ struct CarteMondeTests {
         #expect(morceaux.map(\.1) == [10, 40])
     }
 }
+
+@Suite("Coins secrets")
+struct CoinsSecretsTests {
+    let ecran = EcranMonde(index: 0, cadre: CGRect(x: 0, y: 0, width: 1600, height: 1000),
+                           zoneUtile: CGRect(x: 0, y: 70, width: 1600, height: 900),
+                           encoche: CGRect(x: 700, y: 970, width: 200, height: 30))
+
+    @Test func barreDeMenuEtEncoche() {
+        let coins = CoinsSecrets.possibles(carte: CarteMonde(ecrans: [ecran], fenetres: []), ecran: 0).map(\.coin)
+        #expect(coins.contains(.barreDeMenu))
+        #expect(coins.contains(.encoche))
+    }
+
+    @Test func derriereUneFenetrePoseeDevant() {
+        // La fenêtre 1 (devant) coupe le haut de la fenêtre 2 (derrière) à x = 600.
+        let devant = FenetreMonde(id: 1, pid: 10, cadre: CGRect(x: 600, y: 100, width: 400, height: 600))
+        let derriere = FenetreMonde(id: 2, pid: 11, cadre: CGRect(x: 200, y: 300, width: 600, height: 200))
+        let coins = CoinsSecrets.possibles(carte: CarteMonde(ecrans: [ecran], fenetres: [devant, derriere]), ecran: 0)
+        let cachette = coins.first { $0.coin == .derriereFenetre(id: 1) }
+        #expect(cachette?.pieds == CGPoint(x: 600, y: 500))
+        #expect(cachette?.visibleXMax == 600)
+    }
+}
