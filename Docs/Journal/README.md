@@ -1,5 +1,8 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-11 — Contrat, réglages et tests de B (B)](2026-12-11-B-contrat-reglages.md)
+- [2026-12-11 — B3 Micro-réactions (B)](2026-12-11-B-micro-reactions.md)
+- [2026-12-11 — B2 Table des apps (B)](2026-12-11-B-table-apps.md)
 - [2026-12-11 — Intégration A + B](2026-12-11-A-integration.md)
 - [2026-12-11 — B1 Capteurs (B)](2026-12-11-B-capteurs.md)
 - [2026-12-11 — A8 Écran d'accueil](2026-12-11-A-accueil.md)
