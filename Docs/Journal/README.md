@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-11 — B6 La fiche de la créature (B)](2026-12-11-B-fiche.md)
 - [2026-12-11 — B5 Espèces, stades, objets (B)](2026-12-11-B-especes-stades-objets.md)
 - [2026-12-11 — Intégration de la mémoire (B)](2026-12-11-B-integration-memoire.md)
 - [2026-12-11 — B4 Mémoire locale (B)](2026-12-11-B-memoire.md)
