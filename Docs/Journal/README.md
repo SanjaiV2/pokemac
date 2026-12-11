@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-12 — B7 Réglages et menus (B)](2026-12-12-B-reglages-menu.md)
 - [2026-12-11 — Correctif créature bloquée hors de l'écran (B)](2026-12-11-B-fix-creature-hors-ecran.md)
 - [2026-12-11 — B6 La fiche de la créature (B)](2026-12-11-B-fiche.md)
 - [2026-12-11 — B5 Espèces, stades, objets (B)](2026-12-11-B-especes-stades-objets.md)
