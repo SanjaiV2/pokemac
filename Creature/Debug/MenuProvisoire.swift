@@ -5,6 +5,7 @@ import AppKit
 @MainActor
 final class MenuProvisoire: NSObject {
     private weak var creature: ControleurCreature?
+    private lazy var panneau = PanneauDebug { [weak self] evenement in self?.creature?.recevoir(evenement) }
 
     init(creature: ControleurCreature) {
         self.creature = creature
@@ -21,6 +22,9 @@ final class MenuProvisoire: NSObject {
 
     private func menu() -> NSMenu {
         let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "Cacher 1 heure", action: #selector(cacherUneHeure), keyEquivalent: ""))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Panneau de test…", action: #selector(ouvrirPanneau), keyEquivalent: ""))
         let plateformes = NSMenuItem(title: "Afficher les plateformes", action: #selector(basculerPlateformes), keyEquivalent: "")
         plateformes.state = (creature?.afficherPlateformes ?? false) ? .on : .off
         menu.addItem(plateformes)
@@ -28,6 +32,14 @@ final class MenuProvisoire: NSObject {
         menu.addItem(NSMenuItem(title: "Quitter PokéMac", action: #selector(quitter), keyEquivalent: ""))
         menu.items.forEach { $0.target = self }
         return menu
+    }
+
+    @objc private func cacherUneHeure() {
+        creature?.cacherPendant(3600)
+    }
+
+    @objc private func ouvrirPanneau() {
+        panneau.ouvrir()
     }
 
     @objc private func basculerPlateformes() {

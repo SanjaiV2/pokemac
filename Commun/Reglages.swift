@@ -17,6 +17,10 @@ enum Reglages {
     static let margeZone: CGFloat = 2
     /// Espace minimum sous ses pieds dans la zone.
     static let margeBasFenetre: CGFloat = 8
+    /// Durée du fondu quand elle disparaît (plein écran, réunion) ou revient.
+    static let dureeFondu: TimeInterval = 0.4
+    /// Se cacher pendant les réunions (réglage de l'utilisateur, oui par défaut).
+    static let seCacherEnReunion = true
     /// Volume des sons (0 à 1).
     static let volumeSons = 0.4
 

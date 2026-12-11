@@ -17,6 +17,9 @@ final class ControleurCreature {
     var afficherPlateformes = false {
         didSet { dessinerPlateformes() }
     }
+    /// Raisons pour lesquelles elle est cachée ou en pause (vide = visible).
+    var absences: Set<RaisonAbsence> = []
+    var tacheRetour: Task<Void, Never>?
 
     private var derniereImage: TimeInterval?
     private var embarqueeJusqua: TimeInterval = 0
