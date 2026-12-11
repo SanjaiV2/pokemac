@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-11 — Correctif plein écran / réunion dans le cerveau (B)](2026-12-11-B-fix-cache-plein-ecran-reunion.md)
 - [2026-12-11 — Contrat, réglages et tests de B (B)](2026-12-11-B-contrat-reglages.md)
 - [2026-12-11 — B3 Micro-réactions (B)](2026-12-11-B-micro-reactions.md)
 - [2026-12-11 — B2 Table des apps (B)](2026-12-11-B-table-apps.md)
