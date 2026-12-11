@@ -10,10 +10,115 @@
 		B2AF2DC330CC437F00D251F7 /* PokeMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PokeMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B2AF2E1130CC437F00D251F7 /* Exceptions for "App" folder in "PokeMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				.gitkeep,
+			);
+			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
+		};
+		B2AF2E1230CC437F00D251F7 /* Exceptions for "Commun" folder in "PokeMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				.gitkeep,
+			);
+			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
+		};
+		B2AF2E1330CC437F00D251F7 /* Exceptions for "Systeme" folder in "PokeMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Capteurs/.gitkeep,
+				Interface/.gitkeep,
+				Memoire/.gitkeep,
+			);
+			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
+		};
+		B2AF2E1430CC437F00D251F7 /* Exceptions for "Creature" folder in "PokeMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Cerveau/.gitkeep,
+				Corps/.gitkeep,
+				Monde/.gitkeep,
+				Scene/.gitkeep,
+				Visites/.gitkeep,
+			);
+			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
+		};
+		B2AF2E1530CC437F00D251F7 /* Exceptions for "Reseau" folder in "PokeMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				.gitkeep,
+			);
+			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
+		};
+		B2AF2E1630CC437F00D251F7 /* Exceptions for "Serveur" folder in "PokeMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				.gitkeep,
+			);
+			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B2AF2DC530CC437F00D251F7 /* PokeMac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PokeMac;
+			sourceTree = "<group>";
+		};
+		B2AF2E0130CC437F00D251F7 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2AF2E1130CC437F00D251F7 /* Exceptions for "App" folder in "PokeMac" target */,
+			);
+			name = App;
+			path = ../App;
+			sourceTree = "<group>";
+		};
+		B2AF2E0230CC437F00D251F7 /* Commun */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2AF2E1230CC437F00D251F7 /* Exceptions for "Commun" folder in "PokeMac" target */,
+			);
+			name = Commun;
+			path = ../Commun;
+			sourceTree = "<group>";
+		};
+		B2AF2E0330CC437F00D251F7 /* Systeme */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2AF2E1330CC437F00D251F7 /* Exceptions for "Systeme" folder in "PokeMac" target */,
+			);
+			name = Systeme;
+			path = ../Systeme;
+			sourceTree = "<group>";
+		};
+		B2AF2E0430CC437F00D251F7 /* Creature */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2AF2E1430CC437F00D251F7 /* Exceptions for "Creature" folder in "PokeMac" target */,
+			);
+			name = Creature;
+			path = ../Creature;
+			sourceTree = "<group>";
+		};
+		B2AF2E0530CC437F00D251F7 /* Reseau */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2AF2E1530CC437F00D251F7 /* Exceptions for "Reseau" folder in "PokeMac" target */,
+			);
+			name = Reseau;
+			path = ../Reseau;
+			sourceTree = "<group>";
+		};
+		B2AF2E0630CC437F00D251F7 /* Serveur */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2AF2E1630CC437F00D251F7 /* Exceptions for "Serveur" folder in "PokeMac" target */,
+			);
+			name = Serveur;
+			path = ../Serveur;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -33,6 +138,12 @@
 			isa = PBXGroup;
 			children = (
 				B2AF2DC530CC437F00D251F7 /* PokeMac */,
+				B2AF2E0130CC437F00D251F7 /* App */,
+				B2AF2E0230CC437F00D251F7 /* Commun */,
+				B2AF2E0330CC437F00D251F7 /* Systeme */,
+				B2AF2E0430CC437F00D251F7 /* Creature */,
+				B2AF2E0530CC437F00D251F7 /* Reseau */,
+				B2AF2E0630CC437F00D251F7 /* Serveur */,
 				B2AF2DC430CC437F00D251F7 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -62,6 +173,12 @@
 			);
 			fileSystemSynchronizedGroups = (
 				B2AF2DC530CC437F00D251F7 /* PokeMac */,
+				B2AF2E0130CC437F00D251F7 /* App */,
+				B2AF2E0230CC437F00D251F7 /* Commun */,
+				B2AF2E0330CC437F00D251F7 /* Systeme */,
+				B2AF2E0430CC437F00D251F7 /* Creature */,
+				B2AF2E0530CC437F00D251F7 /* Reseau */,
+				B2AF2E0630CC437F00D251F7 /* Serveur */,
 			);
 			name = PokeMac;
 			packageProductDependencies = (
@@ -178,7 +295,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.3;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -235,7 +352,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.3;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
@@ -269,7 +386,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -299,7 +416,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
