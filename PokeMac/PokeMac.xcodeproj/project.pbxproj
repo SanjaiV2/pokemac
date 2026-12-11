@@ -28,7 +28,6 @@
 		B2AF2E1330CC437F00D251F7 /* Exceptions for "Systeme" folder in "PokeMac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Capteurs/.gitkeep,
 				Interface/.gitkeep,
 				Memoire/.gitkeep,
 			);
