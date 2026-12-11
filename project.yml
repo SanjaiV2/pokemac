@@ -25,6 +25,8 @@ targets:
       - path: App
       - path: Commun
       - path: Creature
+        excludes:
+          - "Tests/**"
       - path: Systeme
     settings:
       base:
@@ -35,3 +37,20 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_LSUIElement: YES
         INFOPLIST_KEY_CFBundleDisplayName: PokéMac
+    scheme:
+      testTargets:
+        - PokeMacTests
+
+  # Tests du code « Swift pur » de la créature (sans écran ni fenêtre) :
+  # on compile directement les fichiers testés, sans lancer l'app.
+  PokeMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Creature/Tests
+      - path: Commun
+      - path: Creature/Monde/CarteMonde.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pokemac.tests
+        GENERATE_INFOPLIST_FILE: YES

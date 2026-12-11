@@ -14,9 +14,9 @@ enum PokeMacApp {
 
 @MainActor
 final class DelegueApp: NSObject, NSApplicationDelegate {
-    private let fenetres = GestionnaireFenetres()
+    private let creature = ControleurCreature()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        fenetres.demarrer()
+        creature.demarrer()
     }
 }
