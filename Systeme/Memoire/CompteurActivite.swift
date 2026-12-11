@@ -10,6 +10,8 @@ struct CompteurActivite {
     /// Ce qu'il faut ajouter à une journée.
     struct Increment: Equatable {
         var jour: Date
+        /// Début de la période comptée (sert à savoir si c'était la nuit ou tôt le matin).
+        var debut: Date
         var secondesEveille: TimeInterval
         var categorie: CategorieApp?
         var secondesUsage: TimeInterval
@@ -36,7 +38,7 @@ struct CompteurActivite {
         // Écart négatif (horloge reculée) ou énorme (veille non signalée) : on ignore.
         guard ecart > 0, ecart <= ReglagesMemoire.ecartMaxComptage, eveille, deverrouille else { return nil }
         let usage = (!inactif && categorie != nil) ? ecart : 0
-        return Increment(jour: calendrier.startOfDay(for: debut), secondesEveille: ecart,
+        return Increment(jour: calendrier.startOfDay(for: debut), debut: debut, secondesEveille: ecart,
                          categorie: usage > 0 ? categorie : nil, secondesUsage: usage)
     }
 

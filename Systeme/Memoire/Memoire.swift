@@ -2,7 +2,8 @@
 //  - garde le `ProfilCreature` du Contrat (un seul) ;
 //  - compte le temps éveillé et le temps d'usage par catégorie, jour par jour ;
 //  - ajoute les « jours actifs » au profil (30 min de Mac éveillé avec l'app ouverte) ;
-//  - fait évoluer les curseurs de personnalité une fois par journée terminée (±2 max).
+//  - fait évoluer les curseurs de personnalité une fois par journée terminée (±2 max) ;
+//  - fait grandir la créature (stades) et lui donne ses objets dès que la condition est remplie.
 // Elle écoute les événements des capteurs via `recevoir(_:)`.
 
 import AppKit
@@ -69,6 +70,7 @@ final class Memoire {
         contexte.insert(ProfilStocke(p))
         // Si l'app tournait déjà depuis 30 min aujourd'hui, ce jour compte.
         verifierJourActif(calendrier.startOfDay(for: horloge()))
+        progresser()
         sauvegarder()
         return profil ?? p
     }
@@ -96,8 +98,23 @@ final class Memoire {
     /// Ajoute un souvenir ; seuls les 10 derniers sont gardés.
     func ajouterSouvenir(_ texte: String) {
         guard var p = profil else { return }
-        p.souvenirs.append(Souvenir(date: horloge(), texte: texte))
-        p.souvenirs = Array(p.souvenirs.suffix(ReglagesMemoire.nombreSouvenirs))
+        noter(texte, dans: &p)
+        enregistrer(p)
+    }
+
+    /// Met un objet gagné ; enlève, si besoin, celui qui occupe la même place. Rend false si
+    /// l'objet n'est pas gagné. (Pour la fiche : choisir ce qu'elle porte.)
+    @discardableResult
+    func porter(_ objet: Objet) -> Bool {
+        guard var p = profil, Progression.porter(objet, dans: &p) else { return false }
+        enregistrer(p)
+        return true
+    }
+
+    /// Enlève un objet porté (il reste gagné).
+    func retirer(_ objet: Objet) {
+        guard var p = profil, p.objetsPortes.contains(objet) else { return }
+        p.objetsPortes.removeAll { $0 == objet }
         enregistrer(p)
     }
 
@@ -148,20 +165,32 @@ final class Memoire {
     /// Ajoute le temps écoulé, compte les jours actifs, fait évoluer les curseurs.
     func compter(enregistrer: Bool) {
         let maintenant = horloge()
-        if let inc = compteur.avancer(jusqua: maintenant) {
+        let inc = compteur.avancer(jusqua: maintenant)
+        if let inc {
             let j = journee(inc.jour)
             j.secondesEveille += inc.secondesEveille
             if let c = inc.categorie {
                 j.secondesParCategorie[c.rawValue, default: 0] += inc.secondesUsage
             }
+            if inc.secondesUsage > 0 {
+                let heure = calendrier.component(.hour, from: inc.debut)
+                if ReglagesEvolution.heuresNuit.contains(heure) {
+                    j.secondesNuit = (j.secondesNuit ?? 0) + inc.secondesUsage
+                }
+                if ReglagesEvolution.heuresMatinTot.contains(heure) {
+                    j.secondesMatinTot = (j.secondesMatinTot ?? 0) + inc.secondesUsage
+                }
+            }
             verifierJourActif(inc.jour)
         }
         let aujourdhui = calendrier.startOfDay(for: maintenant)
-        if dernierJourEntretenu != aujourdhui {
+        let nouveauJour = dernierJourEntretenu != aujourdhui
+        if nouveauJour {
             appliquerCurseurs(avant: aujourdhui)
             purger(avant: aujourdhui)
             dernierJourEntretenu = aujourdhui
         }
+        if inc != nil || nouveauJour { progresser() }
         if enregistrer { sauvegarder() }
     }
 
@@ -203,9 +232,46 @@ final class Memoire {
     private func verifierJourActif(_ jour: Date) {
         guard let j = journeeExistante(jour), !j.compteeActive,
               j.secondesEveille >= ReglagesMemoire.seuilJourActif,
-              let stocke = profilStocke else { return }
-        stocke.joursActifs += 1
+              var p = profil else { return }
         j.compteeActive = true
+        p.joursActifs += 1
+        enregistrer(p)
+    }
+
+    /// Stade et objets : mis à jour dès que leur condition est remplie, avec un souvenir,
+    /// puis enregistrés. Rien ne change (et rien n'est écrit) si aucune condition nouvelle n'est remplie.
+    private func progresser() {
+        guard var p = profil else { return }
+        let avant = p
+        let stade = Progression.stade(joursActifs: p.joursActifs, actuel: p.stade)
+        if stade != p.stade {
+            p.stade = stade
+            noter("\(p.nom) est maintenant \(Progression.nom(stade)) !", dans: &p)
+        }
+        let merites = Progression.objetsMerites(joursVecus(depuis: p.anniversaire), calendrier: calendrier)
+        for objet in merites where !p.objetsGagnes.contains(objet) {
+            p.objetsGagnes.append(objet)
+            Progression.enfilerSiPlaceLibre(objet, dans: &p)
+            noter("\(p.nom) a gagné \(Progression.nom(objet)).", dans: &p)
+        }
+        if p != avant { enregistrer(p) }
+    }
+
+    /// Les journées depuis la naissance (les objets se gagnent en vivant avec elle).
+    private func joursVecus(depuis naissance: Date) -> [JourVecu] {
+        let debut = calendrier.startOfDay(for: naissance)
+        let requete = FetchDescriptor<JourneeStockee>(predicate: #Predicate { $0.jour >= debut },
+                                                      sortBy: [SortDescriptor(\.jour)])
+        let journees = (try? contexte.fetch(requete)) ?? []
+        return journees.map {
+            JourVecu(jour: $0.jour, actif: $0.compteeActive,
+                     secondesNuit: $0.secondesNuit ?? 0, secondesMatinTot: $0.secondesMatinTot ?? 0)
+        }
+    }
+
+    private func noter(_ texte: String, dans p: inout ProfilCreature) {
+        p.souvenirs.append(Souvenir(date: horloge(), texte: texte))
+        p.souvenirs = Array(p.souvenirs.suffix(ReglagesMemoire.nombreSouvenirs))
     }
 
     /// Chaque journée terminée et active fait évoluer les curseurs une seule fois.
