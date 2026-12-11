@@ -27,4 +27,19 @@ enum ReglagesCapteurs {
     static let relevePleinEcran: TimeInterval = 2
     /// Fréquence de relevé de l'heure.
     static let releveHeure: TimeInterval = 30
+
+    /// Temps de repos par micro-réaction (cahier des charges). Absent = pas de repos.
+    static let reposMicroReactions: [MicroReaction: TimeInterval] = [
+        .telechargement: 2 * 60,
+        .capture: 60,
+        .cleUSB: 5 * 60,
+        .airpods: 10 * 60,
+        .camera: 10 * 60,
+        .copierColler: 3 * 60,
+        // .themeSombre, .reveilSysteme : aucun repos
+    ]
+    /// Fréquence de relevé du presse-papiers (on ne lit qu'un compteur, jamais le contenu).
+    static let relevePressePapiers: TimeInterval = 1
+    /// Fréquence de relevé de l'état des caméras.
+    static let releveCamera: TimeInterval = 2
 }
