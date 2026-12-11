@@ -188,3 +188,27 @@ struct CarteMonde: Sendable {
         return (dx * dx + dy * dy).squareRoot()
     }
 }
+
+// MARK: - Zone de jeu
+
+extension CarteMonde {
+    /// Où poser la fenêtre « zone de jeu » pour que ces pieds soient dedans (centrés, au tiers bas).
+    /// La zone garde toujours un morceau sur l'écran le plus proche : une fenêtre entièrement
+    /// hors des écrans ne reçoit plus d'images (CADisplayLink), et la créature resterait figée
+    /// dehors sans jamais déclencher la téléportation de secours (ex. : emportée par le glissement
+    /// d'un espace plein écran quand on revient au Bureau).
+    static func origineZone(pieds point: CGPoint, taille: CGSize, ecrans: [CGRect]) -> CGPoint {
+        var origine = CGPoint(x: (point.x - taille.width / 2).rounded(),
+                              y: (point.y - taille.height / 3).rounded())
+        func distance(_ r: CGRect) -> CGFloat {
+            let dx = max(r.minX - point.x, 0, point.x - r.maxX)
+            let dy = max(r.minY - point.y, 0, point.y - r.maxY)
+            return dx * dx + dy * dy
+        }
+        guard let ecran = ecrans.min(by: { distance($0) < distance($1) }) else { return origine }
+        let morceau = Reglages.tailleCreature
+        origine.x = min(max(origine.x, ecran.minX - taille.width + morceau), ecran.maxX - morceau)
+        origine.y = min(max(origine.y, ecran.minY - taille.height + morceau), ecran.maxY - morceau)
+        return origine
+    }
+}

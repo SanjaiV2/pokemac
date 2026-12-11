@@ -50,9 +50,8 @@ final class GestionnaireFenetres {
         let horsZone = local.x < marge || local.x > taille.width - marge
             || local.y < Reglages.margeBasFenetre || local.y > taille.height - marge * 1.5
         if horsZone {
-            let origine = CGPoint(x: (point.x - taille.width / 2).rounded(),
-                                  y: (point.y - taille.height / 3).rounded())
-            fenetre.setFrameOrigin(origine)
+            let origine = CarteMonde.origineZone(pieds: point, taille: taille, ecrans: NSScreen.screens.map(\.frame))
+            if origine != fenetre.frame.origin { fenetre.setFrameOrigin(origine) }
             local = CGPoint(x: point.x - origine.x, y: point.y - origine.y)
         }
         return local
