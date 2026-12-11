@@ -1,30 +1,51 @@
 import AppKit
-import SpriteKit
+import QuartzCore
 
-/// Chef d'orchestre de la créature : relie la carte du monde, les fenêtres de scène,
-/// la physique, le comportement et l'apparence. C'est le seul objet que `App/` connaît côté A.
+/// Chef d'orchestre de la créature : relie la carte du monde, la fenêtre qui la suit,
+/// la physique, le comportement, les gestes et l'apparence. C'est le seul objet que `App/` connaît côté A.
 @MainActor
 final class ControleurCreature {
-    private let fenetres = GestionnaireFenetres()
-    private let monde = ObservateurMonde()
-    private let apparence = Apparence()
-    private var physique = MoteurPhysique(position: .zero)
-    private var comportement = Comportement()
-    private var derniereImage: TimeInterval?
-    private var embarqueeJusqua: TimeInterval = 0
-    private var ecranActuel: Int?
+    let fenetres = GestionnaireFenetres()
+    let monde = ObservateurMonde()
+    let apparence = Apparence()
+    var physique = MoteurPhysique(position: .zero)
+    var comportement = Comportement()
+    var gestes = DetecteurGestes()
+    var interaction = EtatInteraction()
+    /// A → B : la créature demande d'ouvrir la fiche ou le menu.
+    var surDemande: ((DemandeCreature) -> Void)?
     var afficherPlateformes = false {
         didSet { dessinerPlateformes() }
     }
 
+    private var derniereImage: TimeInterval?
+    private var embarqueeJusqua: TimeInterval = 0
+    private var derniereLectureRapide: TimeInterval = 0
+
+    /// L'horloge commune (secondes depuis le démarrage du Mac).
+    var maintenant: TimeInterval { CACurrentMediaTime() }
+
+    /// Le rectangle de la créature, en coordonnées globales.
+    var cadreCreature: CGRect {
+        let taille = Reglages.tailleCreature
+        return CGRect(x: physique.position.x - taille / 2, y: physique.position.y, width: taille, height: taille)
+    }
+
     func demarrer() {
         Son.precharger()
-        fenetres.surReconstruction = { [weak self] in self?.reconstruire() }
-        fenetres.demarrer()
+        fenetres.calque.addSublayer(apparence.racine)
+        fenetres.surImage = { [weak self] temps in self?.image(temps) }
+        fenetres.surSouris = { [weak self] evenement in self?.souris(evenement) }
+        fenetres.surChangementEcrans = { [weak self] in self?.monde.lire(forcer: true) }
         monde.surMiseAJour = { [weak self] _ in self?.dessinerPlateformes() }
         monde.demarrer()
         apparaitre()
-        reconstruire()
+        fenetres.demarrer()
+    }
+
+    /// Une bulle au-dessus de sa tête (symbole).
+    func direBulle(_ texte: String) {
+        apparence.bulle(texte)
     }
 
     /// Elle arrive par le haut de l'écran principal et tombe sur ce qu'elle trouve.
@@ -32,16 +53,12 @@ final class ControleurCreature {
         guard let ecran = monde.carte.ecrans.first else { return }
         physique = MoteurPhysique(position: CGPoint(x: ecran.cadre.midX, y: ecran.basBarreMenu))
         physique.tomber()
+        placer()
     }
 
-    private func reconstruire() {
-        monde.lire(forcer: true)
-        ecranActuel = nil
-        for scene in fenetres.scenes {
-            scene.surImage = { [weak self] temps in self?.image(temps) }
-        }
-        placerSurEcran()
-        dessinerPlateformes()
+    /// Dessine la créature à sa position (la zone de jeu se recentre si besoin).
+    func placer() {
+        apparence.position = fenetres.placer(pieds: physique.position)
     }
 
     // MARK: - Une image
@@ -50,23 +67,34 @@ final class ControleurCreature {
         let dt = min(temps - (derniereImage ?? temps), 1.0 / 20)
         derniereImage = temps
         guard dt > 0 else { return }
+        let t = maintenant
 
-        // Pendant qu'une fenêtre l'embarque, on relit les fenêtres à chaque image pour suivre sans à-coups.
-        if temps < embarqueeJusqua { monde.lire() }
+        // Pendant qu'une fenêtre l'embarque, on relit les fenêtres à chaque image pour suivre sans à-coups ;
+        // bouton de souris enfoncé (une fenêtre bouge peut-être) : on relit plus souvent.
+        if t < embarqueeJusqua {
+            monde.lire()
+        } else if NSEvent.pressedMouseButtons != 0, t - derniereLectureRapide >= 1 / Reglages.lecturesFenetresRapides {
+            derniereLectureRapide = t
+            monde.lire()
+        }
+
+        suivreLaSouris(t: t)
 
         let carte = monde.carte
         let evenements = physique.avancer(dt: dt, carte: carte)
         let signaux = comportement.decider(dt: dt, physique: &physique, carte: carte, evenements: evenements)
-        for signal in signaux { jouer(signal, temps: temps) }
-        if evenements.contains(.embarquee) { embarqueeJusqua = temps + 0.5 }
-        apparence.montrerBras(temps < embarqueeJusqua && physique.estAuSol)
+        for signal in signaux { jouer(signal) }
+        if evenements.contains(.embarquee) { embarqueeJusqua = t + 0.5 }
+        apparence.montrerBras(t < embarqueeJusqua && physique.estAuSol)
 
-        placerSurEcran()
+        placer()
+        let rapide = !physique.estAuSol || interaction.enCourse
+        fenetres.changerImagesParSeconde(rapide ? Reglages.imagesParSeconde : Reglages.imagesParSecondeCalme)
     }
 
-    private func jouer(_ signal: SignalCorps, temps: TimeInterval) {
+    private func jouer(_ signal: SignalCorps) {
         switch signal {
-        case .saute, .grimpe:
+        case .saute, .grimpe, .embarquee:
             break
         case .cri:
             Son.cri.jouer()
@@ -78,50 +106,14 @@ final class ControleurCreature {
             Son.rebond.jouer()
         case .finEtourdie:
             apparence.montrerEtoiles(false)
-        case .embarquee:
-            break
-        case .teleportee(let depart):
-            if let scene = scene(contenant: depart) { Apparence.fumee(dans: scene, a: scene.versLocal(depart)) }
-            placerSurEcran()
-            if let scene = apparence.scene { Apparence.fumee(dans: scene, a: apparence.position) }
+        case .teleportee:
+            placer()
+            Apparence.fumee(dans: fenetres.calque, a: apparence.position)
             Son.fumee.jouer()
         }
     }
 
-    // MARK: - Affichage
-
-    /// Met la créature dans la scène de l'écran où elle se trouve (un seul écran à la fois).
-    private func placerSurEcran() {
-        let carte = monde.carte
-        let point = CGPoint(x: physique.position.x, y: physique.position.y + 1)
-        guard let ecran = carte.ecran(contenant: point) ?? carte.ecranLePlusProche(de: point),
-              fenetres.scenes.indices.contains(ecran.index) else { return }
-        let scene = fenetres.scenes[ecran.index]
-        if ecranActuel != ecran.index || apparence.scene !== scene {
-            apparence.removeFromParent()
-            scene.addChild(apparence)
-            ecranActuel = ecran.index
-            derniereImage = nil
-            fenetres.activer(ecran: ecran.index)
-        }
-        apparence.position = scene.versLocal(physique.position)
-    }
-
-    private func scene(contenant point: CGPoint) -> SceneCreature? {
-        guard let ecran = monde.carte.ecranLePlusProche(de: point), fenetres.scenes.indices.contains(ecran.index) else { return nil }
-        return fenetres.scenes[ecran.index]
-    }
-
     private func dessinerPlateformes() {
-        let carte = monde.carte
-        for (i, scene) in fenetres.scenes.enumerated() {
-            if afficherPlateformes {
-                scene.dessinerPlateformes(carte.plateformes.filter {
-                    carte.ecranLePlusProche(de: CGPoint(x: $0.xMin + 1, y: $0.y))?.index == i
-                })
-            } else {
-                scene.effacerPlateformes()
-            }
-        }
+        fenetres.dessinerPlateformes(afficherPlateformes ? monde.carte : nil)
     }
 }

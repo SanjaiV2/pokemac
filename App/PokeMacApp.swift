@@ -15,8 +15,11 @@ enum PokeMacApp {
 @MainActor
 final class DelegueApp: NSObject, NSApplicationDelegate {
     private let creature = ControleurCreature()
+    // Provisoire : remplacé par la fiche et le menu de B.
+    private lazy var menuProvisoire = MenuProvisoire(creature: creature)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        creature.surDemande = { [weak self] demande in self?.menuProvisoire.repondre(demande) }
         creature.demarrer()
     }
 }

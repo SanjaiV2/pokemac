@@ -53,6 +53,7 @@ targets:
       - path: Creature/Corps/MoteurPhysique.swift
       - path: Creature/Corps/Comportement.swift
       - path: Creature/Corps/Hasard.swift
+      - path: Creature/Scene/DetecteurGestes.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pokemac.tests

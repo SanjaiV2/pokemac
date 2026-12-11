@@ -1,60 +1,127 @@
 import AppKit
-import SpriteKit
 
-/// Crée une fenêtre transparente par écran, et les recrée quand un écran
-/// est branché, débranché ou change de résolution.
+/// Gère la fenêtre de la créature et les calques de debug qui dessinent les plateformes.
+/// La fenêtre est une « zone de jeu » autour d'elle : elle reste fixe pendant que la créature
+/// bouge dedans, et ne se recentre que quand la créature approche du bord.
+/// (Déplacer une fenêtre à chaque image coûtait environ 5 % de CPU.)
 @MainActor
 final class GestionnaireFenetres {
-    private(set) var fenetres: [FenetreScene] = []
-    private(set) var scenes: [SceneCreature] = []
-    /// Appelé après chaque reconstruction (nouvel écran, résolution changée).
-    var surReconstruction: (() -> Void)?
+    let fenetre: FenetreScene
+    let vue: VueCreature
+    /// Appelé quand les écrans changent (branchement, résolution).
+    var surChangementEcrans: (() -> Void)?
+    /// Appelé quand la fenêtre capte un clic sur la créature.
+    var surSouris: ((EvenementSouris) -> Void)? {
+        didSet { vue.surSouris = surSouris }
+    }
+    /// Appelé à chaque image (horloge synchronisée avec l'écran).
+    var surImage: ((TimeInterval) -> Void)? {
+        didSet { vue.surImage = surImage }
+    }
+    /// Le calque où dessiner la créature.
+    var calque: CALayer { vue.layer! }
+    private var calques: [NSWindow] = []
     private var observateur: NSObjectProtocol?
 
+    init() {
+        let taille = CGSize(width: Reglages.tailleCreature * Reglages.facteurLargeurZone,
+                            height: Reglages.tailleCreature * Reglages.facteurHauteurZone)
+        fenetre = FenetreScene(taille: taille)
+        vue = VueCreature(frame: CGRect(origin: .zero, size: taille))
+        fenetre.contentView = vue
+    }
+
     func demarrer() {
-        construire()
+        fenetre.orderFrontRegardless()
+        vue.demarrerHorloge(imagesParSeconde: Reglages.imagesParSeconde)
         observateur = NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification,
-            object: nil,
-            queue: .main
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.construire()
-                self?.surReconstruction?()
-            }
+            MainActor.assumeIsolated { self?.surChangementEcrans?() }
         }
     }
 
-    func vue(ecran index: Int) -> SKView? {
-        fenetres.indices.contains(index) ? fenetres[index].contentView as? SKView : nil
+    /// Renvoie où dessiner la créature dans la vue pour que ses pieds soient à ce point
+    /// (coordonnées globales). Recentre la zone de jeu si elle approche du bord.
+    func placer(pieds point: CGPoint) -> CGPoint {
+        let taille = fenetre.frame.size
+        let marge = Reglages.tailleCreature * Reglages.margeZone
+        var local = CGPoint(x: point.x - fenetre.frame.minX, y: point.y - fenetre.frame.minY)
+        let horsZone = local.x < marge || local.x > taille.width - marge
+            || local.y < Reglages.margeBasFenetre || local.y > taille.height - marge * 1.5
+        if horsZone {
+            let origine = CGPoint(x: (point.x - taille.width / 2).rounded(),
+                                  y: (point.y - taille.height / 3).rounded())
+            fenetre.setFrameOrigin(origine)
+            local = CGPoint(x: point.x - origine.x, y: point.y - origine.y)
+        }
+        return local
     }
 
-    /// Seul l'écran où se trouve la créature dessine ; les autres sont en pause (0 % de CPU).
-    func activer(ecran index: Int?) {
-        for (i, fenetre) in fenetres.enumerated() {
-            (fenetre.contentView as? SKView)?.isPaused = (i != index)
-        }
+    /// Capte les clics seulement quand la souris est sur la créature ; sinon tout passe à travers.
+    func capter(_ actif: Bool) {
+        if fenetre.ignoresMouseEvents == actif { fenetre.ignoresMouseEvents = !actif }
+    }
+
+    /// Pause complète : plus aucune image calculée (0 % de CPU).
+    func mettreEnPause(_ pause: Bool) {
+        vue.enPause = pause
     }
 
     func changerImagesParSeconde(_ images: Int) {
-        fenetres.forEach { ($0.contentView as? SKView)?.preferredFramesPerSecond = images }
+        vue.changerImagesParSeconde(images)
     }
 
-    private func construire() {
-        fenetres.forEach { $0.orderOut(nil) }
-        fenetres = NSScreen.screens.map(creerFenetre)
-        scenes = fenetres.compactMap { ($0.contentView as? SKView)?.scene as? SceneCreature }
+    // MARK: - Debug : plateformes dessinées en vert
+
+    func dessinerPlateformes(_ carte: CarteMonde?) {
+        calques.forEach { $0.orderOut(nil) }
+        calques = []
+        guard let carte else { return }
+        for ecran in carte.ecrans {
+            let morceaux = carte.plateformes.filter { ecran.cadre.contains(CGPoint(x: $0.xMin + 1, y: $0.y)) }
+            let calque = NSWindow(contentRect: ecran.cadre, styleMask: .borderless, backing: .buffered, defer: false)
+            calque.isOpaque = false
+            calque.backgroundColor = .clear
+            calque.ignoresMouseEvents = true
+            calque.level = .floating
+            calque.isReleasedWhenClosed = false
+            calque.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+            calque.contentView = VuePlateformes(plateformes: morceaux, origine: ecran.cadre.origin)
+            calque.orderFrontRegardless()
+            calques.append(calque)
+        }
+    }
+}
+
+/// Dessin fixe des plateformes (vert) et des zones interdites (rouge). Debug seulement.
+private final class VuePlateformes: NSView {
+    private let plateformes: [Plateforme]
+    private let origine: CGPoint
+
+    init(plateformes: [Plateforme], origine: CGPoint) {
+        self.plateformes = plateformes
+        self.origine = origine
+        super.init(frame: .zero)
     }
 
-    private func creerFenetre(ecran: NSScreen) -> FenetreScene {
-        let fenetre = FenetreScene(ecran: ecran)
-        let vue = SKView(frame: CGRect(origin: .zero, size: ecran.frame.size))
-        vue.allowsTransparency = true
-        vue.preferredFramesPerSecond = Reglages.imagesParSeconde
-        vue.presentScene(SceneCreature(cadreEcran: ecran.frame))
-        vue.isPaused = true
-        fenetre.contentView = vue
-        fenetre.orderFrontRegardless()
-        return fenetre
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) n'est pas utilisé")
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        for p in plateformes {
+            trait(de: p.xMin, a: p.xMax, y: p.y, couleur: .systemGreen)
+            if let fin = p.finZoneInterdite { trait(de: p.xMin, a: min(fin, p.xMax), y: p.y, couleur: .systemRed) }
+        }
+    }
+
+    private func trait(de xMin: CGFloat, a xMax: CGFloat, y: CGFloat, couleur: NSColor) {
+        couleur.setStroke()
+        let chemin = NSBezierPath()
+        chemin.lineWidth = 3
+        chemin.move(to: CGPoint(x: xMin - origine.x, y: y - origine.y))
+        chemin.line(to: CGPoint(x: xMax - origine.x, y: y - origine.y))
+        chemin.stroke()
     }
 }

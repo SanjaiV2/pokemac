@@ -34,6 +34,18 @@ struct Comportement: Sendable {
 
     var estEtourdie: Bool { etourdieReste > 0 }
 
+    /// Étourdie (chute haute, tournis après des lancers) : elle ne bouge plus pendant ce temps.
+    mutating func etourdir(duree: TimeInterval) {
+        etourdieReste = max(etourdieReste, duree)
+    }
+
+    /// Bond sur place vers un point (attraper le curseur).
+    mutating func bondir(vers point: CGPoint, physique: inout MoteurPhysique) -> Bool {
+        guard physique.estAuSol, !estEtourdie else { return false }
+        physique.sauter(vers: point)
+        return true
+    }
+
     mutating func decider(dt: TimeInterval, physique: inout MoteurPhysique, carte: CarteMonde,
                           evenements: [EvenementCorps]) -> [SignalCorps] {
         var signaux: [SignalCorps] = []

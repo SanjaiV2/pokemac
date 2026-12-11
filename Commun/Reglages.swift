@@ -6,14 +6,25 @@ enum Reglages {
     // MARK: Fenêtre et rendu
     /// Taille de la créature, en points (réglable de 32 à 96).
     static let tailleCreature: CGFloat = 48
-    /// Images par seconde quand la créature est éveillée.
+    /// Images par seconde quand elle bouge vite (saut, chute, lancer, tenue, course).
     static let imagesParSeconde = 60
+    /// Images par seconde quand elle marche tranquillement ou reste sur place.
+    static let imagesParSecondeCalme = 30
+    /// Taille de la zone de jeu (fenêtre autour de la créature), en multiples de sa taille.
+    static let facteurLargeurZone: CGFloat = 12
+    static let facteurHauteurZone: CGFloat = 8
+    /// Quand la créature arrive à moins de 2 fois sa taille du bord de la zone, la zone se recentre.
+    static let margeZone: CGFloat = 2
+    /// Espace minimum sous ses pieds dans la zone.
+    static let margeBasFenetre: CGFloat = 8
     /// Volume des sons (0 à 1).
     static let volumeSons = 0.4
 
     // MARK: Carte du monde
-    /// Lectures de la position des fenêtres par seconde (descendre à 8 si le CPU dépasse 2 %).
-    static let lecturesFenetresParSeconde: Double = 15
+    /// Lectures de la position des fenêtres par seconde (15 coûtait 1 % de CPU, d'où 8).
+    static let lecturesFenetresParSeconde: Double = 8
+    /// Lectures par seconde quand un bouton de la souris est enfoncé (on déplace peut-être une fenêtre).
+    static let lecturesFenetresRapides: Double = 30
     /// Zone interdite en haut à gauche de chaque fenêtre (boutons rouge, jaune, vert).
     static let zoneInterditeBoutons: CGFloat = 80
     /// Une plateforme plus étroite que ça est ignorée.
@@ -56,4 +67,38 @@ enum Reglages {
     /// Un saut au hasard vers une plateforme proche, toutes les 15 à 35 secondes.
     static let sautAuHasardMin: TimeInterval = 15
     static let sautAuHasardMax: TimeInterval = 35
+
+    // MARK: Gestes souris
+    /// Marge autour de la silhouette où les clics sont captés.
+    static let margeCapture: CGFloat = 4
+    /// Survol minimum avant de capter un clic (sinon le clic passe à la fenêtre derrière).
+    static let delaiAvantCapture: TimeInterval = 0.3
+    /// Survol prolongé : elle se pousse sur le côté.
+    static let delaiSePousser: TimeInterval = 2
+    static let distanceSePousser: CGFloat = 70
+    /// Appui maintenu plus longtemps que ça = elle est attrapée.
+    static let delaiAttraper: TimeInterval = 0.15
+    /// 5 clics en 3 secondes = elle boude 30 secondes.
+    static let nombreClicsRapides = 5
+    static let fenetreClicsRapides: TimeInterval = 3
+    static let dureeBoude: TimeInterval = 30
+    /// En dessous de cette vitesse (points/s), on la pose au lieu de la lancer.
+    static let vitesseMinLancer: CGFloat = 250
+    /// 3 lancers en 20 secondes = elle a le tournis.
+    static let nombreLancersRepetes = 3
+    static let fenetreLancersRepetes: TimeInterval = 20
+    static let dureeTournis: TimeInterval = 3
+    /// Caresse : 3 passages de gauche à droite en 3 secondes.
+    static let passesCaresse = 3
+    static let fenetreCaresse: TimeInterval = 3
+    /// Chasse au curseur : cercles analysés sur cette durée, rayon max, distance à la créature.
+    static let dureeAnalyseCercles: TimeInterval = 1.2
+    static let rayonMaxCercles: CGFloat = 70
+    static let distanceChasse: CGFloat = 200
+    static let dureeChasse: TimeInterval = 8
+    static let dureeCurseurPose: TimeInterval = 0.8
+    /// Elle court plus vite quand elle chasse ou s'écarte.
+    static let facteurCourse: CGFloat = 2.5
+    /// Distance à laquelle elle s'écarte d'une fenêtre ou d'un fichier qu'on glisse.
+    static let distanceEcart: CGFloat = 120
 }

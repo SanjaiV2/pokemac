@@ -1,46 +1,96 @@
-import SpriteKit
+import AppKit
+import QuartzCore
 
-/// Ce qu'on voit de la créature. Forme provisoire (un carré) en attendant les dessins.
-/// Le nœud est ancré au milieu du bas : sa position = les pieds.
-final class Apparence: SKNode {
+/// Ce qu'on voit de la créature, en calques Core Animation. Forme provisoire (un carré arrondi)
+/// en attendant les dessins. Le calque racine est ancré au milieu du bas : sa position = les pieds.
+@MainActor
+final class Apparence {
+    let racine = Calque()
+    /// Le corps est dans son propre calque pour l'écraser sans bouger le reste.
+    let corps = Calque()
     private let taille = Reglages.tailleCreature
-    /// Le corps est dans son propre nœud pour l'écraser sans bouger le reste.
-    let corps = SKNode()
-    private let forme: SKSpriteNode
-    private let brasGauche: SKSpriteNode
-    private let brasDroit: SKSpriteNode
-    private var etoiles: SKNode?
+    private let forme = Calque()
+    private let brasGauche = Calque()
+    private let brasDroit = Calque()
+    private var etoiles: Calque?
+    private var couleur = NSColor.systemOrange
 
-    override init() {
-        forme = SKSpriteNode(color: .systemOrange, size: CGSize(width: taille, height: taille))
-        forme.anchorPoint = CGPoint(x: 0.5, y: 0)
-        brasGauche = SKSpriteNode(color: .systemOrange, size: CGSize(width: taille * 0.3, height: 4))
-        brasDroit = SKSpriteNode(color: .systemOrange, size: CGSize(width: taille * 0.3, height: 4))
-        super.init()
-        addChild(corps)
-        corps.addChild(forme)
+    init() {
+        let cadre = CGRect(x: 0, y: 0, width: taille, height: taille)
+        racine.bounds = cadre
+        racine.anchorPoint = CGPoint(x: 0.5, y: 0)
+        corps.bounds = cadre
+        corps.anchorPoint = CGPoint(x: 0.5, y: 0)
+        corps.position = CGPoint(x: taille / 2, y: 0)
+        racine.addSublayer(corps)
+
+        forme.frame = cadre
+        forme.cornerRadius = taille * 0.22
+        forme.backgroundColor = couleur.cgColor
+        corps.addSublayer(forme)
+
         for (bras, cote) in [(brasGauche, -1.0), (brasDroit, 1.0)] {
-            bras.position = CGPoint(x: cote * taille * 0.6, y: taille * 0.6)
+            bras.bounds = CGRect(x: 0, y: 0, width: taille * 0.3, height: 5)
+            bras.cornerRadius = 2.5
+            bras.backgroundColor = couleur.cgColor
+            bras.position = CGPoint(x: taille / 2 + cote * taille * 0.6, y: taille * 0.6)
             bras.isHidden = true
-            corps.addChild(bras)
+            corps.addSublayer(bras)
         }
     }
 
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) n'est pas utilisé")
+    var position: CGPoint {
+        get { racine.position }
+        set { racine.position = newValue }
     }
+
+    // MARK: - Animations ponctuelles (jouées par macOS, sans coût CPU pour l'app)
 
     /// Petit écrasement à l'atterrissage (plus fort si la chute est haute).
     func ecraser(force: CGFloat = 1) {
-        corps.removeAction(forKey: "ecrasement")
         let f = min(max(force, 0.3), 1)
-        let ecrase = SKAction.group([
-            .scaleX(to: 1 + 0.3 * f, duration: 0.06),
-            .scaleY(to: 1 - 0.3 * f, duration: 0.06),
-        ])
-        let retour = SKAction.group([.scaleX(to: 1, duration: 0.18), .scaleY(to: 1, duration: 0.18)])
-        retour.timingMode = .easeOut
-        corps.run(.sequence([ecrase, retour]), withKey: "ecrasement")
+        let x = CAKeyframeAnimation(keyPath: "transform.scale.x")
+        x.values = [1, 1 + 0.3 * f, 1]
+        let y = CAKeyframeAnimation(keyPath: "transform.scale.y")
+        y.values = [1, 1 - 0.3 * f, 1]
+        let groupe = CAAnimationGroup()
+        groupe.animations = [x, y]
+        groupe.duration = 0.25
+        groupe.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        corps.add(groupe, forKey: "ecrasement")
+    }
+
+    /// Petit bond de surprise (clic).
+    func sursaut() {
+        let saut = CAKeyframeAnimation(keyPath: "position.y")
+        saut.values = [0, 10, 0]
+        saut.keyTimes = [0, 0.35, 1]
+        saut.duration = 0.18
+        saut.isAdditive = true
+        corps.add(saut, forKey: "sursaut")
+    }
+
+    /// Petit tremblement (bouderie, panique, peur).
+    func trembler(duree: TimeInterval = 0.4) {
+        let tremble = CAKeyframeAnimation(keyPath: "position.x")
+        tremble.values = [0, 2, -2, 2, -2, 0]
+        tremble.duration = 0.16
+        tremble.repeatCount = Float(max(1, duree / 0.16))
+        tremble.isAdditive = true
+        corps.add(tremble, forKey: "tremble")
+    }
+
+    /// Tenue au bout du curseur : elle gigote.
+    func gigoter(_ actif: Bool) {
+        guard actif else {
+            corps.removeAnimation(forKey: "gigote")
+            return
+        }
+        let balance = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        balance.values = [0, 0.25, -0.25, 0]
+        balance.duration = 0.4
+        balance.repeatCount = .infinity
+        corps.add(balance, forKey: "gigote")
     }
 
     func montrerBras(_ visibles: Bool) {
@@ -48,47 +98,123 @@ final class Apparence: SKNode {
         brasDroit.isHidden = !visibles
     }
 
+    /// Couleur grisée (bouderie) ou normale.
+    func griser(_ actif: Bool) {
+        let cible = (actif ? NSColor.systemGray : couleur).cgColor
+        for calque in [forme, brasGauche, brasDroit] {
+            let transition = CABasicAnimation(keyPath: "backgroundColor")
+            transition.fromValue = calque.backgroundColor
+            transition.toValue = cible
+            transition.duration = 0.3
+            calque.backgroundColor = cible
+            calque.add(transition, forKey: "couleur")
+        }
+    }
+
+    /// Trois étoiles qui tournent au-dessus de la tête (étourdie, tournis).
     func montrerEtoiles(_ visibles: Bool) {
-        etoiles?.removeFromParent()
+        etoiles?.removeFromSuperlayer()
         etoiles = nil
         guard visibles else { return }
-        let ronde = SKNode()
-        ronde.position = CGPoint(x: 0, y: taille + 8)
+        let ronde = Calque()
+        ronde.position = CGPoint(x: taille / 2, y: taille + 8)
+        let chemin = CGPath(ellipseIn: CGRect(x: -16, y: -5, width: 32, height: 10), transform: nil)
         for i in 0..<3 {
-            let etoile = SKLabelNode(text: "★")
-            etoile.fontSize = 12
-            etoile.fontColor = .systemYellow
-            let angle = CGFloat(i) * 2 * .pi / 3
-            etoile.position = CGPoint(x: cos(angle) * 16, y: sin(angle) * 5)
-            ronde.addChild(etoile)
+            let etoile = Dessin.calque(image: Dessin.symbole("★", taille: 12, couleur: .systemYellow))
+            let orbite = CAKeyframeAnimation(keyPath: "position")
+            orbite.path = chemin
+            orbite.calculationMode = .paced
+            orbite.duration = 1
+            orbite.repeatCount = .infinity
+            orbite.timeOffset = Double(i) / 3
+            etoile.add(orbite, forKey: "orbite")
+            ronde.addSublayer(etoile)
         }
-        ronde.run(.repeatForever(.customAction(withDuration: 1) { noeud, temps in
-            for (i, enfant) in noeud.children.enumerated() {
-                let angle = CGFloat(i) * 2 * .pi / 3 + temps * 2 * .pi
-                enfant.position = CGPoint(x: cos(angle) * 16, y: sin(angle) * 5)
-            }
-        }))
-        addChild(ronde)
+        racine.addSublayer(ronde)
         etoiles = ronde
     }
 
-    /// Petit nuage de fumée à un endroit de la scène (téléportation).
-    static func fumee(dans scene: SKScene, a point: CGPoint) {
+    /// Bulle au-dessus de la tête : un symbole (le langage de la créature) qui apparaît puis s'efface.
+    func bulle(_ texte: String, duree: TimeInterval = 2) {
+        racine.sublayers?.filter { $0.name == "bulle" }.forEach { $0.removeFromSuperlayer() }
+        let bulle = Dessin.calque(image: Dessin.bulle(texte))
+        bulle.name = "bulle"
+        bulle.position = CGPoint(x: taille / 2, y: taille + 22)
+        let apparition = CABasicAnimation(keyPath: "transform.scale")
+        apparition.fromValue = 0.3
+        apparition.toValue = 1
+        apparition.duration = 0.12
+        let disparition = CABasicAnimation(keyPath: "opacity")
+        disparition.fromValue = 1
+        disparition.toValue = 0
+        disparition.beginTime = duree
+        disparition.duration = 0.3
+        disparition.fillMode = .forwards
+        let groupe = CAAnimationGroup()
+        groupe.animations = [apparition, disparition]
+        groupe.duration = duree + 0.3
+        groupe.fillMode = .forwards
+        groupe.isRemovedOnCompletion = false
+        bulle.add(groupe, forKey: "vie")
+        racine.addSublayer(bulle)
+        retirer(bulle, apres: duree + 0.3)
+    }
+
+    /// Quelques symboles qui montent et s'envolent (cœurs, notes…).
+    func envol(_ symbole: String, nombre: Int = 3, couleur: NSColor = .systemPink) {
+        let maintenant = CACurrentMediaTime()
+        for i in 0..<nombre {
+            let s = Dessin.calque(image: Dessin.symbole(symbole, taille: 14, couleur: couleur))
+            s.position = CGPoint(x: taille / 2 + CGFloat(i - nombre / 2) * 12, y: taille * 0.8)
+            s.opacity = 0
+            let monte = CABasicAnimation(keyPath: "position")
+            monte.toValue = CGPoint(x: s.position.x + CGFloat.random(in: -8...8), y: s.position.y + 36)
+            let fondu = CAKeyframeAnimation(keyPath: "opacity")
+            fondu.values = [0, 1, 1, 0]
+            fondu.keyTimes = [0, 0.1, 0.7, 1]
+            let groupe = CAAnimationGroup()
+            groupe.animations = [monte, fondu]
+            groupe.duration = 1.3
+            groupe.beginTime = maintenant + Double(i) * 0.15
+            s.add(groupe, forKey: "envol")
+            racine.addSublayer(s)
+            retirer(s, apres: 1.3 + Double(i) * 0.15)
+        }
+    }
+
+    /// Petit nuage de fumée à un endroit d'un calque (téléportation).
+    static func fumee(dans parent: CALayer, a point: CGPoint) {
         for i in 0..<6 {
-            let bouffee = SKShapeNode(circleOfRadius: 8)
-            bouffee.fillColor = NSColor(white: 0.9, alpha: 0.9)
-            bouffee.strokeColor = .clear
+            let bouffee = Calque()
+            bouffee.bounds = CGRect(x: 0, y: 0, width: 16, height: 16)
+            bouffee.cornerRadius = 8
+            bouffee.backgroundColor = NSColor(white: 0.92, alpha: 0.9).cgColor
             bouffee.position = CGPoint(x: point.x, y: point.y + 20)
-            scene.addChild(bouffee)
+            bouffee.opacity = 0
             let angle = CGFloat(i) * .pi / 3
-            bouffee.run(.sequence([
-                .group([
-                    .moveBy(x: cos(angle) * 28, y: sin(angle) * 28, duration: 0.45),
-                    .scale(to: 2, duration: 0.45),
-                    .fadeOut(withDuration: 0.45),
-                ]),
-                .removeFromParent(),
-            ]))
+            let part = CABasicAnimation(keyPath: "position")
+            part.toValue = CGPoint(x: point.x + cos(angle) * 28, y: point.y + 20 + sin(angle) * 28)
+            let grossit = CABasicAnimation(keyPath: "transform.scale")
+            grossit.toValue = 2
+            let fondu = CABasicAnimation(keyPath: "opacity")
+            fondu.fromValue = 1
+            fondu.toValue = 0
+            let groupe = CAAnimationGroup()
+            groupe.animations = [part, grossit, fondu]
+            groupe.duration = 0.45
+            bouffee.add(groupe, forKey: "fumee")
+            parent.addSublayer(bouffee)
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(0.45))
+                bouffee.removeFromSuperlayer()
+            }
+        }
+    }
+
+    private func retirer(_ calque: CALayer, apres duree: TimeInterval) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duree))
+            calque.removeFromSuperlayer()
         }
     }
 }
