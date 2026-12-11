@@ -187,3 +187,40 @@ enum ReglagesCapteurs {
     /// Fréquence de relevé de la corbeille (on ne lit que son nombre d'éléments, jamais leurs noms).
     static let releveCorbeille: TimeInterval = 5
 }
+
+/// Espèces, stades et objets (tâche B5 de B, `Systeme/Memoire/`).
+enum ReglagesEvolution {
+    // MARK: Espèces
+    /// Curseurs de départ (0-100), d'après le caractère de chaque espèce dans le cahier des charges.
+    static let curseursDepart: [Espece: Personnalite] = [
+        .codeur:      Personnalite(energie: 40, calin: 50, sociabilite: 35),  // concentrée, curieuse
+        .reveur:      Personnalite(energie: 30, calin: 70, sociabilite: 45),  // distraite, joyeuse
+        .gamer:       Personnalite(energie: 80, calin: 40, sociabilite: 60),  // énergique, compétitive
+        .lecteur:     Personnalite(energie: 35, calin: 60, sociabilite: 30),  // posée, maligne
+        .bavard:      Personnalite(energie: 65, calin: 55, sociabilite: 85),  // sociable, expressive
+        .toucheATout: Personnalite(energie: 55, calin: 55, sociabilite: 55),  // adaptable
+    ]
+
+    // MARK: Stades (elle ne régresse jamais)
+    /// Jours actifs pour atteindre un stade. V1 : Jeune seulement (Adulte 30 et Ancienne 180 arrivent en V2-V3).
+    static let joursActifsParStade: [Stade: Int] = [.jeune: 7]
+
+    // MARK: Objets (gagnés en vivant, pas en payant)
+    /// Bonnet de nuit : Mac utilisé après minuit, 3 nuits différentes.
+    static let nuitsPourBonnet = 3
+    /// Lunettes de soleil : Mac utilisé avant 7 h, 3 matins différents.
+    static let matinsPourLunettes = 3
+    /// Écharpe : 7 jours actifs d'affilée.
+    static let joursDAffileePourEcharpe = 7
+    /// « Après minuit » = de 0 h à 5 h ; « avant 7 h » = de 5 h à 7 h (heures locales).
+    static let heuresNuit = 0..<5
+    static let heuresMatinTot = 5..<7
+    /// Temps d'usage réel (hors inactivité) qu'il faut dans la plage pour qu'une nuit ou un matin compte.
+    static let usageMinPlage: TimeInterval = 5 * 60
+    // Badge d'ami (1er ami) et ballon (10 messages) : conditions de la V2, jamais débloqués en V1.
+
+    /// Ce qu'elle peut porter : 1 objet de tête + des accessoires (1, puis 2 dès le stade Adulte).
+    static let objetsDeTete: Set<Objet> = [.bonnetDeNuit]
+    static let objetsDeTeteMax = 1
+    static let accessoiresMax: [Stade: Int] = [.bebe: 1, .jeune: 1, .adulte: 2, .ancienne: 2]
+}

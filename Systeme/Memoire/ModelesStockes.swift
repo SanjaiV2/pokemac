@@ -95,6 +95,8 @@ final class JourneeStockee {
     var caresses: Int?                               // nil tant que A ne fournit pas l'info
     var compteeActive = false                        // le jour actif a été ajouté au profil
     var curseursAppliques = false                    // la journée a fait évoluer les curseurs
+    var secondesNuit: Double?                        // usage réel après minuit (bonnet de nuit)
+    var secondesMatinTot: Double?                    // usage réel avant 7 h (lunettes de soleil)
 
     init(jour: Date) {
         self.jour = jour

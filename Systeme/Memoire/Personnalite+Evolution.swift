@@ -18,17 +18,9 @@ struct UsageJournee: Equatable {
 }
 
 enum EvolutionPersonnalite {
-    /// Valeurs de départ par espèce.
-    /// Provisoire : ces données rejoindront la fiche des espèces (tâche B5).
+    /// Valeurs de départ de l'espèce (`ReglagesEvolution.curseursDepart`).
     static func initiale(pour espece: Espece) -> Personnalite {
-        switch espece {
-        case .codeur:      Personnalite(energie: 40, calin: 50, sociabilite: 35)
-        case .reveur:      Personnalite(energie: 30, calin: 70, sociabilite: 45)
-        case .gamer:       Personnalite(energie: 80, calin: 40, sociabilite: 60)
-        case .lecteur:     Personnalite(energie: 35, calin: 60, sociabilite: 30)
-        case .bavard:      Personnalite(energie: 65, calin: 55, sociabilite: 85)
-        case .toucheATout: Personnalite(energie: 55, calin: 55, sociabilite: 55)
-        }
+        ReglagesEvolution.curseursDepart[espece] ?? Personnalite(energie: 50, calin: 50, sociabilite: 50)
     }
 
     /// Variation voulue pour chaque curseur après une journée (avant plafonnement).
