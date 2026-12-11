@@ -57,7 +57,7 @@ final class CapteurPleinEcran: Capteur {
             emettre(.pleinEcran(actif: pleinEcran))
         }
 
-        let visioDevant = ClassificateurApp.categorie(de: front?.bundleIdentifier) == .reunion
+        let visioDevant = ClassificateurApp.categorie(de: front?.bundleIdentifier, urlApp: front?.bundleURL) == .reunion
         let reunion = visioDevant || Self.microUtilise()
         if reunion != derniereReunion {
             derniereReunion = reunion
