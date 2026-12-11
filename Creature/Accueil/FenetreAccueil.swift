@@ -1,13 +1,21 @@
 import AppKit
 import SwiftUI
 
+/// Ce que l'utilisateur choisit à l'accueil. Le profil (curseurs, brillante, anniversaire)
+/// est ensuite créé par la mémoire de B (`Memoire.creerProfil`).
+struct ChoixNaissance: Equatable {
+    var espece: Espece
+    var nom: String
+    var teinte: Couleur.Teinte
+}
+
 /// L'écran d'accueil du premier lancement : choisir une espèce (pas d'œuf), un nom et une couleur.
 @MainActor
 final class FenetreAccueil {
     private var fenetre: NSWindow?
 
-    /// Ouvre l'accueil ; `fini` reçoit le profil choisi quand on valide.
-    func ouvrir(fini: @escaping (ProfilCreature) -> Void) {
+    /// Ouvre l'accueil ; `fini` reçoit les choix quand on valide.
+    func ouvrir(fini: @escaping (ChoixNaissance) -> Void) {
         let fenetre = NSWindow(
             contentRect: CGRect(x: 0, y: 0, width: 640, height: 520),
             styleMask: [.titled, .closable, .fullSizeContentView],
@@ -17,10 +25,10 @@ final class FenetreAccueil {
         fenetre.title = "Bienvenue"
         fenetre.titlebarAppearsTransparent = true
         fenetre.isReleasedWhenClosed = false
-        fenetre.contentView = NSHostingView(rootView: VueAccueil { [weak self] profil in
+        fenetre.contentView = NSHostingView(rootView: VueAccueil { [weak self] choix in
             self?.fenetre?.close()
             self?.fenetre = nil
-            fini(profil)
+            fini(choix)
         })
         fenetre.center()
         self.fenetre = fenetre
@@ -30,7 +38,7 @@ final class FenetreAccueil {
 }
 
 private struct VueAccueil: View {
-    let valider: (ProfilCreature) -> Void
+    let valider: (ChoixNaissance) -> Void
     @State private var espece: Espece?
     @State private var nom = ""
     @State private var suggestions: [String] = []
@@ -113,8 +121,7 @@ private struct VueAccueil: View {
 
     private func naitre() {
         guard let espece, let nom = Naissance.nomValide(nom) else { return }
-        valider(Naissance.profil(espece: espece, nom: nom, teinte: teinte,
-                                 brillante: Naissance.tirerBrillante(hasard: &hasard), le: Date()))
+        valider(ChoixNaissance(espece: espece, nom: nom, teinte: teinte))
     }
 }
 

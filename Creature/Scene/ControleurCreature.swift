@@ -20,6 +20,8 @@ final class ControleurCreature {
     var prochainCoinSecret = CACurrentMediaTime() + Reglages.intervalleCoinSecret / 3
     /// A → B : la créature demande d'ouvrir la fiche ou le menu.
     var surDemande: ((DemandeCreature) -> Void)?
+    /// A → B : on vient de la caresser (la mémoire s'en sert pour le curseur « câlin »).
+    var surCaresse: (() -> Void)?
     var afficherPlateformes = false {
         didSet { dessinerPlateformes() }
     }
