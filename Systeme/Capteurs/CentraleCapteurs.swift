@@ -6,6 +6,7 @@ import Foundation
 final class CentraleCapteurs {
     private let emettre: Emetteur
     private var capteurs: [Capteur] = []
+    private var activite: NSObjectProtocol?
 
     init(emettre: @escaping Emetteur) {
         self.emettre = emettre
@@ -13,6 +14,13 @@ final class CentraleCapteurs {
 
     func demarrer() {
         guard capteurs.isEmpty else { return }
+        // Sans ça, macOS met l'app en « App Nap » dès que ses fenêtres sont cachées et
+        // retarde ses minuteurs de plusieurs secondes : les relevés (inactivité, plein
+        // écran, presse-papiers, caméra) rateraient des événements. La veille du Mac
+        // reste autorisée.
+        activite = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiatedAllowingIdleSystemSleep], reason: "Capteurs de la créature"
+        )
         let e = emettre
         capteurs = [
             CapteurAppActive(emettre: e),
@@ -28,5 +36,7 @@ final class CentraleCapteurs {
     func arreter() {
         capteurs.forEach { $0.arreter() }
         capteurs = []
+        if let activite { ProcessInfo.processInfo.endActivity(activite) }
+        activite = nil
     }
 }
