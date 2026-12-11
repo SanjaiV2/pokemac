@@ -248,7 +248,7 @@ struct Cerveau: Sendable {
         case .telechargement: 120
         case .capture: 60
         case .cleUSB: 300
-        case .airpods, .camera: 600
+        case .airpods, .camera, .corbeilleVidee: 600
         case .copierColler: 180
         case .themeSombre, .reveilSysteme: 0
         }
