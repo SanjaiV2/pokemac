@@ -442,12 +442,13 @@ final class Apparence {
     static func faille(dans parent: CALayer, a point: CGPoint, couleur: NSColor) {
         let duree = Reglages.dureeFaille
         let fente = Calque()
-        fente.bounds = CGRect(x: 0, y: 0, width: 10, height: 56)
-        fente.cornerRadius = 5
-        fente.backgroundColor = couleur.withAlphaComponent(0.4).cgColor
+        let taille = Reglages.tailleFaille
+        fente.bounds = CGRect(origin: .zero, size: taille)
+        fente.cornerRadius = taille.width / 2
+        fente.backgroundColor = couleur.withAlphaComponent(Reglages.opaciteFaille).cgColor
         fente.borderColor = couleur.cgColor
-        fente.borderWidth = 1.5
-        fente.position = CGPoint(x: point.x, y: point.y + 28)
+        fente.borderWidth = Reglages.bordFaille
+        fente.position = CGPoint(x: point.x, y: point.y + taille.height / 2)
         fente.opacity = 0
         let animation: CAAnimation
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {

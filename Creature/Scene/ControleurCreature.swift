@@ -82,27 +82,19 @@ final class ControleurCreature {
         apparence.position = fenetres.placer(pieds: physique.position)
     }
 
-    /// D'où elle part : dans la vue (pour la fumée) et en coordonnées globales (la zone de jeu peut bouger).
-    struct Depart {
-        let local: CGPoint
-        let global: CGPoint
-    }
-
-    var depart: Depart {
-        Depart(local: apparence.position, global: fenetres.globalement(apparence.position))
-    }
-
-    /// Avec des dessins : une faille lumineuse au départ (si elle est dans la zone de jeu) et une à l'arrivée.
-    /// Sinon la fumée, à l'arrivée ou, si `fumeeAuDepart`, au départ.
-    func effetTeleportation(de depart: Depart, fumeeAuDepart: Bool = false) {
+    /// Avec des dessins : une faille lumineuse au départ (si elle est dans la zone de jeu) et, sauf `sansArrivee`, une à l'arrivée.
+    /// Sinon la fumée, à l'arrivée ou, si `fumeeAuDepart` est donné, à cet endroit de la vue.
+    func effetTeleportation(depart: CGPoint, fumeeAuDepart: CGPoint? = nil, sansArrivee: Bool = false) {
         guard apparence.aUnePlanche else {
-            Apparence.fumee(dans: fenetres.calque, a: fumeeAuDepart ? depart.local : apparence.position)
+            Apparence.fumee(dans: fenetres.calque, a: fumeeAuDepart ?? apparence.position)
             return
         }
-        if let pointDepart = fenetres.localement(depart.global) {
+        if let pointDepart = fenetres.localement(depart) {
             Apparence.faille(dans: fenetres.calque, a: pointDepart, couleur: apparence.teinte)
         }
-        Apparence.faille(dans: fenetres.calque, a: apparence.position, couleur: apparence.teinte)
+        if !sansArrivee {
+            Apparence.faille(dans: fenetres.calque, a: apparence.position, couleur: apparence.teinte)
+        }
     }
 
     // MARK: - Une image
@@ -162,10 +154,9 @@ final class ControleurCreature {
             Son.rebond.jouer()
         case .finEtourdie:
             apparence.montrerEtoiles(false)
-        case .teleportee:
-            let depart = depart
+        case .teleportee(let depart):
             placer()
-            effetTeleportation(de: depart)
+            effetTeleportation(depart: depart)
             Son.fumee.jouer()
         }
     }

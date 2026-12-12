@@ -59,6 +59,10 @@ enum Reglages {
     static let dureeEtourdie: TimeInterval = 2
     /// Durée de la faille lumineuse qui s'ouvre puis se referme à chaque bout d'une téléportation.
     static let dureeFaille: TimeInterval = 0.5
+    /// Taille de cette faille (posée sur les pieds de la créature), son remplissage et son contour.
+    static let tailleFaille = CGSize(width: 10, height: 56)
+    static let opaciteFaille: CGFloat = 0.4
+    static let bordFaille: CGFloat = 1.5
     /// Au-delà de cette vitesse de fenêtre (points/s), c'est une secousse.
     static let vitesseSecousse: CGFloat = 1500
     /// Temps de secousse qu'elle supporte avant de lâcher prise.

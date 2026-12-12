@@ -57,11 +57,6 @@ final class GestionnaireFenetres {
         return local
     }
 
-    /// Un point de la vue (local à la zone de jeu) en coordonnées globales.
-    func globalement(_ local: CGPoint) -> CGPoint {
-        CGPoint(x: local.x + fenetre.frame.minX, y: local.y + fenetre.frame.minY)
-    }
-
     /// Un point global en coordonnées de la vue ; nil s'il est hors de la zone de jeu actuelle.
     func localement(_ global: CGPoint) -> CGPoint? {
         let local = CGPoint(x: global.x - fenetre.frame.minX, y: global.y - fenetre.frame.minY)
