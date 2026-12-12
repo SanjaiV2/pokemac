@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-12 — Correctif plein écran sur écran à encoche (B)](2026-12-12-B-fix-plein-ecran-encoche.md)
 - [2026-12-12 — Dessins du Codeur (A)](2026-12-12-A-dessins.md)
 - [2026-12-12 — B7 Réglages et menus (B)](2026-12-12-B-reglages-menu.md)
 - [2026-12-11 — Correctif créature bloquée hors de l'écran (B)](2026-12-11-B-fix-creature-hors-ecran.md)
