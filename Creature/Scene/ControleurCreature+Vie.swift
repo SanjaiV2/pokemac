@@ -52,12 +52,12 @@ extension ControleurCreature {
     }
 
     func entrer(dans coin: Cachette, t: TimeInterval) {
-        let depart = apparence.position
+        let depart = depart
         physique.percher(a: coin.pieds)
         cachette = coin
         finCachette = t + Double.random(in: Reglages.dureeCoinSecretMin...Reglages.dureeCoinSecretMax)
         placer()
-        effetTeleportation(de: depart)
+        effetTeleportation(de: depart, fumeeAuDepart: true)
         let gauche = coin.pieds.x - Reglages.tailleCreature / 2
         apparence.montrerSeulement(xMin: coin.visibleXMin.map { $0 - gauche }, xMax: coin.visibleXMax.map { $0 - gauche })
         Son.pop.jouer()

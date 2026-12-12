@@ -82,13 +82,26 @@ final class ControleurCreature {
         apparence.position = fenetres.placer(pieds: physique.position)
     }
 
-    /// Avec des dessins : une faille lumineuse au départ et une à l'arrivée ; sinon, la fumée à l'arrivée.
-    func effetTeleportation(de depart: CGPoint) {
+    /// D'où elle part : dans la vue (pour la fumée) et en coordonnées globales (la zone de jeu peut bouger).
+    struct Depart {
+        let local: CGPoint
+        let global: CGPoint
+    }
+
+    var depart: Depart {
+        Depart(local: apparence.position, global: fenetres.globalement(apparence.position))
+    }
+
+    /// Avec des dessins : une faille lumineuse au départ (si elle est dans la zone de jeu) et une à l'arrivée.
+    /// Sinon la fumée, à l'arrivée ou, si `fumeeAuDepart`, au départ.
+    func effetTeleportation(de depart: Depart, fumeeAuDepart: Bool = false) {
         guard apparence.aUnePlanche else {
-            Apparence.fumee(dans: fenetres.calque, a: apparence.position)
+            Apparence.fumee(dans: fenetres.calque, a: fumeeAuDepart ? depart.local : apparence.position)
             return
         }
-        Apparence.faille(dans: fenetres.calque, a: depart, couleur: apparence.teinte)
+        if let pointDepart = fenetres.localement(depart.global) {
+            Apparence.faille(dans: fenetres.calque, a: pointDepart, couleur: apparence.teinte)
+        }
         Apparence.faille(dans: fenetres.calque, a: apparence.position, couleur: apparence.teinte)
     }
 
@@ -150,7 +163,7 @@ final class ControleurCreature {
         case .finEtourdie:
             apparence.montrerEtoiles(false)
         case .teleportee:
-            let depart = apparence.position
+            let depart = depart
             placer()
             effetTeleportation(de: depart)
             Son.fumee.jouer()
