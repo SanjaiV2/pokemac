@@ -64,7 +64,7 @@ final class CalquesPlanche {
     private let pupilles = [Calque(), Calque()]
     private let planche: Planche
     private let disponibles: Set<Pose>
-    /// Taille d'un pixel de la grille, en points (la planche fait 48 pixels de côté).
+    /// Taille d'un pixel de la grille, en points.
     private let pixel: CGFloat
     private var poseActuelle: Pose?
     private var retournee = false
@@ -73,9 +73,12 @@ final class CalquesPlanche {
     init(planche: Planche, taille: CGFloat) {
         self.planche = planche
         disponibles = Set(planche.corps.keys)
-        pixel = taille / CGFloat(planche.corps.values.first?.width ?? Int(taille))
+        pixel = Reglages.pointsParPixelDessin
 
-        let cadre = CGRect(x: 0, y: 0, width: taille, height: taille)
+        // La grille (56 pixels) déborde un peu du carré de la créature (48 points) : les pieds
+        // restent au milieu du bas, le reste dépasse sur les côtés et vers le haut.
+        let cote = CGFloat(planche.corps[.face]?.width ?? planche.corps.values.first?.width ?? 0) * pixel
+        let cadre = CGRect(x: 0, y: 0, width: cote, height: cote)
         dessin.bounds = cadre
         dessin.anchorPoint = CGPoint(x: 0.5, y: 0)
         dessin.position = CGPoint(x: taille / 2, y: 0)
@@ -94,9 +97,9 @@ final class CalquesPlanche {
         lueur.mask = masqueLueur
         miroir.addSublayer(lueur)
 
-        let cote = Reglages.pupilleEnPixels * pixel
+        let cotePupille = Reglages.pupilleEnPixels * pixel
         for pupille in pupilles {
-            pupille.bounds = CGRect(x: 0, y: 0, width: cote, height: cote)
+            pupille.bounds = CGRect(x: 0, y: 0, width: cotePupille, height: cotePupille)
             pupille.isHidden = true
             miroir.addSublayer(pupille)
         }

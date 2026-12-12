@@ -4,9 +4,9 @@ import Foundation
 // Nettoyage des planches Gemini : une planche montre une ou plusieurs vues de la créature sur fond
 // vert #00FF00, en faux pixel art agrandi d'un facteur souvent non entier. On retrouve la taille d'un
 // « gros pixel », on relit chaque gros pixel d'une seule couleur, puis on pose chaque vue dans une
-// grille 48 × 48.
+// grille 56 × 56.
 
-public let tailleGrille = 48
+public let tailleGrille = 56
 
 public enum Pixel: Equatable, Sendable {
     case vide

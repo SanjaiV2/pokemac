@@ -84,7 +84,7 @@ struct NettoyageTests {
         )!
     }
 
-    /// Ce que `nettoyer` doit donner : le dessin recadré, posé en bas au centre de 48 × 48.
+    /// Ce que `nettoyer` doit donner : le dessin recadré, posé en bas au centre de `tailleGrille` × `tailleGrille`.
     private func attendue(_ g: [[Pixel]]) -> Grille {
         var pixels = [Pixel](repeating: .vide, count: tailleGrille * tailleGrille)
         let x0 = (tailleGrille - g[0].count) / 2
@@ -143,12 +143,12 @@ struct NettoyageTests {
     }
 
     @Test func lesCentresDesVerresSontEnPixelsDeGrilleOrigineEnBas() throws {
-        var g = grille(largeur: 48, hauteur: 48, graine: 4)
+        var g = grille(largeur: tailleGrille, hauteur: tailleGrille, graine: 4)
         for (x0, y0) in [(10, 12), (20, 12)] {
             for dy in 0..<2 { for dx in 0..<2 { g[y0 + dy][x0 + dx] = .verre } }
         }
         let vues = try nettoyer(planche(grilles: [g], echelle: 7, decalage: 3, bruit: 0), vues: 1)
-        #expect(vues[0].yeux == [CGPoint(x: 11, y: 48 - 13), CGPoint(x: 21, y: 48 - 13)])
+        #expect(vues[0].yeux == [CGPoint(x: 11, y: CGFloat(tailleGrille) - 13), CGPoint(x: 21, y: CGFloat(tailleGrille) - 13)])
     }
 
     @Test func unNombreDeVuesInattenduEstRefuse() {
@@ -157,8 +157,9 @@ struct NettoyageTests {
     }
 
     @Test func uneVueTropGrandeEstRefusee() {
-        let image = planche(grilles: [grille(largeur: 20, hauteur: 50, graine: 5)], echelle: 7, decalage: 3, bruit: 0)
-        #expect(throws: ErreurNettoyage.tropGrande(largeur: 20, hauteur: 50)) { try nettoyer(image, vues: 1) }
+        let hauteur = tailleGrille + 2
+        let image = planche(grilles: [grille(largeur: 20, hauteur: hauteur, graine: 5)], echelle: 7, decalage: 3, bruit: 0)
+        #expect(throws: ErreurNettoyage.tropGrande(largeur: 20, hauteur: hauteur)) { try nettoyer(image, vues: 1) }
     }
 
     // MARK: - Robustesse
