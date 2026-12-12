@@ -1,8 +1,9 @@
 import AppKit
 import QuartzCore
 
-/// Ce qu'on voit de la créature, en calques Core Animation. Forme provisoire (un carré arrondi)
-/// en attendant les dessins. Le calque racine est ancré au milieu du bas : sa position = les pieds.
+/// Ce qu'on voit de la créature, en calques Core Animation : les dessins de son espèce (`habiller`),
+/// ou une forme provisoire (un carré arrondi) si elle n'en a pas. Le calque racine est ancré
+/// au milieu du bas : sa position = les pieds.
 @MainActor
 final class Apparence {
     let racine = Calque()
@@ -29,6 +30,8 @@ final class Apparence {
     private var brillante = false
     private var prochainEclat: TimeInterval = 0
     private var marchant = false
+    /// Les calques des dessins de l'espèce ; nil = forme provisoire.
+    private var habit: CalquesPlanche?
     /// « Réduire les animations » (Accessibilité) : plus de respiration, de danse ni de balancement.
     private var animationsReduites: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
@@ -91,7 +94,7 @@ final class Apparence {
                 souffle.keyTimes = [0, 0.45, 1]
                 souffle.duration = duree
                 souffle.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                forme.add(souffle, forKey: "souffle")
+                (habit?.dessin ?? forme).add(souffle, forKey: "souffle")
             }
         }
         if t >= prochainClignement {
@@ -119,11 +122,19 @@ final class Apparence {
         let clignement = CAKeyframeAnimation(keyPath: "transform.scale.y")
         clignement.values = double ? [1, 0.1, 1, 0.1, 1] : [1, 0.1, 1]
         clignement.duration = double ? 0.32 : 0.15
-        yeux.forEach { $0.add(clignement, forKey: "clignement") }
+        if let habit {
+            habit.cligner(clignement)
+        } else {
+            yeux.forEach { $0.add(clignement, forKey: "clignement") }
+        }
     }
 
     /// Les pupilles suivent un point (relatif au centre de la créature), ou regardent devant elle.
     func regarder(_ direction: CGVector) {
+        if let habit {
+            habit.regarder(direction)
+            return
+        }
         let longueur = max(hypot(direction.dx, direction.dy), 0.001)
         let cible = CGPoint(x: (direction.dx / longueur * 2.5).rounded(), y: (direction.dy / longueur * 3).rounded())
         guard cible != regardActuel else { return }
@@ -240,9 +251,11 @@ final class Apparence {
         corps.add(balance, forKey: "gigote")
     }
 
+    /// Bras provisoires (suspendue, embarquée) ; avec des dessins, la pose suffit.
     func montrerBras(_ visibles: Bool) {
-        brasGauche.isHidden = !visibles
-        brasDroit.isHidden = !visibles
+        let montres = visibles && habit == nil
+        brasGauche.isHidden = !montres
+        brasDroit.isHidden = !montres
     }
 
     /// Couleur grisée (bouderie) ou normale.
@@ -265,9 +278,14 @@ final class Apparence {
         appliquerCouleur()
     }
 
+    /// La couleur à montrer : grise si elle boude, pâle si la batterie est faible.
+    private var teinte: NSColor {
+        grise ? .systemGray : pale ? (couleur.blended(withFraction: 0.5, of: .white) ?? couleur) : couleur
+    }
+
     private func appliquerCouleur() {
-        let teinte = grise ? NSColor.systemGray : pale ? (couleur.blended(withFraction: 0.5, of: .white) ?? couleur) : couleur
         let cible = teinte.cgColor
+        habit?.teindre(cible, animer: true)
         for calque in [forme, brasGauche, brasDroit] {
             let transition = CABasicAnimation(keyPath: "backgroundColor")
             transition.fromValue = calque.backgroundColor
@@ -278,10 +296,19 @@ final class Apparence {
         }
     }
 
-    /// Debout, assise, allongée, endormie (provisoire : le corps se tasse).
+    /// Debout, assise, allongée, endormie. Avec des dessins, la pose suffit (choisie par `montrer`) ;
+    /// sinon la forme provisoire se tasse.
     func posture(_ niveau: NiveauSommeil) {
         guard niveau != postureActuelle else { return }
         postureActuelle = niveau
+        if let habit {
+            habit.fermerYeux(niveau == .dort)
+        } else {
+            tasser(niveau)
+        }
+    }
+
+    private func tasser(_ niveau: NiveauSommeil) {
         let (hauteur, largeur): (CGFloat, CGFloat) = switch niveau {
         case .eveillee: (1, 1)
         case .assise: (0.82, 1)
@@ -417,4 +444,37 @@ final class Apparence {
             calque.removeFromSuperlayer()
         }
     }
+}
+
+// MARK: - Dessins de l'espèce
+
+extension Apparence {
+    /// Met les dessins de l'espèce à la place de la forme provisoire ; nil = retour au carré provisoire.
+    func habiller(_ planche: Planche?) {
+        let etaitHabillee = habit != nil
+        habit?.dessin.removeFromSuperlayer()
+        habit = planche.map { CalquesPlanche(planche: $0, taille: taille) }
+        if let habit {
+            corps.addSublayer(habit.dessin)
+            habit.teindre(teinte.cgColor, animer: false)
+            habit.fermerYeux(postureActuelle == .dort)
+            habit.montrer(.face, versLaDroite: true)
+        } else if etaitHabillee {
+            tasser(postureActuelle)
+        }
+        let provisoire = habit == nil
+        forme.isHidden = !provisoire
+        yeux.forEach { $0.isHidden = !provisoire }
+        if !provisoire { montrerBras(false) }
+    }
+
+    /// La pose à montrer (remplacée par une autre si elle n'est pas dessinée). Ne fait rien
+    /// si la pose et le sens n'ont pas changé : l'image n'est remplacée qu'au besoin.
+    func montrer(_ pose: Pose, versLaDroite: Bool) {
+        // « Réduire les animations » : pas d'alternance des pas (lu seulement pendant marche2).
+        let pose = pose == .marche2 && animationsReduites ? .marche1 : pose
+        habit?.montrer(pose, versLaDroite: versLaDroite)
+    }
+
+    var aUnePlanche: Bool { habit != nil }
 }

@@ -2,7 +2,8 @@ import AppKit
 
 /// Ce qui la rend vivante à chaque image (regard, pas) et ses rares visites dans les coins secrets.
 extension ControleurCreature {
-    /// À chaque image : le regard suit la souris si elle est proche, sinon elle regarde devant elle.
+    /// À chaque image : le regard suit la souris si elle est proche, sinon elle regarde devant elle ;
+    /// avec des dessins, la pose suit l'état (l'image ne change que si la pose ou le sens change).
     func animer() {
         let souris = NSEvent.mouseLocation
         let yeux = CGPoint(x: physique.position.x, y: physique.position.y + Reglages.tailleCreature * 0.6)
@@ -10,6 +11,12 @@ extension ControleurCreature {
         let proche = hypot(vers.dx, vers.dy) < Reglages.distanceRegard
         apparence.regarder(proche ? vers : CGVector(dx: physique.direction, dy: 0))
         apparence.marcher(cachette == nil && physique.estAuSol && physique.enMarche)
+        if apparence.aUnePlanche {
+            let pose = Pose.choisir(mode: physique.mode, enMarche: physique.enMarche, sommeil: cerveau.sommeil,
+                                    suspendue: cachette != nil && cachette?.plateforme == nil,
+                                    pas: Int(maintenant * Reglages.changementsDePasParSeconde))
+            apparence.montrer(pose, versLaDroite: physique.direction >= 0)
+        }
     }
 
     /// Quelques fois par seconde : respiration, clignements, danse, et parfois un coin secret.

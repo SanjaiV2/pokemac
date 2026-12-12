@@ -59,6 +59,7 @@ final class ControleurCreature {
 
     func appliquer(_ profil: ProfilCreature) {
         self.profil = profil
+        apparence.habiller(Planche.charger(espece: profil.espece))
         let (r, v, b) = profil.couleur.teinte.rvb
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
     }
