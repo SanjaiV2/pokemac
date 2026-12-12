@@ -78,9 +78,12 @@ private struct Octets {
 // MARK: - Taille d'un gros pixel
 
 private let seuilChangement = 40
+private let minimumDeChangements = 4
+private let partDuMaximum = 0.1
 private let pasDeTaille = 0.05
 private let pasDePhase = 0.25
-private let toleranceBord = 1.5
+private let toleranceMax = 1.5
+private let toleranceMin = 0.75
 
 private struct Reseau {
     let taille: Double
@@ -88,10 +91,12 @@ private struct Reseau {
     let decalageY: Double
 }
 
-/// Positions où la couleur change nettement d'une colonne (ou d'une rangée) à la suivante.
+/// Positions où la couleur change nettement d'une colonne (ou d'une rangée) à la suivante. Une position
+/// ne compte que si le changement touche assez de rangées (ou de colonnes) à la fois : les bords d'un
+/// dessin sont longs, les parasites (tramage, artefacts JPEG) sont isolés.
 private func changements(_ o: Octets) -> (colonnes: [Int], rangees: [Int]) {
-    var colonneChange = [Bool](repeating: false, count: o.largeur)
-    var rangeeChange = [Bool](repeating: false, count: o.hauteur)
+    var parColonne = [Int](repeating: 0, count: o.largeur)
+    var parRangee = [Int](repeating: 0, count: o.hauteur)
     o.donnees.withUnsafeBufferPointer { d in
         func different(_ a: Int, _ b: Int) -> Bool {
             abs(Int(d[a]) - Int(d[b])) > seuilChangement
@@ -100,27 +105,31 @@ private func changements(_ o: Octets) -> (colonnes: [Int], rangees: [Int]) {
         }
         for y in 0..<o.hauteur {
             let debut = y * o.largeur * 4
-            for x in 1..<max(1, o.largeur) where !colonneChange[x] {
-                colonneChange[x] = different(debut + (x - 1) * 4, debut + x * 4)
+            for x in 1..<max(1, o.largeur) where different(debut + (x - 1) * 4, debut + x * 4) {
+                parColonne[x] += 1
             }
             if y > 0 {
                 let precedente = (y - 1) * o.largeur * 4
-                for x in 0..<o.largeur where !rangeeChange[y] {
-                    rangeeChange[y] = different(precedente + x * 4, debut + x * 4)
-                }
+                for x in 0..<o.largeur where different(precedente + x * 4, debut + x * 4) { parRangee[y] += 1 }
             }
         }
     }
-    return (colonneChange.indices.filter { colonneChange[$0] }, rangeeChange.indices.filter { rangeeChange[$0] })
+    func retenues(_ comptes: [Int]) -> [Int] {
+        let seuil = max(minimumDeChangements, Int(Double(comptes.max() ?? 0) * partDuMaximum))
+        return comptes.indices.filter { comptes[$0] >= seuil }
+    }
+    return (retenues(parColonne), retenues(parRangee))
 }
 
 /// Meilleur alignement des positions sur une grille `decalage + k * taille` : part des positions à
-/// ±1,5 px d'un trait de la grille, et décalage (dans [0, taille[).
+/// la tolérance d'un trait de la grille (±1,5 px, moins pour les petites tailles), et décalage
+/// (dans [0, taille[). Une taille que la fenêtre ne peut pas distinguer d'une autre vaut 0.
 private func meilleurAlignement(_ positions: [Int], taille: Double) -> (part: Double, decalage: Double) {
     guard !positions.isEmpty else { return (0, 0) }
     let cases = max(1, Int((taille / pasDePhase).rounded(.up)))
-    let demiFenetre = Int(toleranceBord / pasDePhase)
-    if 2 * demiFenetre + 1 >= cases { return (1, 0) }
+    let tolerance = max(toleranceMin, min(toleranceMax, taille * 0.2))
+    let demiFenetre = Int(tolerance / pasDePhase)
+    if 2 * demiFenetre + 1 >= cases { return (0, 0) }
     let phases = positions.map { Double($0).truncatingRemainder(dividingBy: taille) }
     var histogramme = [Int](repeating: 0, count: cases)
     for phase in phases { histogramme[min(cases - 1, Int(phase / pasDePhase))] += 1 }
@@ -137,7 +146,7 @@ private func meilleurAlignement(_ positions: [Int], taille: Double) -> (part: Do
     for phase in phases {
         var ecart = phase - centre
         if ecart > taille / 2 { ecart -= taille } else if ecart < -taille / 2 { ecart += taille }
-        if abs(ecart) <= toleranceBord { somme += ecart; nombre += 1 }
+        if abs(ecart) <= tolerance { somme += ecart; nombre += 1 }
     }
     let decalage = (centre + somme / Double(max(1, nombre))).truncatingRemainder(dividingBy: taille)
     return (Double(meilleurTotal) / Double(positions.count), decalage < 0 ? decalage + taille : decalage)
@@ -207,6 +216,60 @@ private func grillePlanche(_ o: Octets, _ reseau: Reseau) -> [[Pixel]] {
     }
 }
 
+// MARK: - Nettoyage de la planche
+
+private let tachesIgnorees = 3
+
+private func voisins(_ x: Int, _ y: Int, diagonales: Bool) -> [(Int, Int)] {
+    var liste = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
+    if diagonales { liste += [(x - 1, y - 1), (x + 1, y - 1), (x - 1, y + 1), (x + 1, y + 1)] }
+    return liste
+}
+
+private func estVerdatre(_ pixel: Pixel) -> Bool {
+    guard case let .corps(r, v, b) = pixel else { return false }
+    return Int(v) > Int(r) + 20 && Int(v) > Int(b) + 20
+}
+
+/// Efface la frange verte laissée par le fond : un pixel dont le vert domine, relié au fond de proche
+/// en proche, devient vide (le corps bleu nuit et le contour de la créature ne sont pas verdâtres).
+private func effacerFrangeVerte(_ planche: inout [[Pixel]]) {
+    var change = true
+    while change {
+        change = false
+        for y in planche.indices {
+            for x in planche[y].indices where estVerdatre(planche[y][x]) {
+                let toucheLeFond = voisins(x, y, diagonales: false).contains { vx, vy in
+                    vy < 0 || vy >= planche.count || vx < 0 || vx >= planche[y].count || planche[vy][vx] == .vide
+                }
+                if toucheLeFond { planche[y][x] = .vide; change = true }
+            }
+        }
+    }
+}
+
+/// Efface les petites taches isolées (au plus `tachesIgnorees` pixels, voisins en diagonale compris).
+private func effacerPetitesTaches(_ planche: inout [[Pixel]]) {
+    var vu = planche.map { [Bool](repeating: false, count: $0.count) }
+    for y in planche.indices {
+        for x in planche[y].indices where planche[y][x] != .vide && !vu[y][x] {
+            var tache = [(x, y)]
+            var pile = [(x, y)]
+            vu[y][x] = true
+            while let (cx, cy) = pile.popLast() {
+                for (vx, vy) in voisins(cx, cy, diagonales: true)
+                where vy >= 0 && vy < planche.count && vx >= 0 && vx < planche[vy].count
+                    && planche[vy][vx] != .vide && !vu[vy][vx] {
+                    vu[vy][vx] = true
+                    tache.append((vx, vy))
+                    pile.append((vx, vy))
+                }
+            }
+            if tache.count <= tachesIgnorees { for (tx, ty) in tache { planche[ty][tx] = .vide } }
+        }
+    }
+}
+
 // MARK: - Vues
 
 private func estVide(_ pixel: Pixel) -> Bool { pixel == .vide }
@@ -269,7 +332,9 @@ private func trouverYeux(_ grille: Grille) -> [CGPoint] {
 /// Nettoie une planche : les vues sont rendues de gauche à droite.
 public func nettoyer(_ image: CGImage, vues attendues: Int) throws -> [VueNettoyee] {
     let octets = Octets(image)
-    let planche = grillePlanche(octets, trouverReseau(octets))
+    var planche = grillePlanche(octets, trouverReseau(octets))
+    effacerFrangeVerte(&planche)
+    effacerPetitesTaches(&planche)
     let groupes = groupesDeColonnes(planche)
     guard groupes.count == attendues else {
         throw ErreurNettoyage.nombreDeVues(trouvees: groupes.count, attendues: attendues)

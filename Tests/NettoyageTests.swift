@@ -31,9 +31,10 @@ struct NettoyageTests {
         }
     }
 
-    /// Agrandit des grilles côte à côte (3 gros pixels de fond entre elles, 1 autour) sur fond vert.
-    private func planche(grilles: [[[Pixel]]], echelle: Double, decalage: Int, bruit: Int) -> CGImage {
-        let colonnes = 2 + grilles.map { $0[0].count }.reduce(0, +) + 3 * (grilles.count - 1)
+    /// Agrandit des grilles côte à côte (`ecart` gros pixels de fond entre elles, 1 autour) sur fond vert.
+    /// `parasites` sème des points très contrastés à l'intérieur des gros pixels (tramage, artefacts JPEG).
+    private func planche(grilles: [[[Pixel]]], echelle: Double, decalage: Int, bruit: Int, ecart: Int = 3, parasites: Bool = false) -> CGImage {
+        let colonnes = 2 + grilles.map { $0[0].count }.reduce(0, +) + ecart * (grilles.count - 1)
         let lignes = 2 + (grilles.map(\.count).max() ?? 0)
         let largeur = decalage * 2 + Int((Double(colonnes) * echelle).rounded(.up))
         let hauteur = decalage * 2 + Int((Double(lignes) * echelle).rounded(.up))
@@ -53,9 +54,10 @@ struct NettoyageTests {
             for y in y0..<min(y1, hauteur) {
                 for x in x0..<min(x1, largeur) {
                     let i = (y * largeur + x) * 4
-                    octets[i] = bruite(r)
-                    octets[i + 1] = bruite(v)
-                    octets[i + 2] = bruite(b)
+                    let parasite = parasites && (x &* 7919 &+ y &* 104_729) % 37 == 0
+                    octets[i] = bruite(parasite ? (r > 128 ? 0 : 255) : r)
+                    octets[i + 1] = bruite(parasite ? (v > 128 ? 0 : 255) : v)
+                    octets[i + 2] = bruite(parasite ? (b > 128 ? 0 : 255) : b)
                     octets[i + 3] = 255
                 }
             }
@@ -68,7 +70,7 @@ struct NettoyageTests {
             for (y, rangee) in g.enumerated() {
                 for (x, pixel) in rangee.enumerated() { remplir(colonne: colonne + x, ligne: 1 + y, pixel: pixel) }
             }
-            colonne += g[0].count + 3
+            colonne += g[0].count + ecart
         }
         let fournisseur = CGDataProvider(data: Data(octets) as CFData)!
         return CGImage(
@@ -154,6 +156,47 @@ struct NettoyageTests {
     @Test func uneVueTropGrandeEstRefusee() {
         let image = planche(grilles: [grille(largeur: 20, hauteur: 50, graine: 5)], echelle: 7, decalage: 3, bruit: 0)
         #expect(throws: ErreurNettoyage.tropGrande(largeur: 20, hauteur: 50)) { try nettoyer(image, vues: 1) }
+    }
+
+    // MARK: - Robustesse
+
+    @Test func desParasitesDansLesGrosPixelsNeFontPasChoisirUneToutePetiteTaille() throws {
+        let grilles = troisGrilles
+        let image = planche(grilles: grilles, echelle: 7, decalage: 3, bruit: 6, parasites: true)
+        #expect(abs(taillePixel(image) - 7) <= 0.05)
+        #expect(try nettoyer(image, vues: 3).count == 3)
+    }
+
+    @Test func uneFrangeVerteAutourDuPersonnageDisparait() throws {
+        let dessin = grille(largeur: 14, hauteur: 16, graine: 6)
+        let interieur: Pixel = .corps(r: 100, v: 140, b: 100)
+        let exterieur: Pixel = .corps(r: 60, v: 120, b: 60)
+        func entourer(_ g: [[Pixel]], de pixel: Pixel) -> [[Pixel]] {
+            let ligne = [Pixel](repeating: pixel, count: g[0].count + 2)
+            return [ligne] + g.map { [pixel] + $0 + [pixel] } + [ligne]
+        }
+        let avecFrange = entourer(entourer(dessin, de: interieur), de: exterieur)
+        let vues = try nettoyer(planche(grilles: [avecFrange], echelle: 7, decalage: 3, bruit: 0), vues: 1)
+        #expect(vues[0].grille == attendue(dessin))
+    }
+
+    @Test func deuxVuesQuiSeTouchentSontRefusees() {
+        let image = planche(grilles: Array(troisGrilles.prefix(2)), echelle: 7, decalage: 3, bruit: 0, ecart: 0)
+        #expect(throws: ErreurNettoyage.nombreDeVues(trouvees: 1, attendues: 2)) { try nettoyer(image, vues: 2) }
+    }
+
+    @Test func unePetiteTacheIsoleeSousLesPiedsEstIgnoree() throws {
+        let dessin = grille(largeur: 20, hauteur: 30, graine: 7)
+        let avecOmbre = dessin + [[Pixel](repeating: .vide, count: 20)] + [[.vide, .vide, .corps(r: 12, v: 19, b: 35)] + [Pixel](repeating: .vide, count: 17)]
+        let vues = try nettoyer(planche(grilles: [avecOmbre], echelle: 7, decalage: 3, bruit: 0), vues: 1)
+        #expect(vues[0].grille == attendue(dessin))
+    }
+
+    @Test func unPointPerduEntreDeuxVuesNEnFaitPasUneTroisieme() throws {
+        let grilles = Array(troisGrilles.prefix(2))
+        let point: [[Pixel]] = [[.corps(r: 12, v: 19, b: 35)]]
+        let vues = try nettoyer(planche(grilles: [grilles[0], point, grilles[1]], echelle: 7, decalage: 3, bruit: 0), vues: 2)
+        #expect(vues.map(\.grille) == grilles.map(attendue))
     }
 
     // MARK: - images
