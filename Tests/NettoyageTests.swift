@@ -32,8 +32,9 @@ struct NettoyageTests {
     }
 
     /// Agrandit des grilles côte à côte (`ecart` gros pixels de fond entre elles, 1 autour) sur fond vert.
-    /// `parasites` sème des points très contrastés à l'intérieur des gros pixels (tramage, artefacts JPEG).
-    private func planche(grilles: [[[Pixel]]], echelle: Double, decalage: Int, bruit: Int, ecart: Int = 3, parasites: Bool = false) -> CGImage {
+    /// `degrade` remplace le vert uni par un dégradé de gauche à droite, du vert vif vers un vert terne
+    /// (60, 130, 60). `parasites` sème des points très contrastés à l'intérieur des gros pixels (tramage, artefacts JPEG).
+    private func planche(grilles: [[[Pixel]]], echelle: Double, decalage: Int, bruit: Int, ecart: Int = 3, parasites: Bool = false, degrade: Bool = false) -> CGImage {
         let colonnes = 2 + grilles.map { $0[0].count }.reduce(0, +) + ecart * (grilles.count - 1)
         let lignes = 2 + (grilles.map(\.count).max() ?? 0)
         let largeur = decalage * 2 + Int((Double(colonnes) * echelle).rounded(.up))
@@ -63,7 +64,9 @@ struct NettoyageTests {
             }
         }
         for i in stride(from: 0, to: octets.count, by: 4) {
-            octets[i] = bruite(0); octets[i + 1] = bruite(255); octets[i + 2] = bruite(0); octets[i + 3] = 255
+            let t = degrade ? Double((i / 4) % largeur) / Double(largeur) : 0
+            octets[i] = bruite(Int(60 * t)); octets[i + 1] = bruite(255 - Int(125 * t))
+            octets[i + 2] = bruite(Int(60 * t)); octets[i + 3] = 255
         }
         var colonne = 1
         for g in grilles {
@@ -197,6 +200,49 @@ struct NettoyageTests {
         let point: [[Pixel]] = [[.corps(r: 12, v: 19, b: 35)]]
         let vues = try nettoyer(planche(grilles: [grilles[0], point, grilles[1]], echelle: 7, decalage: 3, bruit: 0), vues: 2)
         #expect(vues.map(\.grille) == grilles.map(attendue))
+    }
+
+    @Test func unFondEnDegradeNeLaisseAucunPixelVert() throws {
+        let grilles = troisGrilles
+        let vues = try nettoyer(planche(grilles: grilles, echelle: 7, decalage: 3, bruit: 4, degrade: true), vues: 3)
+        for (vue, origine) in zip(vues, grilles) {
+            #expect(vue.grille.pixels.map { $0 == .vide } == attendue(origine).pixels.map { $0 == .vide })
+            #expect(!vue.grille.pixels.contains { pixel in
+                if case let .corps(r, v, b) = pixel { return v > r && v > b }
+                return false
+            })
+        }
+    }
+
+    @Test func uneFrangeVerteTresFaibleDisparaitMaisLeCorpsLeContourEtLaLueurRestent() throws {
+        var dessin = grille(largeur: 14, hauteur: 16, graine: 8)
+        dessin[3][3] = .lueur
+        dessin[4][3] = .corps(r: 5, v: 228, b: 253)
+        dessin[5][3] = .corps(r: 89, v: 247, b: 253)
+        let frange: Pixel = .corps(r: 11, v: 43, b: 31)
+        let ligne = [Pixel](repeating: frange, count: 16)
+        let avecFrange = [ligne] + dessin.map { [frange] + $0 + [frange] } + [ligne]
+        let vues = try nettoyer(planche(grilles: [avecFrange], echelle: 7, decalage: 3, bruit: 0), vues: 1)
+        #expect(vues[0].grille == attendue(dessin.map { $0.map { classerPourTest($0) } }))
+    }
+
+    private func classerPourTest(_ pixel: Pixel) -> Pixel {
+        guard case let .corps(r, v, b) = pixel else { return pixel }
+        return classer(r: r, v: v, b: b)
+    }
+
+    @Test func uneTacheDeTroisPixelsEstEffaceeEtUneDeQuatreGardee() throws {
+        let dessin = grille(largeur: 20, hauteur: 30, graine: 9)
+        let vide = [Pixel](repeating: .vide, count: 20)
+        let tache: Pixel = .corps(r: 12, v: 19, b: 35)
+        func tacheDe(_ n: Int) -> [[Pixel]] {
+            let rangees = (n + 1) / 2
+            return (0..<rangees).map { j in (0..<20).map { i in i < 2 && j * 2 + i < n ? tache : .vide } }
+        }
+        let trois = try nettoyer(planche(grilles: [dessin + [vide] + tacheDe(3)], echelle: 7, decalage: 3, bruit: 0), vues: 1)
+        #expect(trois[0].grille == attendue(dessin))
+        let quatre = try nettoyer(planche(grilles: [dessin + [vide] + tacheDe(4)], echelle: 7, decalage: 3, bruit: 0), vues: 1)
+        #expect(quatre[0].grille == attendue(dessin + [vide] + tacheDe(4)))
     }
 
     // MARK: - images

@@ -123,13 +123,12 @@ private func changements(_ o: Octets) -> (colonnes: [Int], rangees: [Int]) {
 
 /// Meilleur alignement des positions sur une grille `decalage + k * taille` : part des positions à
 /// la tolérance d'un trait de la grille (±1,5 px, moins pour les petites tailles), et décalage
-/// (dans [0, taille[). Une taille que la fenêtre ne peut pas distinguer d'une autre vaut 0.
+/// (dans [0, taille[).
 private func meilleurAlignement(_ positions: [Int], taille: Double) -> (part: Double, decalage: Double) {
     guard !positions.isEmpty else { return (0, 0) }
     let cases = max(1, Int((taille / pasDePhase).rounded(.up)))
     let tolerance = max(toleranceMin, min(toleranceMax, taille * 0.2))
     let demiFenetre = Int(tolerance / pasDePhase)
-    if 2 * demiFenetre + 1 >= cases { return (0, 0) }
     let phases = positions.map { Double($0).truncatingRemainder(dividingBy: taille) }
     var histogramme = [Int](repeating: 0, count: cases)
     for phase in phases { histogramme[min(cases - 1, Int(phase / pasDePhase))] += 1 }
@@ -228,7 +227,7 @@ private func voisins(_ x: Int, _ y: Int, diagonales: Bool) -> [(Int, Int)] {
 
 private func estVerdatre(_ pixel: Pixel) -> Bool {
     guard case let .corps(r, v, b) = pixel else { return false }
-    return Int(v) > Int(r) + 20 && Int(v) > Int(b) + 20
+    return Int(v) > Int(r) + 10 && Int(v) > Int(b) + 5
 }
 
 /// Efface la frange verte laissée par le fond : un pixel dont le vert domine, relié au fond de proche
