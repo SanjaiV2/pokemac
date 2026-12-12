@@ -2,8 +2,9 @@
 // Règle d'or 6 : le plein écran est sacré. Dans le doute, on préfère dire « oui ».
 //
 // Plein écran : une fenêtre de l'app au premier plan couvre exactement un écran entier
-// (barre des menus comprise). On lit seulement la TAILLE des fenêtres, jamais leur titre
-// ni leur contenu : aucune permission (pas d'enregistrement d'écran).
+// (barre des menus comprise), ou tout ce qui est sous l'encoche (voir `DetectionPleinEcran`).
+// On lit seulement la TAILLE et le niveau des fenêtres, jamais leur titre ni leur contenu :
+// aucune permission (pas d'enregistrement d'écran).
 //
 // Réunion : le micro est utilisé par une app (Zoom, Meet dans le navigateur, FaceTime…),
 // ou une app de visio est au premier plan. Lire « le micro est-il occupé ? » ne l'ouvre
@@ -70,15 +71,16 @@ final class CapteurPleinEcran: Capteur {
     private static func aUneFenetrePleinEcran(pid: pid_t) -> Bool {
         guard let fenetres = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]] else { return false }
-        let ecrans = cadresEcransCG()
-        return fenetres.contains { f in
+        let siennes = fenetres.compactMap { f -> DetectionPleinEcran.Fenetre? in
             guard f[kCGWindowOwnerPID as String] as? pid_t == pid,
-                  (f[kCGWindowAlpha as String] as? Double ?? 1) > 0,
                   let d = f[kCGWindowBounds as String] as? NSDictionary,
                   let cadre = CGRect(dictionaryRepresentation: d)
-            else { return false }
-            return ecrans.contains { quasiEgal($0, cadre) }
+            else { return nil }
+            return .init(cadre: cadre,
+                         niveau: f[kCGWindowLayer as String] as? Int ?? 0,
+                         visible: (f[kCGWindowAlpha as String] as? Double ?? 1) > 0)
         }
+        return DetectionPleinEcran.estPleinEcran(fenetres: siennes, ecrans: cadresEcransCG())
     }
 
     /// Cadres des écrans en coordonnées CoreGraphics (origine en haut à gauche de l'écran principal).
@@ -87,10 +89,6 @@ final class CapteurPleinEcran: Capteur {
         return NSScreen.screens.map { e in
             CGRect(x: e.frame.minX, y: hauteurPrincipal - e.frame.maxY, width: e.frame.width, height: e.frame.height)
         }
-    }
-
-    private static func quasiEgal(_ a: CGRect, _ b: CGRect) -> Bool {
-        abs(a.minX - b.minX) < 1 && abs(a.minY - b.minY) < 1 && abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1
     }
 
     // MARK: Micro
