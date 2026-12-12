@@ -1,4 +1,5 @@
 import Foundation
+import ServiceManagement
 import Testing
 
 /// Ouverture au démarrage simulée.
@@ -248,5 +249,13 @@ struct ReglagesTests {
             return
         }
         #expect(m.lancement.message != nil)
+    }
+
+    @Test func jamaisActiveeDansApplicationsNEstPasUneErreur() {
+        let etat = { LanceurSMAppService.etat(pour: .notFound, emplacement: URL(fileURLWithPath: $0)) }
+        #expect(etat("/Applications/PokeMac.app") == .inactif)
+        #expect(etat("/Volumes/PokéMac/PokeMac.app") != .inactif)
+        // Une app téléchargée mais pas déplacée est ouverte par macOS depuis une copie temporaire.
+        #expect(etat("/private/var/folders/ab/AppTranslocation/CD/d/PokeMac.app").message?.contains("Applications") == true)
     }
 }

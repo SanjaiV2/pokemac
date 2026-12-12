@@ -33,10 +33,17 @@ protocol LanceurSession {
 
 struct LanceurSMAppService: LanceurSession {
     var etat: EtatLancement {
-        switch SMAppService.mainApp.status {
+        Self.etat(pour: SMAppService.mainApp.status, emplacement: Bundle.main.bundleURL)
+    }
+
+    /// macOS répond aussi `.notFound` tant que l'ouverture au démarrage n'a jamais été activée :
+    /// ce n'est un problème que si l'app n'est pas rangée dans un dossier Applications.
+    static func etat(pour statut: SMAppService.Status, emplacement: URL) -> EtatLancement {
+        switch statut {
         case .enabled: .actif
         case .requiresApproval: .aValider
-        case .notFound: .impossible("Cette copie de PokéMac ne peut pas s'ouvrir seule : range-la dans le dossier Applications.")
+        case .notFound where !emplacement.pathComponents.contains("Applications"):
+            .impossible("Cette copie de PokéMac ne peut pas s'ouvrir seule : range-la dans le dossier Applications.")
         default: .inactif
         }
     }
