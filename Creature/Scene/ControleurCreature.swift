@@ -82,6 +82,16 @@ final class ControleurCreature {
         apparence.position = fenetres.placer(pieds: physique.position)
     }
 
+    /// Avec des dessins : une faille lumineuse au départ et une à l'arrivée ; sinon, la fumée à l'arrivée.
+    func effetTeleportation(de depart: CGPoint) {
+        guard apparence.aUnePlanche else {
+            Apparence.fumee(dans: fenetres.calque, a: apparence.position)
+            return
+        }
+        Apparence.faille(dans: fenetres.calque, a: depart, couleur: apparence.teinte)
+        Apparence.faille(dans: fenetres.calque, a: apparence.position, couleur: apparence.teinte)
+    }
+
     // MARK: - Une image
 
     private func image(_ temps: TimeInterval) {
@@ -140,8 +150,9 @@ final class ControleurCreature {
         case .finEtourdie:
             apparence.montrerEtoiles(false)
         case .teleportee:
+            let depart = apparence.position
             placer()
-            Apparence.fumee(dans: fenetres.calque, a: apparence.position)
+            effetTeleportation(de: depart)
             Son.fumee.jouer()
         }
     }

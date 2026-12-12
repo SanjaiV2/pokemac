@@ -57,6 +57,8 @@ enum Reglages {
     /// Chute plus haute que ça = étourdie avec des étoiles.
     static let hauteurEtourdie: CGFloat = 400
     static let dureeEtourdie: TimeInterval = 2
+    /// Durée de la faille lumineuse qui s'ouvre puis se referme à chaque bout d'une téléportation.
+    static let dureeFaille: TimeInterval = 0.5
     /// Au-delà de cette vitesse de fenêtre (points/s), c'est une secousse.
     static let vitesseSecousse: CGFloat = 1500
     /// Temps de secousse qu'elle supporte avant de lâcher prise.

@@ -279,7 +279,7 @@ final class Apparence {
     }
 
     /// La couleur à montrer : grise si elle boude, pâle si la batterie est faible.
-    private var teinte: NSColor {
+    var teinte: NSColor {
         grise ? .systemGray : pale ? (couleur.blended(withFraction: 0.5, of: .white) ?? couleur) : couleur
     }
 
@@ -435,6 +435,41 @@ final class Apparence {
                 try? await Task.sleep(for: .seconds(0.45))
                 bouffee.removeFromSuperlayer()
             }
+        }
+    }
+
+    /// Fente lumineuse verticale qui s'ouvre puis se referme à un endroit d'un calque (téléportation de l'espèce dessinée).
+    static func faille(dans parent: CALayer, a point: CGPoint, couleur: NSColor) {
+        let duree = Reglages.dureeFaille
+        let fente = Calque()
+        fente.bounds = CGRect(x: 0, y: 0, width: 10, height: 56)
+        fente.cornerRadius = 5
+        fente.backgroundColor = couleur.withAlphaComponent(0.4).cgColor
+        fente.borderColor = couleur.cgColor
+        fente.borderWidth = 1.5
+        fente.position = CGPoint(x: point.x, y: point.y + 28)
+        fente.opacity = 0
+        let animation: CAAnimation
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let fondu = CAKeyframeAnimation(keyPath: "opacity")
+            fondu.values = [0, 1, 0]
+            animation = fondu
+        } else {
+            let ouvre = CAKeyframeAnimation(keyPath: "transform.scale.y")
+            ouvre.values = [0, 1, 0]
+            let visible = CAKeyframeAnimation(keyPath: "opacity")
+            visible.values = [1, 1, 1]
+            let groupe = CAAnimationGroup()
+            groupe.animations = [ouvre, visible]
+            animation = groupe
+        }
+        animation.duration = duree
+        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        fente.add(animation, forKey: "faille")
+        parent.addSublayer(fente)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duree))
+            fente.removeFromSuperlayer()
         }
     }
 
