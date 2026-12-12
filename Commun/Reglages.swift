@@ -10,6 +10,8 @@ enum Reglages {
     static let imagesParSeconde = 60
     /// Images par seconde quand elle marche tranquillement ou reste sur place.
     static let imagesParSecondeCalme = 30
+    /// Changements de pas par seconde quand elle marche (alternance des poses marche1 et marche2).
+    static let changementsDePasParSeconde: Double = 4
     /// Taille de la zone de jeu (fenêtre autour de la créature), en multiples de sa taille.
     static let facteurLargeurZone: CGFloat = 12
     static let facteurHauteurZone: CGFloat = 8
