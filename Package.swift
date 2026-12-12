@@ -8,8 +8,16 @@ let package = Package(
     name: "PokeMacTests",
     platforms: [.macOS(.v14)],
     targets: [
+        // Outil du dessinateur : nettoie les planches Gemini (swift run nettoyer-images).
+        .target(name: "NettoyageImages", path: "Outils/NettoyageImages/Logique"),
+        .executableTarget(
+            name: "nettoyer-images",
+            dependencies: ["NettoyageImages"],
+            path: "Outils/NettoyageImages/Commande"
+        ),
         .testTarget(
             name: "LogiqueCreatureTests",
+            dependencies: ["NettoyageImages"],
             path: ".",
             // Données lues par l'app depuis son bundle ; les tests les lisent directement.
             exclude: ["Systeme/Capteurs/TableApps.json"],
