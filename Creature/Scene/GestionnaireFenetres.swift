@@ -57,6 +57,12 @@ final class GestionnaireFenetres {
         return local
     }
 
+    /// Un point global en coordonnées de la vue ; nil s'il est hors de la zone de jeu actuelle.
+    func localement(_ global: CGPoint) -> CGPoint? {
+        let local = CGPoint(x: global.x - fenetre.frame.minX, y: global.y - fenetre.frame.minY)
+        return CGRect(origin: .zero, size: fenetre.frame.size).contains(local) ? local : nil
+    }
+
     /// Capte les clics seulement quand la souris est sur la créature ; sinon tout passe à travers.
     func capter(_ actif: Bool) {
         if fenetre.ignoresMouseEvents == actif { fenetre.ignoresMouseEvents = !actif }

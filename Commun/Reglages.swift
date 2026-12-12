@@ -10,6 +10,12 @@ enum Reglages {
     static let imagesParSeconde = 60
     /// Images par seconde quand elle marche tranquillement ou reste sur place.
     static let imagesParSecondeCalme = 30
+    /// Changements de pas par seconde quand elle marche (alternance des poses marche1 et marche2).
+    static let changementsDePasParSeconde: Double = 4
+    /// Taille d'un pixel des dessins, en points (1 : pixels nets, 2 pixels d'écran Retina chacun).
+    static let pointsParPixelDessin: CGFloat = 1
+    /// Côté des pupilles carrées posées sur les dessins, en pixels de dessin.
+    static let pupilleEnPixels: CGFloat = 3
     /// Taille de la zone de jeu (fenêtre autour de la créature), en multiples de sa taille.
     static let facteurLargeurZone: CGFloat = 12
     static let facteurHauteurZone: CGFloat = 8
@@ -53,6 +59,12 @@ enum Reglages {
     /// Chute plus haute que ça = étourdie avec des étoiles.
     static let hauteurEtourdie: CGFloat = 400
     static let dureeEtourdie: TimeInterval = 2
+    /// Durée de la faille lumineuse qui s'ouvre puis se referme à chaque bout d'une téléportation.
+    static let dureeFaille: TimeInterval = 0.5
+    /// Taille de cette faille (posée sur les pieds de la créature), son remplissage et son contour.
+    static let tailleFaille = CGSize(width: 10, height: 56)
+    static let opaciteFaille: CGFloat = 0.4
+    static let bordFaille: CGFloat = 1.5
     /// Au-delà de cette vitesse de fenêtre (points/s), c'est une secousse.
     static let vitesseSecousse: CGFloat = 1500
     /// Temps de secousse qu'elle supporte avant de lâcher prise.

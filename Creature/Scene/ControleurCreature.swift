@@ -59,6 +59,7 @@ final class ControleurCreature {
 
     func appliquer(_ profil: ProfilCreature) {
         self.profil = profil
+        apparence.habiller(Planche.charger(espece: profil.espece))
         let (r, v, b) = profil.couleur.teinte.rvb
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
     }
@@ -79,6 +80,21 @@ final class ControleurCreature {
     /// Dessine la créature à sa position (la zone de jeu se recentre si besoin).
     func placer() {
         apparence.position = fenetres.placer(pieds: physique.position)
+    }
+
+    /// Avec des dessins : une faille lumineuse au départ (si elle est dans la zone de jeu) et, sauf `sansArrivee`, une à l'arrivée.
+    /// Sinon la fumée, à l'arrivée ou, si `fumeeAuDepart` est donné, à cet endroit de la vue.
+    func effetTeleportation(depart: CGPoint, fumeeAuDepart: CGPoint? = nil, sansArrivee: Bool = false) {
+        guard apparence.aUnePlanche else {
+            Apparence.fumee(dans: fenetres.calque, a: fumeeAuDepart ?? apparence.position)
+            return
+        }
+        if let pointDepart = fenetres.localement(depart) {
+            Apparence.faille(dans: fenetres.calque, a: pointDepart, couleur: apparence.teinte)
+        }
+        if !sansArrivee {
+            Apparence.faille(dans: fenetres.calque, a: apparence.position, couleur: apparence.teinte)
+        }
     }
 
     // MARK: - Une image
@@ -138,9 +154,9 @@ final class ControleurCreature {
             Son.rebond.jouer()
         case .finEtourdie:
             apparence.montrerEtoiles(false)
-        case .teleportee:
+        case .teleportee(let depart):
             placer()
-            Apparence.fumee(dans: fenetres.calque, a: apparence.position)
+            effetTeleportation(depart: depart)
             Son.fumee.jouer()
         }
     }

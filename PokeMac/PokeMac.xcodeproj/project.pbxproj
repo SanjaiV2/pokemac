@@ -50,6 +50,13 @@
 			);
 			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
 		};
+		B2AF2E1730CC437F00D251F7 /* Exceptions for "Images" folder in "PokeMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				.gitkeep,
+			);
+			target = B2AF2DC230CC437F00D251F7 /* PokeMac */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -109,6 +116,15 @@
 			path = ../Serveur;
 			sourceTree = "<group>";
 		};
+		B2AF2E0730CC437F00D251F7 /* Images */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B2AF2E1730CC437F00D251F7 /* Exceptions for "Images" folder in "PokeMac" target */,
+			);
+			name = Images;
+			path = ../Ressources/Images;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -132,6 +148,7 @@
 				B2AF2E0430CC437F00D251F7 /* Creature */,
 				B2AF2E0530CC437F00D251F7 /* Reseau */,
 				B2AF2E0630CC437F00D251F7 /* Serveur */,
+				B2AF2E0730CC437F00D251F7 /* Images */,
 				B2AF2DC430CC437F00D251F7 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -167,6 +184,7 @@
 				B2AF2E0430CC437F00D251F7 /* Creature */,
 				B2AF2E0530CC437F00D251F7 /* Reseau */,
 				B2AF2E0630CC437F00D251F7 /* Serveur */,
+				B2AF2E0730CC437F00D251F7 /* Images */,
 			);
 			name = PokeMac;
 			packageProductDependencies = (
