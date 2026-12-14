@@ -81,7 +81,7 @@ final class ControleurCreature {
     }
 
     /// Elle arrive par le haut de l'écran principal et tombe sur ce qu'elle trouve.
-    private func apparaitre() {
+    func apparaitre() {
         guard let ecran = monde.carte.ecrans.first else { return }
         physique = MoteurPhysique(position: CGPoint(x: ecran.cadre.midX, y: ecran.basBarreMenu))
         physique.tomber()

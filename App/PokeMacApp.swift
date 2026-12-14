@@ -36,6 +36,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     }
     /// Vrai une fois la créature née (après l'accueil si c'est la première fois).
     private var nee = false
+    /// Vrai dès la première naissance : la créature et les capteurs tournent, une nouvelle naissance les garde.
+    private var demarree = false
 
     /// Les actions des deux menus (barre de menu et clic droit).
     lazy var actions = ActionsMenu(
@@ -65,7 +67,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         // Réglages changés : le cerveau suit tout de suite.
         reglages.versCreature = { [weak self] evenement in self?.creature.recevoir(evenement) }
         reglages.oublierCreneau = { [weak self] in self?.creature.cerveau.oublierCreneau() }
-        reglages.surEffacerProfil = { [weak self] in self?.memoire?.effacerProfil() }
+        reglages.surEffacerProfil = { [weak self] in self?.recommencer() }
         // Le profil change (jour actif, stade, objet, souvenir…) : la fiche se rafraîchit.
         memoire?.surChangement = { [weak self] profil in self?.fiche.modele.mettreAJour(profil) }
         creature.surCaresse = { [weak self] in self?.memoire?.noterCaresse() }
@@ -79,15 +81,28 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         if let profil = memoire?.profil {
             naitre(profil, nouvelle: false)
         } else {
-            accueil.ouvrir { [weak self] choix in
-                guard let self else { return }
-                let profil = self.memoire?.creerProfil(espece: choix.espece, teinte: choix.teinte, nom: choix.nom)
-                    // Mémoire illisible : elle vit quand même, mais ne sera pas gardée.
-                    ?? Naissance.profil(espece: choix.espece, nom: choix.nom, teinte: choix.teinte,
-                                        brillante: false, le: Date())
-                self.naitre(profil, nouvelle: true)
-            }
+            ouvrirAccueil()
         }
+    }
+
+    private func ouvrirAccueil() {
+        accueil.ouvrir { [weak self] choix in
+            guard let self else { return }
+            let profil = self.memoire?.creerProfil(espece: choix.espece, teinte: choix.teinte, nom: choix.nom)
+                // Mémoire illisible : elle vit quand même, mais ne sera pas gardée.
+                ?? Naissance.profil(espece: choix.espece, nom: choix.nom, teinte: choix.teinte,
+                                    brillante: false, le: Date())
+            self.naitre(profil, nouvelle: true)
+        }
+    }
+
+    /// « Effacer le profil » confirmé : la créature s'en va et l'accueil revient tout de suite.
+    private func recommencer() {
+        memoire?.effacerProfil()
+        guard nee else { return }
+        nee = false
+        creature.partir()
+        ouvrirAccueil()
     }
 
     private static func ouvrirMemoire() -> Memoire? {
@@ -100,9 +115,14 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     }
 
     private func naitre(_ profil: ProfilCreature, nouvelle: Bool) {
-        creature.appliquer(profil)
-        creature.demarrer()
-        capteurs.demarrer()
+        if demarree {
+            creature.renaitre(profil)
+        } else {
+            creature.appliquer(profil)
+            creature.demarrer()
+            capteurs.demarrer()
+            demarree = true
+        }
         nee = true
         if nouvelle { creature.direBulle(profil.couleur.brillante ? "✨" : "👋") }
     }

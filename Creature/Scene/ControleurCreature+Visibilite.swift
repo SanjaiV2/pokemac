@@ -8,6 +8,8 @@ enum RaisonAbsence: Hashable {
     case reunion
     /// « Cacher 1 heure » demandé depuis le menu.
     case demande
+    /// Profil effacé : elle s'en va pendant qu'on en choisit une nouvelle à l'accueil.
+    case sansProfil
     /// Veille ou écran verrouillé : pause complète, 0 % de CPU.
     case veille
     case verrouillage
@@ -40,6 +42,27 @@ extension ControleurCreature {
         fenetres.fenetre.orderFrontRegardless()
         fenetres.mettreEnPause(false)
         animerOpacite(vers: 1, duree: Reglages.dureeFondu)
+    }
+
+    /// Profil effacé : elle disparaît en fondu (et tout ce qu'elle faisait s'arrête) jusqu'à `renaitre`.
+    func partir() {
+        finirChuteEvitee()
+        cachette = nil
+        apparence.montrerSeulement(xMin: nil, xMax: nil)
+        tacheRetour?.cancel()
+        cacher(.sansProfil)
+    }
+
+    /// Une nouvelle créature, choisie à l'accueil après `partir` : cerveau et habitudes neufs,
+    /// elle arrive par le haut de l'écran comme au premier lancement.
+    func renaitre(_ profil: ProfilCreature) {
+        cerveau = Cerveau(maintenant: maintenant)
+        comportement = Comportement()
+        interaction = EtatInteraction()
+        appliquer(profil)
+        absences.remove(.demande)
+        reapparaitre(.sansProfil)
+        apparaitre()
     }
 
     /// Menu « Cacher 1 heure ».
