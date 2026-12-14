@@ -6,6 +6,8 @@ import NettoyageImages
 // Usage : swift run nettoyer-images <dossier brut> <dossier sortie> <Espece>
 // Lit les planches Gemini du dossier brut et écrit, pour chaque vue, <Espece>-<pose>.png,
 // <Espece>-<pose>-lueur.png, plus <Espece>.json (centres des yeux, origine en bas à gauche).
+// Facultatif, dans le dossier brut : ajustements.json, par planche, la hauteur imposée du dessin et les
+// rangées à rogner en haut : {"hauteur": {"assise": 40}, "rogner": {"tenue": 6}}.
 
 struct ErreurCommande: Error { let message: String }
 
@@ -55,6 +57,21 @@ func lireYeuxManuels(dans dossier: URL) throws -> Yeux {
     }
 }
 
+func lireAjustements(dans dossier: URL) throws -> [String: Ajustement] {
+    let url = dossier.appendingPathComponent("ajustements.json")
+    guard FileManager.default.fileExists(atPath: url.path) else { return [:] }
+    let racine: [String: [String: Int]]
+    do {
+        racine = try JSONDecoder().decode([String: [String: Int]].self, from: Data(contentsOf: url))
+    } catch {
+        throw ErreurCommande(message: "ajustements.json : format invalide (attendu {\"hauteur\": {\"assise\": 40}, \"rogner\": {\"tenue\": 6}})")
+    }
+    var ajustements: [String: Ajustement] = [:]
+    for (planche, hauteur) in racine["hauteur"] ?? [:] { ajustements[planche, default: Ajustement()].hauteur = hauteur }
+    for (planche, rangees) in racine["rogner"] ?? [:] { ajustements[planche, default: Ajustement()].rognerHaut = rangees }
+    return ajustements
+}
+
 func formater(_ valeur: Double) -> String { String(format: "%.2f", valeur).replacingOccurrences(of: ".", with: ",") }
 
 func lancer() throws {
@@ -69,18 +86,20 @@ func lancer() throws {
 
     var yeux = Yeux()
     let manuels = try lireYeuxManuels(dans: brut)
+    let ajustements = try lireAjustements(dans: brut)
     for (fichier, noms) in planches {
         guard let url = trouverFichier(fichier, dans: brut) else { continue }
         let image = try lireImage(url)
         let vues: [VueNettoyee]
         do {
-            vues = try nettoyer(image, vues: noms.count)
+            vues = try nettoyer(image, vues: noms.count, ajustement: ajustements[fichier] ?? Ajustement())
         } catch ErreurNettoyage.nombreDeVues(let trouvees, let attendues) {
             throw ErreurCommande(message: "\(url.lastPathComponent) : \(trouvees) vue(s) trouvée(s), \(attendues) attendue(s)")
         } catch ErreurNettoyage.tropGrande(let largeur, let hauteur) {
             throw ErreurCommande(message: "\(url.lastPathComponent) : une vue fait \(largeur) × \(hauteur) pixels, le maximum est \(tailleGrille) × \(tailleGrille)")
         }
-        let taille = taillePixel(image)
+        let echelle = ajustements[fichier]?.hauteur.map { "hauteur imposée de \($0) pixels" }
+            ?? "pixel de \(formater(taillePixel(image))) px"
         for (nom, vue) in zip(noms, vues) {
             let (corps, lueur) = images(de: vue)
             try ecrirePNG(corps, vers: sortie.appendingPathComponent("\(espece)-\(nom).png"))
@@ -88,7 +107,7 @@ func lancer() throws {
             let trouves = vue.yeux.map { [Double($0.x), Double($0.y)] }
             if !trouves.isEmpty { yeux[nom] = trouves }
             if let fixes = manuels[nom] { yeux[nom] = fixes }
-            print("\(nom) : pixel de \(formater(taille)) px, \(trouves.count) œil/yeux trouvé(s)\(manuels[nom] != nil ? ", remplacés par yeux.json" : "")")
+            print("\(nom) : \(echelle), \(trouves.count) œil/yeux trouvé(s)\(manuels[nom] != nil ? ", remplacés par yeux.json" : "")")
         }
     }
     let json = try JSONSerialization.data(withJSONObject: ["yeux": yeux], options: [.prettyPrinted, .sortedKeys])

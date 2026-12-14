@@ -162,6 +162,43 @@ struct NettoyageTests {
         #expect(throws: ErreurNettoyage.tropGrande(largeur: 20, hauteur: hauteur)) { try nettoyer(image, vues: 1) }
     }
 
+    // MARK: - Ajustements
+
+    /// Double chaque pixel en largeur et en hauteur (un dessin deux fois plus fin, même aspect).
+    private func doublee(_ g: [[Pixel]]) -> [[Pixel]] {
+        g.flatMap { rangee in
+            let large = rangee.flatMap { [$0, $0] }
+            return [large, large]
+        }
+    }
+
+    @Test(arguments: [7.0, 10.0])
+    func uneHauteurImposeeRelitLaPlancheACetteEchelle(echelle: Double) throws {
+        let dessin = grille(largeur: 12, hauteur: 20, graine: 8)
+        let image = planche(grilles: [doublee(dessin)], echelle: echelle, decalage: 3, bruit: 0)
+        let vues = try nettoyer(image, vues: 1, ajustement: Ajustement(hauteur: 20))
+        #expect(vues[0].grille == attendue(dessin))
+    }
+
+    @Test func uneVueTropHauteEstAccepteeAvecUneHauteurImposee() throws {
+        let image = planche(grilles: [grille(largeur: 20, hauteur: 64, graine: 9)], echelle: 7, decalage: 3, bruit: 0)
+        #expect(throws: ErreurNettoyage.tropGrande(largeur: 20, hauteur: 64)) { try nettoyer(image, vues: 1) }
+        let grille = try nettoyer(image, vues: 1, ajustement: Ajustement(hauteur: 48))[0].grille
+        let rangeesPleines = (0..<grille.hauteur).filter { y in
+            (0..<grille.largeur).contains { grille.pixels[y * grille.largeur + $0] != .vide }
+        }
+        #expect(rangeesPleines.count == 48)
+    }
+
+    @Test func lesRangeesRogneesEnHautDisparaissent() throws {
+        let corps = grille(largeur: 16, hauteur: 24, graine: 10)
+        let main = grille(largeur: 22, hauteur: 5, graine: 11)
+        // La main dépasse du corps à droite et le touche : une seule vue.
+        let dessin = main + corps.map { $0 + [Pixel](repeating: .vide, count: 6) }
+        let vues = try nettoyer(planche(grilles: [dessin], echelle: 7, decalage: 3, bruit: 0), vues: 1, ajustement: Ajustement(rognerHaut: 5))
+        #expect(vues[0].grille == attendue(corps))
+    }
+
     // MARK: - Robustesse
 
     @Test func desParasitesDansLesGrosPixelsNeFontPasChoisirUneToutePetiteTaille() throws {
