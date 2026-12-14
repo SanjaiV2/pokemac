@@ -482,6 +482,67 @@ final class Apparence {
         }
     }
 
+    /// Téléportation éclair (le Lecteur) : un éclair blanc à la taille de la créature et des traits de
+    /// vitesse verticaux dans la teinte, qui filent vers le haut ou vers le bas. Tout est dans le calque
+    /// rendu (placé aux pieds) : on peut le déplacer si la zone de jeu bouge pendant l'effet.
+    @discardableResult
+    static func transmission(dans parent: CALayer, a point: CGPoint, couleur: NSColor, versLeHaut: Bool) -> CALayer {
+        let duree = Reglages.dureeTransmission
+        let taille = Reglages.tailleCreature
+        let reduit = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let effet = Calque()
+        effet.position = point
+        let eclair = Calque()
+        eclair.bounds = CGRect(x: 0, y: 0, width: taille * 0.6, height: taille)
+        eclair.cornerRadius = taille * 0.3
+        eclair.backgroundColor = NSColor.white.withAlphaComponent(0.9).cgColor
+        eclair.shadowColor = couleur.cgColor
+        eclair.shadowOpacity = 1
+        eclair.shadowRadius = 8
+        eclair.shadowOffset = .zero
+        eclair.position = CGPoint(x: 0, y: taille / 2)
+        eclair.opacity = 0
+        let fondu = CAKeyframeAnimation(keyPath: "opacity")
+        fondu.values = [1, 0.8, 0]
+        let affine = CAKeyframeAnimation(keyPath: "transform.scale.x")
+        affine.values = reduit ? [1, 1, 1] : [1, 0.4, 0.05]
+        let groupe = CAAnimationGroup()
+        groupe.animations = [fondu, affine]
+        groupe.duration = duree
+        eclair.add(groupe, forKey: "eclair")
+        effet.addSublayer(eclair)
+        if !reduit {
+            let sens: CGFloat = versLeHaut ? 1 : -1
+            for i in 0..<6 {
+                let trait = Calque()
+                let longueur = taille * (0.4 + 0.12 * CGFloat(i % 3))
+                trait.bounds = CGRect(x: 0, y: 0, width: 2, height: longueur)
+                trait.backgroundColor = couleur.cgColor
+                let x = (CGFloat(i) - 2.5) * taille * 0.12
+                let y = taille * (0.2 + 0.13 * CGFloat((i * 2) % 5))
+                trait.position = CGPoint(x: x, y: y)
+                trait.opacity = 0
+                let file = CABasicAnimation(keyPath: "position")
+                file.toValue = CGPoint(x: x, y: y + sens * taille)
+                let disparait = CABasicAnimation(keyPath: "opacity")
+                disparait.fromValue = 1
+                disparait.toValue = 0
+                let traits = CAAnimationGroup()
+                traits.animations = [file, disparait]
+                traits.duration = duree
+                traits.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                trait.add(traits, forKey: "trait")
+                effet.addSublayer(trait)
+            }
+        }
+        parent.addSublayer(effet)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duree))
+            effet.removeFromSuperlayer()
+        }
+        return effet
+    }
+
     private func retirer(_ calque: CALayer, apres duree: TimeInterval) {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(duree))

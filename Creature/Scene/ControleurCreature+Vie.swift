@@ -12,9 +12,10 @@ extension ControleurCreature {
         apparence.regarder(proche ? vers : CGVector(dx: physique.direction, dy: 0))
         apparence.marcher(cachette == nil && physique.estAuSol && physique.enMarche)
         if apparence.aUnePlanche {
-            let pose = Pose.choisir(mode: physique.mode, enMarche: physique.enMarche, sommeil: cerveau.sommeil,
-                                    suspendue: cachette != nil && cachette?.plateforme == nil,
-                                    pas: Int(maintenant * Reglages.changementsDePasParSeconde))
+            let pose = poseChuteEvitee
+                ?? Pose.choisir(mode: physique.mode, enMarche: physique.enMarche, sommeil: cerveau.sommeil,
+                                suspendue: cachette != nil && cachette?.plateforme == nil,
+                                pas: Int(maintenant * Reglages.changementsDePasParSeconde))
             apparence.montrer(pose, versLaDroite: physique.direction >= 0)
         }
     }
