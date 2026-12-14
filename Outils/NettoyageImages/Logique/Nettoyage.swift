@@ -40,6 +40,21 @@ public struct VueNettoyee: Sendable {
     }
 }
 
+/// Réglages d'une planche que l'outil ne peut pas deviner seul.
+public struct Ajustement: Equatable, Sendable {
+    /// Hauteur voulue du dessin (vue la plus haute), en pixels de grille. La planche est alors relue à
+    /// cette échelle au lieu de sa taille de gros pixel : Gemini change souvent d'échelle d'une image à
+    /// l'autre, et certains dessins dépassent la grille.
+    public var hauteur: Int?
+    /// Rangées de grille effacées en haut du dessin (la main qui tient la créature, par exemple).
+    public var rognerHaut: Int
+
+    public init(hauteur: Int? = nil, rognerHaut: Int = 0) {
+        self.hauteur = hauteur
+        self.rognerHaut = rognerHaut
+    }
+}
+
 public enum ErreurNettoyage: Error, Equatable {
     case nombreDeVues(trouvees: Int, attendues: Int)
     case tropGrande(largeur: Int, hauteur: Int)
@@ -173,6 +188,29 @@ private func trouverReseau(_ o: Octets) -> Reseau {
     return Reseau(taille: retenu.taille, decalageX: retenu.decalage, decalageY: decalageY)
 }
 
+/// Réseau qui relit le dessin en `hauteur` rangées : chaque gros pixel fait la hauteur du dessin divisée
+/// par `hauteur`, et le réseau part du coin haut gauche du dessin. Une rangée (ou une colonne) appartient
+/// au dessin si elle a au moins `minimumDeChangements` pixels qui ne sont pas du fond.
+private func reseau(_ o: Octets, hauteur: Int) -> Reseau {
+    var parRangee = [Int](repeating: 0, count: o.hauteur)
+    var parColonne = [Int](repeating: 0, count: o.largeur)
+    for y in 0..<o.hauteur {
+        for x in 0..<o.largeur {
+            let i = (y * o.largeur + x) * 4
+            if classer(r: o.donnees[i], v: o.donnees[i + 1], b: o.donnees[i + 2]) != .vide {
+                parRangee[y] += 1
+                parColonne[x] += 1
+            }
+        }
+    }
+    let rangees = parRangee.indices.filter { parRangee[$0] >= minimumDeChangements }
+    let gauche = parColonne.firstIndex { $0 >= minimumDeChangements } ?? 0
+    guard let haut = rangees.first, let bas = rangees.last, hauteur > 0 else {
+        return Reseau(taille: 1, decalageX: 0, decalageY: 0)
+    }
+    return Reseau(taille: Double(bas - haut + 1) / Double(hauteur), decalageX: Double(gauche), decalageY: Double(haut))
+}
+
 /// Taille d'un « gros pixel » Gemini, souvent non entière (21,25 px sur la référence).
 public func taillePixel(_ image: CGImage) -> Double {
     trouverReseau(Octets(image)).taille
@@ -244,6 +282,14 @@ private func effacerFrangeVerte(_ planche: inout [[Pixel]]) {
                 if toucheLeFond { planche[y][x] = .vide; change = true }
             }
         }
+    }
+}
+
+/// Efface les `rangees` premières rangées non vides de la planche.
+private func rogner(_ planche: inout [[Pixel]], rangees: Int) {
+    guard rangees > 0, let haut = planche.firstIndex(where: { $0.contains { !estVide($0) } }) else { return }
+    for y in haut..<min(planche.count, haut + rangees) {
+        planche[y] = [Pixel](repeating: .vide, count: planche[y].count)
     }
 }
 
@@ -329,10 +375,12 @@ private func trouverYeux(_ grille: Grille) -> [CGPoint] {
 }
 
 /// Nettoie une planche : les vues sont rendues de gauche à droite.
-public func nettoyer(_ image: CGImage, vues attendues: Int) throws -> [VueNettoyee] {
+public func nettoyer(_ image: CGImage, vues attendues: Int, ajustement: Ajustement = Ajustement()) throws -> [VueNettoyee] {
     let octets = Octets(image)
-    var planche = grillePlanche(octets, trouverReseau(octets))
+    let reseau = ajustement.hauteur.map { reseau(octets, hauteur: $0) } ?? trouverReseau(octets)
+    var planche = grillePlanche(octets, reseau)
     effacerFrangeVerte(&planche)
+    rogner(&planche, rangees: ajustement.rognerHaut)
     effacerPetitesTaches(&planche)
     let groupes = groupesDeColonnes(planche)
     guard groupes.count == attendues else {

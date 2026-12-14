@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-14 — Dessins du Rêveur (A)](2026-12-14-A-reveur.md)
 - [2026-12-14 — Tenir et lancer la créature (A)](2026-12-14-A-tenir-lancer.md)
 - [2026-12-13 — Écran d'accueil moins gourmand (A)](2026-12-13-A-accueil-cpu.md)
 - [2026-12-12 — B8 Distribution : .dmg, icône, installation (B)](2026-12-12-B-distribution.md)
