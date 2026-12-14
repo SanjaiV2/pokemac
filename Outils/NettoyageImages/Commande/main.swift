@@ -19,6 +19,10 @@ let planches: [(fichier: String, vues: [String])] = [
     ("dort", ["dort"]),
     ("tombe", ["tombe"]),
     ("tenue", ["tenue"]),
+    // Le Lecteur : concentration avant la téléportation, rattrapage, et ses lunettes seules.
+    ("teleporte", ["teleporte"]),
+    ("rattrape", ["rattrape"]),
+    ("lunettes", ["lunettes"]),
 ]
 let extensions = ["png", "webp", "jpg", "jpeg"]
 

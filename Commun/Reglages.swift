@@ -150,6 +150,24 @@ enum Reglages {
     /// Balancement quand on la tient : angle maximal (radians) et durée d'un aller-retour (s).
     static let balancementTenue: CGFloat = 0.2
     static let dureeBalancementTenue: TimeInterval = 1.2
+    /// Le Lecteur ne tombe jamais : ses lunettes tombent et il se téléporte pour les rattraper.
+    /// Durée des doigts sur le front, puis temps minimum où il a disparu (s).
+    static let dureeConcentration: TimeInterval = 0.35
+    static let ecartTeleportation: TimeInterval = 0.1
+    /// Il réapparaît un peu avant que les lunettes arrivent à hauteur de sa main (points au-dessus des pieds).
+    static let avanceRattrapage: TimeInterval = 0.15
+    static let hauteurMainRattrape: CGFloat = 34
+    /// Il garde la pose du rattrapage ce temps-là après les avoir attrapées (s).
+    static let dureeRattrape: TimeInterval = 0.6
+    /// Au-delà, les lunettes ne se posent nulle part : il tombe normalement.
+    static let dureeMaxChuteLunettes: TimeInterval = 4
+    /// Hauteur des lunettes sur son visage (points au-dessus des pieds), tours par seconde dans la chute,
+    /// et taille de leur dessin (0,5 : un pixel du dessin = un pixel d'écran Retina).
+    static let hauteurLunettes: CGFloat = 38
+    static let toursLunettesParSeconde: CGFloat = 1.5
+    static let echelleLunettes: CGFloat = 0.5
+    /// Éclair et traits de vitesse quand il disparaît ou réapparaît (s).
+    static let dureeTransmission: TimeInterval = 0.3
     /// 3 lancers en 20 secondes = elle a le tournis.
     static let nombreLancersRepetes = 3
     static let fenetreLancersRepetes: TimeInterval = 20

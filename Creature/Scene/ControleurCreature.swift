@@ -28,6 +28,15 @@ final class ControleurCreature {
     /// Raisons pour lesquelles elle est cachée ou en pause (vide = visible).
     var absences: Set<RaisonAbsence> = []
     var tacheRetour: Task<Void, Never>?
+    /// Le Lecteur : la chute que ses lunettes font à sa place, depuis quand, et où il en est.
+    var chuteEvitee: ChuteEvitee?
+    var debutChuteEvitee: TimeInterval = 0
+    var etapeChuteEvitee = ChuteEvitee.Etape.finie
+    /// Le dessin des lunettes (nil si l'espèce n'en a pas : elle tombe elle-même) et leur calque.
+    var imageLunettes: CGImage?
+    let calqueLunettes = Calque()
+    /// L'éclair du départ et sa place à l'écran : la zone de jeu suit les lunettes, l'éclair reste où il est.
+    var eclairDepart: (calque: CALayer, pieds: CGPoint)?
 
     private var derniereImage: TimeInterval?
     private var embarqueeJusqua: TimeInterval = 0
@@ -59,7 +68,9 @@ final class ControleurCreature {
 
     func appliquer(_ profil: ProfilCreature) {
         self.profil = profil
-        apparence.habiller(Planche.charger(espece: profil.espece))
+        let planche = Planche.charger(espece: profil.espece)
+        apparence.habiller(planche)
+        imageLunettes = planche?.lunettes
         let (r, v, b) = profil.couleur.teinte.rvb
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
     }
@@ -121,7 +132,9 @@ final class ControleurCreature {
         }
         suivreLaSouris(t: t)
 
-        if resterCachee(t: t) {
+        if suivreChuteEvitee(t: t) {
+            // Il se concentre, a disparu ou rattrape ses lunettes : la physique attend.
+        } else if resterCachee(t: t) {
             // Suspendue sous la barre de menu ou l'encoche : bras levés.
             apparence.montrerBras(cachette?.plateforme == nil)
         } else {
@@ -129,11 +142,14 @@ final class ControleurCreature {
             let evenements = physique.avancer(dt: dt, carte: carte)
             let signaux = comportement.decider(dt: dt, physique: &physique, carte: carte, evenements: evenements)
             for signal in signaux { jouer(signal) }
+            if evenements.contains(.quitteLeSol) || evenements.contains(.lachePrise) {
+                _ = eviterLaChute(vitesse: physique.vitesse)
+            }
             if evenements.contains(.embarquee) { embarqueeJusqua = t + 0.5 }
             apparence.montrerBras(t < embarqueeJusqua && physique.estAuSol)
         }
 
-        placer()
+        if chuteEvitee != nil { placerPendantChuteEvitee(t: t) } else { placer() }
         animer()
         // 30 images/s quand elle marche tranquillement, dort, ou que le Mac est sur batterie.
         let rapide = (!physique.estAuSol || interaction.enCourse) && cerveau.branche && cerveau.sommeil < .dort

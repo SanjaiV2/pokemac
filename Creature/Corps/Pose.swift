@@ -3,6 +3,8 @@ import Foundation
 /// Les images dessinées de la créature (une par attitude).
 enum Pose: String, CaseIterable, Sendable {
     case face, profil, dos, marche1, marche2, assise, dort, tombe, tenue
+    /// Le Lecteur : deux doigts sur le front avant de se téléporter, puis il rattrape ses lunettes.
+    case teleporte, rattrape
 }
 
 extension Pose {

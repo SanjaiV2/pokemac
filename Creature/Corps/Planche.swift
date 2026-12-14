@@ -9,6 +9,8 @@ struct Planche {
     let corps: [Pose: CGImage]
     let lueur: [Pose: CGImage]
     let yeux: [Pose: [CGPoint]]
+    /// L'objet qui tombe à sa place (les lunettes du Lecteur, `Lecteur-lunettes.png`) ; nil = elle tombe elle-même.
+    var lunettes: CGImage?
 
     /// nil si l'espèce n'a aucune image. Nom des fichiers : `Codeur-face.png`, `Codeur-face-lueur.png`, `Codeur.json`.
     static func charger(espece: Espece) -> Planche? {
@@ -22,7 +24,7 @@ struct Planche {
             lueur[pose] = lireImage("\(nom)-\(pose.rawValue)-lueur")
         }
         guard !corps.isEmpty else { return nil }
-        return Planche(corps: corps, lueur: lueur, yeux: yeux(nom))
+        return Planche(corps: corps, lueur: lueur, yeux: yeux(nom), lunettes: lireImage("\(nom)-lunettes"))
     }
 
     private static func lireImage(_ nom: String) -> CGImage? {

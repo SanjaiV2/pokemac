@@ -92,6 +92,7 @@ extension ControleurCreature {
 
         case .attrape:
             _ = cerveau.interaction(.attrape, a: t)
+            finirChuteEvitee()
             physique.attraper()
             comportement.destinationX = nil
             apparence.gigoter(true)
@@ -100,11 +101,11 @@ extension ControleurCreature {
 
         case .lache:
             apparence.gigoter(false)
-            physique.tomber()
+            if !eviterLaChute(vitesse: .zero) { physique.tomber() }
 
         case .lance(let vitesse):
             apparence.gigoter(false)
-            physique.lancer(vitesse: vitesse)
+            if !eviterLaChute(vitesse: vitesse) { physique.lancer(vitesse: vitesse) }
             _ = cerveau.interaction(.lancer, a: t)
             Son.cri.jouer()
 
