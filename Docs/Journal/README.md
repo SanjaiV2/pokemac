@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-14 — Tenir et lancer la créature (A)](2026-12-14-A-tenir-lancer.md)
 - [2026-12-12 — B8 Distribution : .dmg, icône, installation (B)](2026-12-12-B-distribution.md)
 - [2026-12-12 — Correctif plein écran sur écran à encoche (B)](2026-12-12-B-fix-plein-ecran-encoche.md)
 - [2026-12-12 — Dessins du Codeur (A)](2026-12-12-A-dessins.md)

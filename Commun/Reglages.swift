@@ -147,6 +147,9 @@ enum Reglages {
     static let dureeBoude: TimeInterval = 30
     /// En dessous de cette vitesse (points/s), on la pose au lieu de la lancer.
     static let vitesseMinLancer: CGFloat = 250
+    /// Balancement quand on la tient : angle maximal (radians) et durée d'un aller-retour (s).
+    static let balancementTenue: CGFloat = 0.2
+    static let dureeBalancementTenue: TimeInterval = 1.2
     /// 3 lancers en 20 secondes = elle a le tournis.
     static let nombreLancersRepetes = 3
     static let fenetreLancersRepetes: TimeInterval = 20

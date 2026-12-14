@@ -238,17 +238,25 @@ final class Apparence {
         corps.add(tremble, forKey: "tremble")
     }
 
-    /// Tenue au bout du curseur : elle gigote.
+    /// Tenue au bout du curseur : elle se balance.
     func gigoter(_ actif: Bool) {
         guard actif else {
             corps.removeAnimation(forKey: "gigote")
             return
         }
-        let balance = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-        balance.values = [0, 0.25, -0.25, 0]
-        balance.duration = 0.4
+        // Tenue par le haut : elle se balance comme un pendule autour du haut de sa tête.
+        let angle = Reglages.balancementTenue
+        let balance = CAKeyframeAnimation(keyPath: "transform")
+        balance.values = [0, angle, 0, -angle, 0].map { NSValue(caTransform3D: pivoter(angle: $0, autourDeY: taille)) }
+        balance.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 4)
+        balance.duration = Reglages.dureeBalancementTenue
         balance.repeatCount = .infinity
         corps.add(balance, forKey: "gigote")
+    }
+
+    /// Une rotation autour du point (milieu, y) du corps (le point d'ancrage est en bas au milieu).
+    private func pivoter(angle: CGFloat, autourDeY y: CGFloat) -> CATransform3D {
+        CATransform3DTranslate(CATransform3DRotate(CATransform3DMakeTranslation(0, y, 0), angle, 0, 0, 1), 0, -y, 0)
     }
 
     /// Bras provisoires (suspendue, embarquée) ; avec des dessins, la pose suffit.

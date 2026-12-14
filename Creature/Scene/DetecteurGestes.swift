@@ -50,6 +50,12 @@ struct DetecteurGestes: Sendable {
         echantillons.append((temps, souris))
         echantillons.removeAll { temps - $0.temps > Reglages.dureeAnalyseCercles }
 
+        // Tenue mais bouton relâché : macOS n'a pas transmis le « bouton relâché » (la zone de jeu
+        // a bougé sous la souris), on la lâche ou la lance quand même.
+        if tenue, !boutonAppuye {
+            gestes += relacher(point: souris, temps: temps)
+        }
+
         let zone = creature.insetBy(dx: -Reglages.margeCapture, dy: -Reglages.margeCapture)
         let dedans = zone.contains(souris)
 

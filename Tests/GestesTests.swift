@@ -68,6 +68,37 @@ struct GestesTests {
         #expect(!d.tenue)
     }
 
+    /// macOS ne transmet pas toujours le « bouton relâché » (la zone de jeu bouge pendant qu'on la tient) :
+    /// le bouton vu relâché à l'image suivante suffit pour la lancer.
+    @Test func boutonRelacheSansEvenementLanceQuandMeme() {
+        var d = DetecteurGestes()
+        _ = d.appuyer(nombreDeClics: 1, point: dessus, temps: 0)
+        #expect(d.glisser(point: CGPoint(x: 140, y: 124), temps: 0.05) == [.attrape])
+        var t = 0.05
+        var x: CGFloat = 140
+        for _ in 0..<10 {
+            t += 1.0 / 60
+            x += 15
+            _ = d.observer(souris: CGPoint(x: x, y: 124), boutonAppuye: true, creature: creature, temps: t)
+        }
+        let gestes = d.observer(souris: CGPoint(x: x + 15, y: 124), boutonAppuye: false, creature: creature, temps: t + 1.0 / 60)
+        guard case .lance? = gestes.first else {
+            Issue.record("pas de lancer : \(gestes)")
+            return
+        }
+        #expect(!d.tenue)
+        #expect(d.relacher(point: CGPoint(x: x + 15, y: 124), temps: t + 0.03).isEmpty)
+    }
+
+    @Test func boutonRelacheSansBougerLacheQuandMeme() {
+        var d = DetecteurGestes()
+        _ = d.appuyer(nombreDeClics: 1, point: dessus, temps: 0)
+        _ = d.glisser(point: CGPoint(x: 140, y: 124), temps: 0.05)
+        _ = d.observer(souris: CGPoint(x: 140, y: 124), boutonAppuye: true, creature: creature, temps: 0.5)
+        #expect(d.observer(souris: CGPoint(x: 140, y: 124), boutonAppuye: false, creature: creature, temps: 0.6) == [.lache])
+        #expect(!d.tenue)
+    }
+
     @Test func troisPassagesDeGaucheADroiteCestUneCaresse() {
         var d = DetecteurGestes()
         var gestes: [Geste] = []
