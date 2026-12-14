@@ -130,54 +130,136 @@ func couleur(_ teinte: Couleur.Teinte) -> Color {
     return Color(red: r, green: v, blue: b)
 }
 
-/// Une créature provisoire qui bouge à la façon de son espèce (l'accueil est court : on peut animer en continu).
-private struct PetiteCreature: View {
+/// Une créature provisoire qui bouge à la façon de son espèce. Faite de calques Core Animation
+/// animés par le système : avec SwiftUI, six aperçus redessinés à chaque image coûtaient ~25 % de CPU.
+private struct PetiteCreature: NSViewRepresentable {
     let espece: Espece
     let teinte: Couleur.Teinte
 
-    var body: some View {
-        TimelineView(.animation) { contexte in
-            let t = contexte.date.timeIntervalSinceReferenceDate
-            let (dx, dy, angle, etire) = mouvement(t)
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(couleur(teinte))
-                    .frame(width: 52, height: 52)
-                    .overlay(alignment: .top) {
-                        HStack(spacing: 8) { oeil(t); oeil(t) }.padding(.top, 14)
-                    }
-                Text(espece.symbole).font(.system(size: 18)).offset(x: 14, y: -12)
-            }
-            .scaleEffect(x: 1 / etire, y: etire, anchor: .bottom)
-            .rotationEffect(.radians(angle), anchor: .bottom)
-            .offset(x: dx, y: -dy)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    func makeNSView(context: Context) -> VuePetiteCreature { VuePetiteCreature(espece: espece) }
+
+    func updateNSView(_ vue: VuePetiteCreature, context: Context) {
+        let (r, v, b) = teinte.rvb
+        vue.corps.backgroundColor = CGColor(red: r, green: v, blue: b, alpha: 1)
+    }
+}
+
+/// Les calques s'emboîtent : déplacement, puis rotation, puis étirement (pivots en bas au milieu).
+private final class VuePetiteCreature: NSView {
+    private let deplacement = Calque()
+    private let rotation = Calque()
+    private let etirement = Calque()
+    let corps = Calque()
+    private let cote: CGFloat = 52
+
+    init(espece: Espece) {
+        super.init(frame: .zero)
+        wantsLayer = true
+        let cadre = CGRect(x: 0, y: 0, width: cote, height: cote)
+        for calque in [deplacement, rotation, etirement] {
+            calque.bounds = cadre
+            calque.anchorPoint = CGPoint(x: 0.5, y: 0)
         }
+        rotation.position = CGPoint(x: cote / 2, y: 0)
+        etirement.position = CGPoint(x: cote / 2, y: 0)
+        corps.frame = cadre
+        corps.cornerRadius = 12
+        layer?.addSublayer(deplacement)
+        deplacement.addSublayer(rotation)
+        rotation.addSublayer(etirement)
+        etirement.addSublayer(corps)
+        for x in [cote / 2 - 9, cote / 2 + 9] { corps.addSublayer(oeil(centre: CGPoint(x: x, y: cote - 20), espece: espece)) }
+        etirement.addSublayer(symbole(espece.symbole))
+        animer(espece)
     }
 
-    private func oeil(_ t: TimeInterval) -> some View {
-        // Clignement de temps en temps, décalé selon l'espèce.
-        let phase = (t + Double(espece.hashValue % 7)).truncatingRemainder(dividingBy: 4)
-        return Capsule().fill(.white).frame(width: 10, height: phase < 0.12 ? 2 : 12)
-            .overlay(Circle().fill(.black).frame(width: 5, height: phase < 0.12 ? 1 : 6))
+    required init?(coder: NSCoder) { fatalError("init(coder:) n'est pas utilisé") }
+
+    override func layout() {
+        super.layout()
+        deplacement.position = CGPoint(x: bounds.midX, y: 0)
     }
 
-    /// Décalage x, hauteur, angle et étirement selon l'espèce.
-    private func mouvement(_ t: TimeInterval) -> (CGFloat, CGFloat, Double, CGFloat) {
+    /// Œil blanc et pupille noire, qui clignent de temps en temps (décalé selon l'espèce).
+    private func oeil(centre: CGPoint, espece: Espece) -> CALayer {
+        let blanc = Calque()
+        blanc.bounds = CGRect(x: 0, y: 0, width: 10, height: 12)
+        blanc.cornerRadius = 5
+        blanc.backgroundColor = .white
+        blanc.position = centre
+        let pupille = Calque()
+        pupille.bounds = CGRect(x: 0, y: 0, width: 6, height: 6)
+        pupille.cornerRadius = 3
+        pupille.backgroundColor = .black
+        pupille.position = CGPoint(x: 5, y: 6)
+        blanc.addSublayer(pupille)
+        let clignement = CAKeyframeAnimation(keyPath: "transform.scale.y")
+        clignement.values = [1 / 6.0, 1, 1]
+        clignement.keyTimes = [0, 0.03, 1]
+        clignement.calculationMode = .discrete
+        clignement.duration = 4
+        clignement.repeatCount = .infinity
+        clignement.timeOffset = Double(Espece.allCases.firstIndex(of: espece) ?? 0) * 0.7
+        blanc.add(clignement, forKey: "clignement")
+        return blanc
+    }
+
+    /// L'emoji de l'espèce, en haut à droite du corps.
+    private func symbole(_ texte: String) -> CALayer {
+        let taille = CGSize(width: 26, height: 26)
+        let image = NSImage(size: taille, flipped: false) { cadre in
+            let attributs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 18)]
+            let chaine = NSAttributedString(string: texte, attributes: attributs)
+            let mesure = chaine.size()
+            chaine.draw(at: CGPoint(x: (cadre.width - mesure.width) / 2, y: (cadre.height - mesure.height) / 2))
+            return true
+        }
+        let calque = Calque()
+        calque.frame = CGRect(origin: CGPoint(x: cote - taille.width / 2 + 1, y: cote - taille.height / 2 + 3), size: taille)
+        calque.contents = image
+        return calque
+    }
+
+    /// Une valeur qui varie en boucle : clé animée, période en secondes et valeur à l'instant t.
+    private struct Oscillation {
+        let calque: CALayer
+        let cle: String
+        let periode: Double
+        let valeur: (Double) -> Double
+    }
+
+    private func animer(_ espece: Espece) {
+        func x(_ p: Double, _ f: @escaping (Double) -> Double) -> Oscillation { Oscillation(calque: deplacement, cle: "transform.translation.x", periode: p, valeur: f) }
+        func y(_ p: Double, _ f: @escaping (Double) -> Double) -> Oscillation { Oscillation(calque: deplacement, cle: "transform.translation.y", periode: p, valeur: f) }
+        func angle(_ p: Double, _ f: @escaping (Double) -> Double) -> Oscillation { Oscillation(calque: rotation, cle: "transform.rotation.z", periode: p, valeur: { -f($0) }) }
+        func etire(_ p: Double, _ f: @escaping (Double) -> Double) -> [Oscillation] {
+            [Oscillation(calque: etirement, cle: "transform.scale.y", periode: p, valeur: f),
+             Oscillation(calque: etirement, cle: "transform.scale.x", periode: p, valeur: { 1 / f($0) })]
+        }
+        let tour = 2 * Double.pi
+        let oscillations: [Oscillation]
         switch espece {
         case .codeur: // petits sauts rapides
-            let s = abs(sin(t * 6))
-            return (0, s * 10, 0, 1 + 0.06 * s)
+            oscillations = [y(.pi / 6) { abs(sin($0 * 6)) * 10 }] + etire(.pi / 6) { 1 + 0.06 * abs(sin($0 * 6)) }
         case .reveur: // flotte lentement
-            return (0, 8 + sin(t * 1.3) * 6, sin(t * 0.9) * 0.06, 1)
+            oscillations = [y(tour / 1.3) { 8 + sin($0 * 1.3) * 6 }, angle(tour / 0.9) { sin($0 * 0.9) * 0.06 }]
         case .gamer: // va et vient
-            return (sin(t * 2.4) * 24, abs(sin(t * 4.8)) * 4, 0, 1)
+            oscillations = [x(tour / 2.4) { sin($0 * 2.4) * 24 }, y(.pi / 4.8) { abs(sin($0 * 4.8)) * 4 }]
         case .lecteur: // penche la tête comme pour lire
-            return (0, 0, sin(t * 0.8) * 0.14, 1 + sin(t * 2) * 0.02)
+            oscillations = [angle(tour / 0.8) { sin($0 * 0.8) * 0.14 }] + etire(tour / 2) { 1 + sin($0 * 2) * 0.02 }
         case .bavard: // se gonfle et se tasse en parlant
-            return (0, 0, 0, 1 + sin(t * 9) * 0.08)
+            oscillations = etire(tour / 9) { 1 + sin($0 * 9) * 0.08 }
         case .toucheATout: // un peu de tout
-            return (sin(t * 1.7) * 12, abs(sin(t * 3.4)) * 6, sin(t * 2.6) * 0.1, 1)
+            oscillations = [x(tour / 1.7) { sin($0 * 1.7) * 12 }, y(.pi / 3.4) { abs(sin($0 * 3.4)) * 6 },
+                            angle(tour / 2.6) { sin($0 * 2.6) * 0.1 }]
+        }
+        let points = 48
+        for oscillation in oscillations {
+            let animation = CAKeyframeAnimation(keyPath: oscillation.cle)
+            animation.values = (0...points).map { oscillation.valeur(oscillation.periode * Double($0) / Double(points)) }
+            animation.duration = oscillation.periode
+            animation.repeatCount = .infinity
+            oscillation.calque.add(animation, forKey: oscillation.cle)
         }
     }
 }
