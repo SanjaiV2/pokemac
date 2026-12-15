@@ -1,0 +1,7 @@
+{
+  "hauteur": {
+    "reference": 48, "marche": 48, "assise": 36, "dort": 22,
+    "tombe": 50, "tenue": 60, "ramasse": 36
+  },
+  "rogner": {"tenue": 11}
+}

@@ -96,15 +96,18 @@ extension ControleurCreature {
             physique.attraper()
             comportement.destinationX = nil
             apparence.gigoter(true)
+            if imagePlume != nil { apparence.aura(true) }
             apparence.bulle("!", duree: 0.6)
             Son.tink.jouer()
 
         case .lache:
             apparence.gigoter(false)
+            apparence.aura(false)
             if !eviterLaChute(vitesse: .zero) { physique.tomber() }
 
         case .lance(let vitesse):
             apparence.gigoter(false)
+            apparence.aura(false)
             if !eviterLaChute(vitesse: vitesse) { physique.lancer(vitesse: vitesse) }
             _ = cerveau.interaction(.lancer, a: t)
             Son.cri.jouer()

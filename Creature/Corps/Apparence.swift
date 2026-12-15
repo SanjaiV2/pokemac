@@ -582,4 +582,120 @@ extension Apparence {
     }
 
     var aUnePlanche: Bool { habit != nil }
+
+    /// Respawn (la gameuse) : son dessin vole en éclats de pixels qui s'envolent et s'éteignent.
+    /// Tout est dans le calque rendu, placé aux pieds (`point`, dans `parent`).
+    func desintegrer(dans parent: CALayer, a point: CGPoint) -> CALayer {
+        let effet = Calque()
+        effet.position = point
+        let duree = Reglages.dureeDesintegration
+        let reduit = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let pas = 3
+        let cote = CGFloat(pas) * Reglages.pointsParPixelDessin
+        for (i, pixel) in (habit?.pixelsVisibles(pas: pas) ?? []).enumerated() {
+            let eclat = Calque()
+            eclat.bounds = CGRect(x: 0, y: 0, width: cote, height: cote)
+            eclat.backgroundColor = pixel.couleur
+            eclat.position = pixel.point
+            eclat.opacity = 0
+            // Chaque éclat part un peu plus tard du bas vers le haut, vers l'extérieur et le haut.
+            let retard = duree * 0.4 * Double(pixel.point.y / taille)
+            let envol = CABasicAnimation(keyPath: "position")
+            envol.toValue = CGPoint(x: pixel.point.x * 1.6 + CGFloat(i % 5 - 2) * 3,
+                                    y: pixel.point.y + (reduit ? 0 : taille * 0.5 + CGFloat(i % 7) * 2))
+            let eteint = CABasicAnimation(keyPath: "opacity")
+            eteint.fromValue = 1
+            eteint.toValue = 0
+            let groupe = CAAnimationGroup()
+            groupe.animations = [envol, eteint]
+            groupe.beginTime = CACurrentMediaTime() + retard
+            groupe.duration = duree * 0.6
+            groupe.fillMode = .backwards
+            groupe.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            eclat.add(groupe, forKey: "eclat")
+            effet.addSublayer(eclat)
+        }
+        parent.addSublayer(effet)
+        retirer(effet, apres: duree)
+        return effet
+    }
+
+    /// Respawn : elle clignote quelques fois en réapparaissant (invincible, comme dans un jeu).
+    func clignoterRespawn() {
+        let clignote = CAKeyframeAnimation(keyPath: "opacity")
+        let n = Reglages.clignotementsRespawn
+        clignote.values = (0...(2 * n)).map { $0 % 2 == 0 ? 1 : 0.15 }
+        clignote.calculationMode = .discrete
+        clignote.duration = Reglages.dureeRespawn
+        racine.add(clignote, forKey: "clignote")
+    }
+
+    /// Le phénix tenu : une aura de sa teinte pulse derrière lui (sous le dessin, elle se balance avec lui).
+    func aura(_ active: Bool) {
+        corps.sublayers?.filter { $0.name == "aura" }.forEach { $0.removeFromSuperlayer() }
+        guard active else { return }
+        let aura = Calque()
+        aura.name = "aura"
+        let diametre = Reglages.tailleAura
+        aura.bounds = CGRect(x: 0, y: 0, width: diametre, height: diametre)
+        aura.cornerRadius = diametre / 2
+        aura.position = CGPoint(x: taille / 2, y: taille / 2)
+        aura.backgroundColor = teinte.withAlphaComponent(0.3).cgColor
+        aura.shadowColor = teinte.cgColor
+        aura.shadowOpacity = 1
+        aura.shadowRadius = 14
+        aura.shadowOffset = .zero
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let pulse = CABasicAnimation(keyPath: "transform.scale")
+            pulse.fromValue = 0.85
+            pulse.toValue = 1.15
+            let lumiere = CABasicAnimation(keyPath: "opacity")
+            lumiere.fromValue = 0.6
+            lumiere.toValue = 1
+            let groupe = CAAnimationGroup()
+            groupe.animations = [pulse, lumiere]
+            groupe.duration = Reglages.dureePulsationAura
+            groupe.autoreverses = true
+            groupe.repeatCount = .infinity
+            groupe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            aura.add(groupe, forKey: "pulse")
+        }
+        corps.insertSublayer(aura, at: 0)
+    }
+
+    /// Le phénix qui tombe : une plume se détache et descend en se balançant, puis s'efface.
+    /// Dans le calque rendu, placé à l'endroit du départ (`point`, dans `parent`).
+    static func plume(dans parent: CALayer, a point: CGPoint, image: CGImage, sens: CGFloat) -> CALayer {
+        let effet = Calque()
+        effet.position = point
+        let plume = Calque()
+        let echelle = Reglages.pointsParPixelDessin * Reglages.echellePlume
+        plume.bounds = CGRect(x: 0, y: 0, width: CGFloat(image.width) * echelle, height: CGFloat(image.height) * echelle)
+        plume.contents = image
+        plume.magnificationFilter = .nearest
+        plume.minificationFilter = .nearest
+        plume.opacity = 0
+        let duree = Reglages.dureePlume
+        let chute = Reglages.chutePlume
+        let balance = CAKeyframeAnimation(keyPath: "position")
+        balance.values = [CGPoint.zero, CGPoint(x: 10 * sens, y: -chute * 0.3), CGPoint(x: -8 * sens, y: -chute * 0.65),
+                          CGPoint(x: 6 * sens, y: -chute)]
+        let tourne = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        tourne.values = [0, 0.5 * sens, -0.4 * sens, 0.3 * sens]
+        let efface = CAKeyframeAnimation(keyPath: "opacity")
+        efface.values = [1, 1, 0]
+        efface.keyTimes = [0, 0.6, 1]
+        let groupe = CAAnimationGroup()
+        groupe.animations = [balance, tourne, efface]
+        groupe.duration = duree
+        groupe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        plume.add(groupe, forKey: "plume")
+        effet.addSublayer(plume)
+        parent.addSublayer(effet)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duree))
+            effet.removeFromSuperlayer()
+        }
+        return effet
+    }
 }

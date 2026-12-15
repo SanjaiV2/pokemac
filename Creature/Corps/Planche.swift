@@ -9,8 +9,10 @@ struct Planche {
     let corps: [Pose: CGImage]
     let lueur: [Pose: CGImage]
     let yeux: [Pose: [CGPoint]]
-    /// L'objet qui tombe à sa place (les lunettes du Lecteur, `Lecteur-lunettes.png`) ; nil = elle tombe elle-même.
-    var lunettes: CGImage?
+    /// L'objet qui tombe à sa place (`<Espece>-lunettes.png` ou `-manette.png`) ; nil = elle tombe elle-même.
+    var objet: ObjetQuiTombe?
+    /// Le phénix : la plume qui se détache quand il tombe (`<Espece>-plume.png`) ; il a aussi une aura quand on le tient.
+    var plume: CGImage?
 
     /// nil si l'espèce n'a aucune image. Nom des fichiers : `Codeur-face.png`, `Codeur-face-lueur.png`, `Codeur.json`.
     static func charger(espece: Espece) -> Planche? {
@@ -24,7 +26,29 @@ struct Planche {
             lueur[pose] = lireImage("\(nom)-\(pose.rawValue)-lueur")
         }
         guard !corps.isEmpty else { return nil }
-        return Planche(corps: corps, lueur: lueur, yeux: yeux(nom), lunettes: lireImage("\(nom)-lunettes"))
+        let objet = lireImage("\(nom)-lunettes").flatMap(rognee).map { ObjetQuiTombe(image: $0, style: .teleportation, hauteur: Reglages.hauteurLunettes) }
+            ?? lireImage("\(nom)-manette").flatMap(rognee).map { ObjetQuiTombe(image: $0, style: .respawn, hauteur: Reglages.hauteurManette) }
+        return Planche(corps: corps, lueur: lueur, yeux: yeux(nom), objet: objet, plume: lireImage("\(nom)-plume").flatMap(rognee))
+    }
+
+    /// L'image réduite à son dessin (sans le vide de la grille autour), pour tourner autour de son centre.
+    static func rognee(_ image: CGImage) -> CGImage? {
+        let largeur = image.width
+        let hauteur = image.height
+        var octets = [UInt8](repeating: 0, count: largeur * hauteur * 4)
+        guard let contexte = CGContext(data: &octets, width: largeur, height: hauteur, bitsPerComponent: 8,
+                                       bytesPerRow: largeur * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        contexte.draw(image, in: CGRect(x: 0, y: 0, width: largeur, height: hauteur))
+        var (xMin, xMax, yMin, yMax) = (largeur, -1, hauteur, -1)
+        for y in 0..<hauteur {
+            for x in 0..<largeur where octets[(y * largeur + x) * 4 + 3] > 0 {
+                xMin = min(xMin, x); xMax = max(xMax, x); yMin = min(yMin, y); yMax = max(yMax, y)
+            }
+        }
+        guard xMax >= xMin else { return nil }
+        return image.cropping(to: CGRect(x: xMin, y: yMin, width: xMax - xMin + 1, height: yMax - yMin + 1))
     }
 
     private static func lireImage(_ nom: String) -> CGImage? {
@@ -49,6 +73,13 @@ struct Planche {
             return [:]
         }
     }
+}
+
+/// L'objet qui tombe à la place de la créature, rogné à son dessin, et sa hauteur de départ au-dessus des pieds.
+struct ObjetQuiTombe {
+    let image: CGImage
+    let style: ChuteEvitee.Style
+    let hauteur: CGFloat
 }
 
 /// Les calques qui montrent une planche : le dessin de la pose, sa lueur dans la teinte choisie
@@ -120,6 +151,32 @@ final class CalquesPlanche {
         retournee = retourner
         miroir.transform = retourner ? CATransform3DMakeScale(-1, 1, 1) : CATransform3DIdentity
         placerPupilles()
+    }
+
+    /// Un pixel du dessin affiché sur `pas` (dans les deux sens), avec sa place par rapport aux pieds
+    /// (en points) et sa couleur : de quoi faire voler le dessin en éclats.
+    func pixelsVisibles(pas: Int) -> [(point: CGPoint, couleur: CGColor)] {
+        guard let pose = poseActuelle, let dessin = planche.corps[pose] else { return [] }
+        let largeur = dessin.width
+        let hauteur = dessin.height
+        var octets = [UInt8](repeating: 0, count: largeur * hauteur * 4)
+        guard let contexte = CGContext(data: &octets, width: largeur, height: hauteur, bitsPerComponent: 8,
+                                       bytesPerRow: largeur * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return [] }
+        contexte.draw(dessin, in: CGRect(x: 0, y: 0, width: largeur, height: hauteur))
+        var pixels: [(point: CGPoint, couleur: CGColor)] = []
+        for y in stride(from: 0, to: hauteur, by: pas) {
+            for x in stride(from: 0, to: largeur, by: pas) {
+                let i = (y * largeur + x) * 4
+                guard octets[i + 3] > 0 else { continue }
+                let dx = (CGFloat(x) + 0.5 - CGFloat(largeur) / 2) * (retournee ? -1 : 1)
+                let couleur = CGColor(srgbRed: CGFloat(octets[i]) / 255, green: CGFloat(octets[i + 1]) / 255,
+                                      blue: CGFloat(octets[i + 2]) / 255, alpha: 1)
+                pixels.append((CGPoint(x: dx * pixel, y: (CGFloat(hauteur - y) - 0.5) * pixel), couleur))
+            }
+        }
+        return pixels
     }
 
     /// Les pupilles bougent d'un pixel de grille vers la cible (de profil : seulement en hauteur).

@@ -28,15 +28,19 @@ final class ControleurCreature {
     /// Raisons pour lesquelles elle est cachée ou en pause (vide = visible).
     var absences: Set<RaisonAbsence> = []
     var tacheRetour: Task<Void, Never>?
-    /// Le Lecteur : la chute que ses lunettes font à sa place, depuis quand, et où il en est.
+    /// Le Lecteur et la gameuse : la chute que leur objet fait à leur place, depuis quand, où ils en sont.
     var chuteEvitee: ChuteEvitee?
     var debutChuteEvitee: TimeInterval = 0
     var etapeChuteEvitee = ChuteEvitee.Etape.finie
-    /// Le dessin des lunettes (nil si l'espèce n'en a pas : elle tombe elle-même) et leur calque.
-    var imageLunettes: CGImage?
-    let calqueLunettes = Calque()
-    /// L'éclair du départ et sa place à l'écran : la zone de jeu suit les lunettes, l'éclair reste où il est.
-    var eclairDepart: (calque: CALayer, pieds: CGPoint)?
+    /// L'objet qui tombe à sa place (nil : elle tombe elle-même), son calque et le compte à rebours du respawn.
+    var objetQuiTombe: ObjetQuiTombe?
+    let calqueObjet = Calque()
+    let calqueCompte = CATextLayer()
+    /// Le phénix : sa plume (nil si l'espèce n'en a pas) et le moment de la prochaine.
+    var imagePlume: CGImage?
+    var prochainePlume: TimeInterval = 0
+    /// Effets laissés à un endroit de l'écran (éclair, éclats, plumes) : la zone de jeu bouge, eux restent.
+    var effetsFixes: [(calque: CALayer, global: CGPoint)] = []
 
     private var derniereImage: TimeInterval?
     private var embarqueeJusqua: TimeInterval = 0
@@ -70,7 +74,8 @@ final class ControleurCreature {
         self.profil = profil
         let planche = Planche.charger(espece: profil.espece)
         apparence.habiller(planche)
-        imageLunettes = planche?.lunettes
+        objetQuiTombe = planche?.objet
+        imagePlume = planche?.plume
         let (r, v, b) = profil.couleur.teinte.rvb
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
     }
@@ -91,6 +96,21 @@ final class ControleurCreature {
     /// Dessine la créature à sa position (la zone de jeu se recentre si besoin).
     func placer() {
         apparence.position = fenetres.placer(pieds: physique.position)
+        replacerEffetsFixes()
+    }
+
+    /// Laisse un effet à cet endroit de l'écran, même si la zone de jeu bouge ensuite.
+    func fixer(_ calque: CALayer, a global: CGPoint) {
+        effetsFixes.append((calque, global))
+        replacerEffetsFixes()
+    }
+
+    func replacerEffetsFixes() {
+        effetsFixes.removeAll { $0.calque.superlayer == nil }
+        let zone = fenetres.fenetre.frame.origin
+        for effet in effetsFixes {
+            effet.calque.position = CGPoint(x: effet.global.x - zone.x, y: effet.global.y - zone.y)
+        }
     }
 
     /// Avec des dessins : une faille lumineuse au départ (si elle est dans la zone de jeu) et, sauf `sansArrivee`, une à l'arrivée.
@@ -145,6 +165,7 @@ final class ControleurCreature {
             if evenements.contains(.quitteLeSol) || evenements.contains(.lachePrise) {
                 _ = eviterLaChute(vitesse: physique.vitesse)
             }
+            semerPlumes(t: t)
             if evenements.contains(.embarquee) { embarqueeJusqua = t + 0.5 }
             apparence.montrerBras(t < embarqueeJusqua && physique.estAuSol)
         }
