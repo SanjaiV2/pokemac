@@ -21,6 +21,25 @@ struct GestesTests {
         #expect(!d.capte)
     }
 
+    @Test func enLAirElleSAttrapeVite() {
+        var d = DetecteurGestes()
+        _ = d.observer(souris: dessus, boutonAppuye: false, creature: creature, enLAir: true, temps: 1)
+        _ = d.observer(souris: dessus, boutonAppuye: false, creature: creature, enLAir: true, temps: 1 + Reglages.delaiAvantCaptureEnLAir + 0.01)
+        #expect(d.capte)
+    }
+
+    @Test func enLAirLaZoneDePriseEstPlusLarge() {
+        var d = DetecteurGestes()
+        let aCote = CGPoint(x: creature.maxX + Reglages.margeCaptureEnLAir - 1, y: creature.midY)
+        _ = d.observer(souris: aCote, boutonAppuye: false, creature: creature, enLAir: true, temps: 1)
+        _ = d.observer(souris: aCote, boutonAppuye: false, creature: creature, enLAir: true, temps: 1.5)
+        #expect(d.capte)
+        var auSol = DetecteurGestes()
+        _ = auSol.observer(souris: aCote, boutonAppuye: false, creature: creature, temps: 1)
+        _ = auSol.observer(souris: aCote, boutonAppuye: false, creature: creature, temps: 1.5)
+        #expect(!auSol.capte)
+    }
+
     @Test func unClicDejaPresseNEstJamaisVole() {
         var d = DetecteurGestes()
         _ = d.observer(souris: dessus, boutonAppuye: true, creature: creature, temps: 0)

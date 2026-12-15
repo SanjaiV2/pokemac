@@ -136,6 +136,9 @@ enum Reglages {
     static let margeCapture: CGFloat = 4
     /// Survol minimum avant de capter un clic (sinon le clic passe à la fenêtre derrière).
     static let delaiAvantCapture: TimeInterval = 0.3
+    /// En l'air, elle bouge : on vise exprès, donc la prise est presque immédiate et un peu plus large.
+    static let delaiAvantCaptureEnLAir: TimeInterval = 0.05
+    static let margeCaptureEnLAir: CGFloat = 14
     /// Survol prolongé : elle se pousse sur le côté.
     static let delaiSePousser: TimeInterval = 2
     static let distanceSePousser: CGFloat = 70
@@ -182,9 +185,12 @@ enum Reglages {
     static let dureePlume: TimeInterval = 1.4
     static let chutePlume: CGFloat = 70
     static let echellePlume: CGFloat = 0.5
-    /// Bavard : il plane en tombant (vitesse de chute maximale, points/s) et garde la pose
+    /// Bavard : il tombe normalement puis, à `hauteurPlane` points du sol, ouvre les ailes et freine
+    /// (`freinagePlane` par seconde) jusqu'à `vitesseMaxPlane` points/s ; il garde la pose
     /// de l'atterrissage, ailes déployées, ce temps-là (s).
     static let vitesseMaxPlane: CGFloat = 150
+    static let hauteurPlane: CGFloat = 130
+    static let freinagePlane: CGFloat = 14
     static let dureeAtterrissage: TimeInterval = 0.5
     static let plumesAtterrissage = 6
     /// Animations d'attente propres à chaque espèce (Codeur, Rêveur, Lecteur, gameuse) : elle en joue une
@@ -200,9 +206,6 @@ enum Reglages {
     /// Codeur : un symbole de code monte au-dessus de son clavier toutes les … s, pendant … s.
     static let intervalleSymbolesCode: TimeInterval = 0.35
     static let dureeSymboleCode: TimeInterval = 1.3
-    /// Bavard tenu : son aura (diamètre en points) pulse à ce rythme (s).
-    static let tailleAura: CGFloat = 70
-    static let dureePulsationAura: TimeInterval = 0.7
     /// 3 lancers en 20 secondes = elle a le tournis.
     static let nombreLancersRepetes = 3
     static let fenetreLancersRepetes: TimeInterval = 20
