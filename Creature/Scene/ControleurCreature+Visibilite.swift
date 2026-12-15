@@ -47,6 +47,8 @@ extension ControleurCreature {
     /// Profil effacé : elle disparaît en fondu (et tout ce qu'elle faisait s'arrête) jusqu'à `renaitre`.
     func partir() {
         finirChuteEvitee()
+        apparence.aura(false)
+        apparence.gigoter(false)
         cachette = nil
         apparence.montrerSeulement(xMin: nil, xMax: nil)
         tacheRetour?.cancel()

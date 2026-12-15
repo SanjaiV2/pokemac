@@ -23,6 +23,11 @@ let planches: [(fichier: String, vues: [String])] = [
     ("teleporte", ["teleporte"]),
     ("rattrape", ["rattrape"]),
     ("lunettes", ["lunettes"]),
+    // La gameuse : elle ramasse sa manette ; la manette seule.
+    ("ramasse", ["ramasse"]),
+    ("manette", ["manette"]),
+    // Le Bavard : une plume seule, qui tombe derrière lui.
+    ("plume", ["plume"]),
 ]
 let extensions = ["png", "webp", "jpg", "jpeg"]
 

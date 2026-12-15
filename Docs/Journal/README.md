@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-15 — La gameuse, le phénix et des objets plus visibles (A)](2026-12-15-A-gamer-bavard.md)
 - [2026-12-14 — Effacer le profil ramène à l'accueil (A)](2026-12-14-A-effacer-profil.md)
 - [2026-12-14 — Le Lecteur et ses lunettes (A)](2026-12-14-A-lecteur.md)
 - [2026-12-14 — Dessins du Rêveur (A)](2026-12-14-A-reveur.md)
