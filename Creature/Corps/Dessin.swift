@@ -40,23 +40,32 @@ enum Dessin {
     }
 
     /// Une bulle blanche arrondie avec un texte dedans.
+    /// Bulle de nuit (comme l'écran d'accueil) : fond indigo, texte clair arrondi, petite pointe vers la créature.
     static func bulle(_ texte: String) -> CGImage? {
         let cle = "b|\(texte)"
         if let image = cache[cle] { return image }
+        let base = NSFont.systemFont(ofSize: 14, weight: .bold)
+        let police = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 14) } ?? base
         let attributs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.boldSystemFont(ofSize: 14),
-            .foregroundColor: NSColor.black,
+            .font: police,
+            .foregroundColor: NSColor(red: 0.949, green: 0.941, blue: 1, alpha: 1),
         ]
         let chaine = NSAttributedString(string: texte, attributes: attributs)
         let taille = chaine.size()
-        let cadre = CGSize(width: max(taille.width + 16, 28), height: 26)
+        let pointe: CGFloat = 6
+        let cadre = CGSize(width: max(taille.width + 18, 30), height: 26 + pointe)
         let image = dessiner(taille: cadre) { rect in
-            let forme = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 12, yRadius: 12)
-            NSColor(white: 1, alpha: 0.96).setFill()
+            let corps = CGRect(x: 1, y: pointe, width: rect.width - 2, height: rect.height - pointe - 1)
+            let forme = NSBezierPath(roundedRect: corps, xRadius: 12, yRadius: 12)
+            forme.move(to: CGPoint(x: rect.midX - 5, y: pointe + 0.5))
+            forme.line(to: CGPoint(x: rect.midX, y: 1))
+            forme.line(to: CGPoint(x: rect.midX + 5, y: pointe + 0.5))
+            forme.close()
+            NSColor(red: 0.157, green: 0.165, blue: 0.314, alpha: 0.97).setFill()
             forme.fill()
-            NSColor(white: 0, alpha: 0.25).setStroke()
-            forme.stroke()
-            chaine.draw(at: CGPoint(x: (rect.width - taille.width) / 2, y: (rect.height - taille.height) / 2))
+            NSColor(white: 1, alpha: 0.14).setStroke()
+            NSBezierPath(roundedRect: corps.insetBy(dx: 0.5, dy: 0.5), xRadius: 11.5, yRadius: 11.5).stroke()
+            chaine.draw(at: CGPoint(x: (rect.width - taille.width) / 2, y: corps.minY + (corps.height - taille.height) / 2))
         }
         cache[cle] = image
         return image

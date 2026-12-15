@@ -141,10 +141,10 @@ extension ControleurCreature {
             calqueCompte.fontSize = 12
             calqueCompte.alignmentMode = .center
             calqueCompte.foregroundColor = NSColor.white.cgColor
-            calqueCompte.backgroundColor = NSColor(white: 0.08, alpha: 0.85).cgColor
+            calqueCompte.backgroundColor = NSColor(red: 0.157, green: 0.165, blue: 0.314, alpha: 0.97).cgColor
             calqueCompte.borderColor = apparence.teinte.cgColor
             calqueCompte.borderWidth = 1.5
-            calqueCompte.cornerRadius = 4
+            calqueCompte.cornerRadius = 10
             calqueCompte.contentsScale = fenetres.fenetre.backingScaleFactor
             calqueCompte.bounds = CGRect(x: 0, y: 0, width: 104, height: 20)
             calqueCompte.actions = ["contents": NSNull(), "position": NSNull(), "string": NSNull()]
