@@ -36,9 +36,9 @@ struct MoteurPhysique: Sendable {
     var enMarche = false
     /// Multiplie la vitesse de marche (fatigue, course…).
     var facteurVitesse: CGFloat = 1
-    /// Le phénix plane : en l'air, sa vitesse de chute ne dépasse pas celle-ci (nil = chute libre).
+    /// Le phénix plane : près du sol, il freine jusqu'à cette vitesse de chute (nil = chute libre).
     var vitesseMaxChute: CGFloat?
-    /// Vrai tant qu'il plane (en l'air, freiné par `vitesseMaxChute`).
+    /// Vrai tant qu'il plane (en descendant, à moins de `hauteurPlane` de ce qu'il y a sous lui).
     private(set) var plane = false
     /// Temps passé hors de tous les écrans.
     private(set) var horsEcranDepuis: TimeInterval = 0
@@ -195,8 +195,13 @@ struct MoteurPhysique: Sendable {
         let ancienne = position
         vitesse.dy -= Reglages.gravite * dt
         plane = false
-        if let maximum = vitesseMaxChute, vitesse.dy < -maximum {
-            vitesse.dy = -maximum
+        if let maximum = vitesseMaxChute, vitesse.dy < 0,
+           let dessous = carte.plateformes.filter({ $0.contient(x: ancienne.x) && $0.y <= ancienne.y }).map(\.y).max(),
+           ancienne.y - dessous <= Reglages.hauteurPlane {
+            // Ailes ouvertes : il freine en douceur vers sa vitesse de planeur.
+            if vitesse.dy < -maximum {
+                vitesse.dy += (-maximum - vitesse.dy) * min(1, Reglages.freinagePlane * dt)
+            }
             plane = true
         }
         var nouvelle = CGPoint(x: position.x + vitesse.dx * dt, y: position.y + vitesse.dy * dt)
@@ -224,9 +229,9 @@ struct MoteurPhysique: Sendable {
 
         position = nouvelle
         hauteurMax = max(hauteurMax, position.y)
-        if plane, let maximum = vitesseMaxChute {
-            // Freiné, il arrive comme s'il tombait de la hauteur qui donne cette vitesse (v² / 2g).
-            hauteurMax = min(hauteurMax, position.y + maximum * maximum / (2 * Reglages.gravite))
+        if plane {
+            // Freiné, il arrive comme s'il tombait de la hauteur qui donne sa vitesse (v² / 2g).
+            hauteurMax = min(hauteurMax, position.y + vitesse.dy * vitesse.dy / (2 * Reglages.gravite))
         }
         guard vitesse.dy <= 0 else { return }
 

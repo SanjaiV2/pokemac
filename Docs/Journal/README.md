@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-15 — Le Bavard s'attrape et descend plus vite, sans aura (A)](2026-12-15-A-bavard-prise.md)
 - [2026-12-15 — Nouveau design de l'accueil et des bulles (A)](2026-12-15-A-design-accueil.md)
 - [2026-12-15 — Animations propres à chaque espèce et phénix qui plane (A)](2026-12-15-A-animations-perso.md)
 - [2026-12-15 — L'écran d'accueil montre les vrais dessins (A)](2026-12-15-A-accueil-dessins.md)

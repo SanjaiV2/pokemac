@@ -630,39 +630,6 @@ extension Apparence {
         racine.add(clignote, forKey: "clignote")
     }
 
-    /// Le phénix tenu : une aura de sa teinte pulse derrière lui (sous le dessin, elle se balance avec lui).
-    func aura(_ active: Bool) {
-        corps.sublayers?.filter { $0.name == "aura" }.forEach { $0.removeFromSuperlayer() }
-        guard active else { return }
-        let aura = Calque()
-        aura.name = "aura"
-        let diametre = Reglages.tailleAura
-        aura.bounds = CGRect(x: 0, y: 0, width: diametre, height: diametre)
-        aura.cornerRadius = diametre / 2
-        aura.position = CGPoint(x: taille / 2, y: taille / 2)
-        aura.backgroundColor = teinte.withAlphaComponent(0.3).cgColor
-        aura.shadowColor = teinte.cgColor
-        aura.shadowOpacity = 1
-        aura.shadowRadius = 14
-        aura.shadowOffset = .zero
-        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            let pulse = CABasicAnimation(keyPath: "transform.scale")
-            pulse.fromValue = 0.85
-            pulse.toValue = 1.15
-            let lumiere = CABasicAnimation(keyPath: "opacity")
-            lumiere.fromValue = 0.6
-            lumiere.toValue = 1
-            let groupe = CAAnimationGroup()
-            groupe.animations = [pulse, lumiere]
-            groupe.duration = Reglages.dureePulsationAura
-            groupe.autoreverses = true
-            groupe.repeatCount = .infinity
-            groupe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            aura.add(groupe, forKey: "pulse")
-        }
-        corps.insertSublayer(aura, at: 0)
-    }
-
     /// Le phénix qui tombe : une plume se détache et descend en se balançant, puis s'efface.
     /// Dans le calque rendu, placé à l'endroit du départ (`point`, dans `parent`).
     static func plume(dans parent: CALayer, a point: CGPoint, image: CGImage, sens: CGFloat) -> CALayer {

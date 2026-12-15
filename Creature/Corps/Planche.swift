@@ -11,7 +11,7 @@ struct Planche {
     let yeux: [Pose: [CGPoint]]
     /// L'objet qui tombe à sa place (`<Espece>-lunettes.png` ou `-manette.png`) ; nil = elle tombe elle-même.
     var objet: ObjetQuiTombe?
-    /// Le phénix : la plume qui se détache quand il tombe (`<Espece>-plume.png`) ; il a aussi une aura quand on le tient.
+    /// Le phénix : la plume qui se détache quand il tombe (`<Espece>-plume.png`).
     var plume: CGImage?
 
     /// nil si l'espèce n'a aucune image. Nom des fichiers : `Codeur-face.png`, `Codeur-face-lueur.png`, `Codeur.json`.

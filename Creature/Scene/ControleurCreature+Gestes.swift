@@ -22,7 +22,8 @@ extension ControleurCreature {
             physique.suivre(CGPoint(x: souris.x, y: souris.y - Reglages.tailleCreature - 2))
         }
 
-        let detectes = gestes.observer(souris: souris, boutonAppuye: bouton, creature: cadreCreature, temps: t)
+        let detectes = gestes.observer(souris: souris, boutonAppuye: bouton, creature: cadreCreature,
+                                       enLAir: physique.mode == .enLAir, temps: t)
         fenetres.capter(gestes.capte)
         detectes.forEach { traiter($0, souris: souris, t: t) }
 
@@ -96,18 +97,15 @@ extension ControleurCreature {
             physique.attraper()
             comportement.destinationX = nil
             apparence.gigoter(true)
-            if imagePlume != nil { apparence.aura(true) }
             apparence.bulle("!", duree: 0.6)
             Son.tink.jouer()
 
         case .lache:
             apparence.gigoter(false)
-            apparence.aura(false)
             if !eviterLaChute(vitesse: .zero) { physique.tomber() }
 
         case .lance(let vitesse):
             apparence.gigoter(false)
-            apparence.aura(false)
             if !eviterLaChute(vitesse: vitesse) { physique.lancer(vitesse: vitesse) }
             _ = cerveau.interaction(.lancer, a: t)
             Son.cri.jouer()

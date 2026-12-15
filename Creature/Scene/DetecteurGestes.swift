@@ -45,7 +45,8 @@ struct DetecteurGestes: Sendable {
     // MARK: - Souris (à chaque image)
 
     /// `creature` : le rectangle de la créature en coordonnées globales.
-    mutating func observer(souris: CGPoint, boutonAppuye: Bool, creature: CGRect, temps: TimeInterval) -> [Geste] {
+    /// `enLAir` : elle bouge, on la vise exprès ; la prise est plus rapide et plus large.
+    mutating func observer(souris: CGPoint, boutonAppuye: Bool, creature: CGRect, enLAir: Bool = false, temps: TimeInterval) -> [Geste] {
         var gestes: [Geste] = []
         echantillons.append((temps, souris))
         echantillons.removeAll { temps - $0.temps > Reglages.dureeAnalyseCercles }
@@ -56,7 +57,8 @@ struct DetecteurGestes: Sendable {
             gestes += relacher(point: souris, temps: temps)
         }
 
-        let zone = creature.insetBy(dx: -Reglages.margeCapture, dy: -Reglages.margeCapture)
+        let marge = enLAir ? Reglages.margeCaptureEnLAir : Reglages.margeCapture
+        let zone = creature.insetBy(dx: -marge, dy: -marge)
         let dedans = zone.contains(souris)
 
         if dedans {
@@ -75,7 +77,8 @@ struct DetecteurGestes: Sendable {
         }
 
         let survol = survolDepuis.map { temps - $0 } ?? 0
-        capte = tenue || appui != nil || (dedans && !entreeAvecBouton && survol >= Reglages.delaiAvantCapture)
+        let delai = enLAir ? Reglages.delaiAvantCaptureEnLAir : Reglages.delaiAvantCapture
+        capte = tenue || appui != nil || (dedans && !entreeAvecBouton && survol >= delai)
 
         if dedans, !boutonAppuye, survol >= Reglages.delaiSePousser, !survolLongSignale, !enChasse {
             survolLongSignale = true
