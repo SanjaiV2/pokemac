@@ -374,7 +374,7 @@ final class Apparence {
         racine.sublayers?.filter { $0.name == "bulle" }.forEach { $0.removeFromSuperlayer() }
         let bulle = Dessin.calque(image: Dessin.bulle(texte))
         bulle.name = "bulle"
-        bulle.position = CGPoint(x: taille / 2, y: taille + 22)
+        bulle.position = CGPoint(x: taille / 2, y: taille + 32)
         let apparition = CABasicAnimation(keyPath: "transform.scale")
         apparition.fromValue = 0.3
         apparition.toValue = 1
