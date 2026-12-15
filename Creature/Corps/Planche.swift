@@ -16,7 +16,7 @@ struct Planche {
 
     /// nil si l'espèce n'a aucune image. Nom des fichiers : `Codeur-face.png`, `Codeur-face-lueur.png`, `Codeur.json`.
     static func charger(espece: Espece) -> Planche? {
-        let nom = espece.rawValue.prefix(1).uppercased() + espece.rawValue.dropFirst()
+        let nom = nomDeFichier(espece)
         var corps: [Pose: CGImage] = [:]
         var lueur: [Pose: CGImage] = [:]
         for pose in Pose.allCases {
@@ -49,6 +49,18 @@ struct Planche {
         }
         guard xMax >= xMin else { return nil }
         return image.cropping(to: CGRect(x: xMin, y: yMin, width: xMax - xMin + 1, height: yMax - yMin + 1))
+    }
+
+    /// Le dessin de face et sa lueur, pour l'écran d'accueil ; nil si l'espèce n'est pas encore dessinée.
+    static func apercu(espece: Espece) -> (corps: CGImage, lueur: CGImage?)? {
+        let nom = nomDeFichier(espece)
+        guard let corps = lireImage("\(nom)-face") else { return nil }
+        return (corps, lireImage("\(nom)-face-lueur"))
+    }
+
+    /// `gamer` → `Gamer` : le début des noms de fichiers d'images de l'espèce.
+    private static func nomDeFichier(_ espece: Espece) -> String {
+        espece.rawValue.prefix(1).uppercased() + espece.rawValue.dropFirst()
     }
 
     private static func lireImage(_ nom: String) -> CGImage? {

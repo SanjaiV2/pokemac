@@ -130,7 +130,7 @@ func couleur(_ teinte: Couleur.Teinte) -> Color {
     return Color(red: r, green: v, blue: b)
 }
 
-/// Une créature provisoire qui bouge à la façon de son espèce. Faite de calques Core Animation
+/// La créature (son dessin de face, ou une forme provisoire si elle n'est pas encore dessinée) qui bouge à la façon de son espèce. Faite de calques Core Animation
 /// animés par le système : avec SwiftUI, six aperçus redessinés à chaque image coûtaient ~25 % de CPU.
 private struct PetiteCreature: NSViewRepresentable {
     let espece: Espece
@@ -140,7 +140,7 @@ private struct PetiteCreature: NSViewRepresentable {
 
     func updateNSView(_ vue: VuePetiteCreature, context: Context) {
         let (r, v, b) = teinte.rvb
-        vue.corps.backgroundColor = CGColor(red: r, green: v, blue: b, alpha: 1)
+        vue.teindre(CGColor(red: r, green: v, blue: b, alpha: 1))
     }
 }
 
@@ -149,7 +149,10 @@ private final class VuePetiteCreature: NSView {
     private let deplacement = Calque()
     private let rotation = Calque()
     private let etirement = Calque()
-    let corps = Calque()
+    private let corps = Calque()
+    /// Avec un dessin : la lueur est un aplat de la teinte découpé par l'image de lueur.
+    private let lueur = Calque()
+    private var dessinee = false
     private let cote: CGFloat = 52
 
     init(espece: Espece) {
@@ -162,18 +165,51 @@ private final class VuePetiteCreature: NSView {
         }
         rotation.position = CGPoint(x: cote / 2, y: 0)
         etirement.position = CGPoint(x: cote / 2, y: 0)
-        corps.frame = cadre
-        corps.cornerRadius = 12
         layer?.addSublayer(deplacement)
         deplacement.addSublayer(rotation)
         rotation.addSublayer(etirement)
         etirement.addSublayer(corps)
-        for x in [cote / 2 - 9, cote / 2 + 9] { corps.addSublayer(oeil(centre: CGPoint(x: x, y: cote - 20), espece: espece)) }
+        if let apercu = Planche.apercu(espece: espece) {
+            dessiner(apercu.corps, lueur: apercu.lueur)
+        } else {
+            corps.frame = cadre
+            corps.cornerRadius = 12
+            for x in [cote / 2 - 9, cote / 2 + 9] { corps.addSublayer(oeil(centre: CGPoint(x: x, y: cote - 20), espece: espece)) }
+        }
         etirement.addSublayer(symbole(espece.symbole))
         animer(espece)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) n'est pas utilisé") }
+
+    /// Le dessin de face, un peu plus grand que la forme provisoire (la grille déborde du carré),
+    /// pieds en bas au milieu, pixels nets.
+    private func dessiner(_ image: CGImage, lueur masque: CGImage?) {
+        dessinee = true
+        let largeur = cote * 1.25
+        let hauteur = largeur * CGFloat(image.height) / CGFloat(image.width)
+        let cadre = CGRect(x: (cote - largeur) / 2, y: 0, width: largeur, height: hauteur)
+        corps.frame = cadre
+        corps.contents = image
+        corps.magnificationFilter = .nearest
+        guard let masque else { return }
+        let decoupe = Calque()
+        decoupe.frame = CGRect(origin: .zero, size: cadre.size)
+        decoupe.contents = masque
+        decoupe.magnificationFilter = .nearest
+        lueur.frame = cadre
+        lueur.mask = decoupe
+        etirement.addSublayer(lueur)
+    }
+
+    /// La teinte choisie : tout le corps de la forme provisoire, ou seulement la lueur du dessin.
+    func teindre(_ couleur: CGColor) {
+        if dessinee {
+            lueur.backgroundColor = couleur
+        } else {
+            corps.backgroundColor = couleur
+        }
+    }
 
     override func layout() {
         super.layout()
