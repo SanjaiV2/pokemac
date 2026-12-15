@@ -39,6 +39,14 @@ final class ControleurCreature {
     /// Le phénix : sa plume (nil si l'espèce n'en a pas) et le moment de la prochaine.
     var imagePlume: CGImage?
     var prochainePlume: TimeInterval = 0
+    /// Le phénix plane (s'il a un dessin `plane`) et garde ses ailes déployées un instant en se posant.
+    var vitessePlane: CGFloat?
+    var atterritJusqua: TimeInterval = 0
+    /// L'animation d'attente de l'espèce (nil sans dessins pour elle), depuis quand elle la joue, la suivante.
+    var animationAttente: AnimationAttente?
+    var debutAttente: TimeInterval?
+    var prochaineAnimationAttente: TimeInterval = 0
+    var prochainSymboleCode: TimeInterval = 0
     /// Effets laissés à un endroit de l'écran (éclair, éclats, plumes) : la zone de jeu bouge, eux restent.
     var effetsFixes: [(calque: CALayer, global: CGPoint)] = []
 
@@ -76,6 +84,10 @@ final class ControleurCreature {
         apparence.habiller(planche)
         objetQuiTombe = planche?.objet
         imagePlume = planche?.plume
+        let poses = Set(planche?.corps.keys ?? [:].keys)
+        vitessePlane = poses.contains(.plane) ? Reglages.vitesseMaxPlane : nil
+        animationAttente = AnimationAttente.pour(disponibles: poses)
+        debutAttente = nil
         let (r, v, b) = profil.couleur.teinte.rvb
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
     }
@@ -159,7 +171,12 @@ final class ControleurCreature {
             apparence.montrerBras(cachette?.plateforme == nil)
         } else {
             let carte = monde.carte
+            physique.vitesseMaxChute = vitessePlane
+            let planait = physique.plane
             let evenements = physique.avancer(dt: dt, carte: carte)
+            if planait, evenements.contains(where: { if case .atterri = $0 { true } else { false } }) {
+                seposerEnPlanant(t: t)
+            }
             let signaux = comportement.decider(dt: dt, physique: &physique, carte: carte, evenements: evenements)
             for signal in signaux { jouer(signal) }
             if evenements.contains(.quitteLeSol) || evenements.contains(.lachePrise) {

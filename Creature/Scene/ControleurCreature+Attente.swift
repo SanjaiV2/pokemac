@@ -1,0 +1,70 @@
+import AppKit
+
+/// Ce qui est propre à chaque espèce quand elle ne fait rien (le Codeur tape, le Rêveur bâille,
+/// le Lecteur lit, la gameuse joue) et l'atterrissage plané du phénix.
+extension ControleurCreature {
+    // MARK: - Animation d'attente
+
+    /// Quelques fois par seconde : parfois, debout sans rien faire, elle joue son animation ;
+    /// elle l'arrête dès qu'elle bouge, s'endort ou qu'on l'attrape.
+    func suivreAnimationAttente(t: TimeInterval) {
+        if let debut = debutAttente {
+            let finie = t - debut >= (animationAttente?.duree ?? 0)
+            if finie || !disponiblePourAttente { debutAttente = nil }
+            return
+        }
+        guard let animation = animationAttente, t >= prochaineAnimationAttente else { return }
+        prochaineAnimationAttente = t + Reglages.intervalleAnimationAttente
+        guard disponiblePourAttente, comportement.destinationX == nil,
+              Double.random(in: 0...1) < Reglages.chanceAnimationAttente
+        else { return }
+        debutAttente = t
+        interaction.immobileJusqua = max(interaction.immobileJusqua, t + animation.duree)
+    }
+
+    /// Debout, éveillée, au sol, immobile, ni cachée, ni en train de récupérer son objet, ni fâchée.
+    private var disponiblePourAttente: Bool {
+        physique.estAuSol && !physique.enMarche && cerveau.sommeil == .eveillee && cachette == nil
+            && chuteEvitee == nil && !boude && !interaction.enCourse
+    }
+
+    /// La pose de l'animation d'attente en cours (nil sinon) ; le Codeur fait monter des symboles de code.
+    var poseAttente: Pose? {
+        guard let debut = debutAttente, let pose = animationAttente?.pose(a: maintenant - debut) else { return nil }
+        if pose == .code1 || pose == .code2 { semerSymboleCode() }
+        return pose
+    }
+
+    private func semerSymboleCode() {
+        let t = maintenant
+        guard t >= prochainSymboleCode, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        prochainSymboleCode = t + Reglages.intervalleSymbolesCode
+        let ici = CGPoint(x: physique.position.x + CGFloat.random(in: -14...14),
+                          y: physique.position.y + Reglages.tailleCreature * 0.55)
+        guard let local = fenetres.localement(ici) else { return }
+        fixer(Apparence.symboleCode(dans: fenetres.calque, a: local, couleur: apparence.teinte), a: ici)
+    }
+
+    // MARK: - Le phénix plane
+
+    /// En l'air, freiné : ailes ouvertes ; juste posé : ailes déployées.
+    var posePlaneur: Pose? {
+        if physique.plane { return .plane }
+        if physique.estAuSol, maintenant < atterritJusqua { return .atterrit }
+        return nil
+    }
+
+    /// Il vient de se poser en planant : ailes déployées un instant et une gerbe de plumes.
+    func seposerEnPlanant(t: TimeInterval) {
+        atterritJusqua = t + Reglages.dureeAtterrissage
+        interaction.immobileJusqua = max(interaction.immobileJusqua, atterritJusqua)
+        guard let plume = imagePlume, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        for i in 0..<Reglages.plumesAtterrissage {
+            let cote: CGFloat = i % 2 == 0 ? -1 : 1
+            let ici = CGPoint(x: physique.position.x + cote * CGFloat.random(in: 8...26),
+                              y: physique.position.y + CGFloat.random(in: 18...42))
+            guard let local = fenetres.localement(ici) else { continue }
+            fixer(Apparence.plume(dans: fenetres.calque, a: local, image: plume, sens: cote), a: ici)
+        }
+    }
+}

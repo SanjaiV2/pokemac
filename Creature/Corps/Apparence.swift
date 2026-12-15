@@ -698,4 +698,43 @@ extension Apparence {
         }
         return effet
     }
+
+    /// Le Codeur tape : un petit symbole de code de sa teinte monte au-dessus du clavier et s'efface.
+    /// Dans le calque rendu, placé au départ (`point`, dans `parent`).
+    static func symboleCode(dans parent: CALayer, a point: CGPoint, couleur: NSColor) -> CALayer {
+        let effet = Calque()
+        effet.position = point
+        let texte = CATextLayer()
+        texte.string = ["{ }", "</>", "01", ";", "( )", "=>", "#", "[ ]"].randomElement()
+        texte.font = NSFont.monospacedSystemFont(ofSize: 9, weight: .bold)
+        texte.fontSize = 9
+        texte.alignmentMode = .center
+        texte.foregroundColor = couleur.cgColor
+        texte.shadowColor = couleur.cgColor
+        texte.shadowOpacity = 0.9
+        texte.shadowRadius = 3
+        texte.shadowOffset = .zero
+        texte.contentsScale = NSScreen.main?.backingScaleFactor ?? 2
+        texte.bounds = CGRect(x: 0, y: 0, width: 28, height: 12)
+        texte.opacity = 0
+        let duree = Reglages.dureeSymboleCode
+        let monte = CABasicAnimation(keyPath: "position")
+        monte.fromValue = CGPoint.zero
+        monte.toValue = CGPoint(x: CGFloat.random(in: -6...6), y: 26)
+        let efface = CAKeyframeAnimation(keyPath: "opacity")
+        efface.values = [0, 1, 1, 0]
+        efface.keyTimes = [0, 0.15, 0.6, 1]
+        let groupe = CAAnimationGroup()
+        groupe.animations = [monte, efface]
+        groupe.duration = duree
+        groupe.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        texte.add(groupe, forKey: "monte")
+        effet.addSublayer(texte)
+        parent.addSublayer(effet)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duree))
+            effet.removeFromSuperlayer()
+        }
+        return effet
+    }
 }

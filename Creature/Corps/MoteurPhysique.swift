@@ -36,6 +36,10 @@ struct MoteurPhysique: Sendable {
     var enMarche = false
     /// Multiplie la vitesse de marche (fatigue, course…).
     var facteurVitesse: CGFloat = 1
+    /// Le phénix plane : en l'air, sa vitesse de chute ne dépasse pas celle-ci (nil = chute libre).
+    var vitesseMaxChute: CGFloat?
+    /// Vrai tant qu'il plane (en l'air, freiné par `vitesseMaxChute`).
+    private(set) var plane = false
     /// Temps passé hors de tous les écrans.
     private(set) var horsEcranDepuis: TimeInterval = 0
     /// Temps passé en l'air ou à grimper sans se poser.
@@ -92,6 +96,7 @@ struct MoteurPhysique: Sendable {
         support = nil
         enMarche = false
         vitesse = .zero
+        plane = false
     }
 
     /// Pendant qu'on la tient : elle suit le point donné.
@@ -189,6 +194,11 @@ struct MoteurPhysique: Sendable {
     private mutating func avancerEnLAir(dt: TimeInterval, carte: CarteMonde, evenements: inout [EvenementCorps]) {
         let ancienne = position
         vitesse.dy -= Reglages.gravite * dt
+        plane = false
+        if let maximum = vitesseMaxChute, vitesse.dy < -maximum {
+            vitesse.dy = -maximum
+            plane = true
+        }
         var nouvelle = CGPoint(x: position.x + vitesse.dx * dt, y: position.y + vitesse.dy * dt)
 
         // Rebonds sur les bords de l'écran (sauf là où un autre écran continue).
@@ -214,6 +224,10 @@ struct MoteurPhysique: Sendable {
 
         position = nouvelle
         hauteurMax = max(hauteurMax, position.y)
+        if plane, let maximum = vitesseMaxChute {
+            // Freiné, il arrive comme s'il tombait de la hauteur qui donne cette vitesse (v² / 2g).
+            hauteurMax = min(hauteurMax, position.y + maximum * maximum / (2 * Reglages.gravite))
+        }
         guard vitesse.dy <= 0 else { return }
 
         // Atterrissage : on ne se pose qu'en descendant, en traversant le bord d'une plateforme.
@@ -261,6 +275,7 @@ struct MoteurPhysique: Sendable {
         support = plateforme
         position.y = plateforme.y
         vitesse = .zero
+        plane = false
     }
 
     private mutating func atterrir(sur plateforme: Plateforme, evenements: inout [EvenementCorps]) {

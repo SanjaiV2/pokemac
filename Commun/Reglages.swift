@@ -182,6 +182,24 @@ enum Reglages {
     static let dureePlume: TimeInterval = 1.4
     static let chutePlume: CGFloat = 70
     static let echellePlume: CGFloat = 0.5
+    /// Bavard : il plane en tombant (vitesse de chute maximale, points/s) et garde la pose
+    /// de l'atterrissage, ailes déployées, ce temps-là (s).
+    static let vitesseMaxPlane: CGFloat = 150
+    static let dureeAtterrissage: TimeInterval = 0.5
+    static let plumesAtterrissage = 6
+    /// Animations d'attente propres à chaque espèce (Codeur, Rêveur, Lecteur, gameuse) : elle en joue une
+    /// de temps en temps quand elle est debout sans rien faire (toutes les `intervalleAnimationAttente` s,
+    /// avec cette chance). Durées des images (s) : alternance rapide (taper, jouer), pose longue et pose courte.
+    static let intervalleAnimationAttente: TimeInterval = 20
+    static let chanceAnimationAttente = 0.6
+    static let dureeAnimationAttente: TimeInterval = 4
+    static let imageRapideAttente: TimeInterval = 0.2
+    static let poseLongueAttente: TimeInterval = 1.6
+    static let poseCourteAttente: TimeInterval = 0.4
+    static let dureeVictoire: TimeInterval = 1.2
+    /// Codeur : un symbole de code monte au-dessus de son clavier toutes les … s, pendant … s.
+    static let intervalleSymbolesCode: TimeInterval = 0.35
+    static let dureeSymboleCode: TimeInterval = 1.3
     /// Bavard tenu : son aura (diamètre en points) pulse à ce rythme (s).
     static let tailleAura: CGFloat = 70
     static let dureePulsationAura: TimeInterval = 0.7

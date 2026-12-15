@@ -160,4 +160,37 @@ struct PhysiqueTests {
         #expect(physique.support?.genre == .fenetre(id: 1))
         #expect(comportement.surObjectif)
     }
+
+    // MARK: - Le phénix plane
+
+    @Test func enPlanantSaChuteNeDepassePasLaVitesseMax() {
+        let carte = CarteMonde(ecrans: [ecran], fenetres: [])
+        var physique = MoteurPhysique(position: CGPoint(x: 500, y: 950))
+        physique.vitesseMaxChute = 150
+        physique.tomber()
+        _ = simuler(&physique, carte: carte, duree: 1)
+        #expect(physique.vitesse.dy == -150)
+        #expect(physique.plane)
+    }
+
+    @Test func apresAvoirPlaneIlSePoseSansEtreEtourdi() throws {
+        let carte = CarteMonde(ecrans: [ecran], fenetres: [])
+        var physique = MoteurPhysique(position: CGPoint(x: 500, y: 950))
+        physique.vitesseMaxChute = 150
+        physique.tomber()
+        let evenements = simuler(&physique, carte: carte, duree: 8)
+        let hauteur = evenements.compactMap { if case .atterri(let h) = $0 { h } else { nil } }.first
+        // Il arrive à la vitesse d'une chute de v² / 2g, pas de toute la hauteur de l'écran.
+        #expect(try #require(hauteur) <= 150 * 150 / (2 * Reglages.gravite) + 1)
+        #expect(!physique.plane)
+    }
+
+    @Test func sansVitesseMaxIlTombeNormalement() {
+        let carte = CarteMonde(ecrans: [ecran], fenetres: [])
+        var physique = MoteurPhysique(position: CGPoint(x: 500, y: 950))
+        physique.tomber()
+        _ = simuler(&physique, carte: carte, duree: 0.3)
+        #expect(physique.vitesse.dy < -500)
+        #expect(!physique.plane)
+    }
 }

@@ -1,3 +1,8 @@
 {
-  "hauteur": {"tenue": 54, "tombe": 50}
+  "hauteur": {
+    "tenue": 54,
+    "tombe": 50,
+    "plane": 38,
+    "atterrit": 44
+  }
 }

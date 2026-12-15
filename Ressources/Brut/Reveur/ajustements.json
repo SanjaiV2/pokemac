@@ -1,3 +1,7 @@
 {
-  "hauteur": {"assise": 40, "tenue": 56}
+  "hauteur": {
+    "assise": 40,
+    "tenue": 56,
+    "baille": 48
+  }
 }
