@@ -1,7 +1,16 @@
 {
   "hauteur": {
-    "reference": 48, "marche": 48, "teleporte": 48, "rattrape": 48,
-    "tombe": 46, "assise": 36, "dort": 17, "tenue": 62
+    "reference": 48,
+    "marche": 48,
+    "teleporte": 48,
+    "rattrape": 48,
+    "tombe": 46,
+    "assise": 36,
+    "dort": 17,
+    "tenue": 62,
+    "lit": 48
   },
-  "rogner": {"tenue": 12}
+  "rogner": {
+    "tenue": 12
+  }
 }

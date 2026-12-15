@@ -31,6 +31,7 @@ let package = Package(
                 "Creature/Corps/CoinsSecrets.swift",
                 "Creature/Corps/Pose.swift",
                 "Creature/Corps/ChuteEvitee.swift",
+                "Creature/Corps/AnimationAttente.swift",
                 "Creature/Scene/DetecteurGestes.swift",
                 "Creature/Cerveau",
                 "Creature/Accueil/ProfilCreature.swift",

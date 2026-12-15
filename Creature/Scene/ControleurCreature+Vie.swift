@@ -12,7 +12,7 @@ extension ControleurCreature {
         apparence.regarder(proche ? vers : CGVector(dx: physique.direction, dy: 0))
         apparence.marcher(cachette == nil && physique.estAuSol && physique.enMarche)
         if apparence.aUnePlanche {
-            let pose = poseChuteEvitee
+            let pose = poseChuteEvitee ?? posePlaneur ?? poseAttente
                 ?? Pose.choisir(mode: physique.mode, enMarche: physique.enMarche, sommeil: cerveau.sommeil,
                                 suspendue: cachette != nil && cachette?.plateforme == nil,
                                 pas: Int(maintenant * Reglages.changementsDePasParSeconde))
@@ -25,6 +25,7 @@ extension ControleurCreature {
         apparence.vivre(t: t, auRepos: !physique.enMarche)
         apparence.danser(cerveau.activite == .danser && comportement.surObjectif && cerveau.sommeil == .eveillee)
         chercherCoinSecret(t: t)
+        suivreAnimationAttente(t: t)
     }
 
     // MARK: - Coins secrets

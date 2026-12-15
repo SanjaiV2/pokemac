@@ -199,6 +199,19 @@ struct NettoyageTests {
         #expect(vues[0].grille == attendue(corps))
     }
 
+    @Test func unPetitSymboleDetacheResteAvecLaVueLaPlusProche() throws {
+        let corps = grille(largeur: 16, hauteur: 24, graine: 12)
+        let autre = grille(largeur: 16, hauteur: 24, graine: 13)
+        // Un symbole de 4 × 4 flotte à droite du premier corps, séparé de lui par une colonne vide.
+        let symbole = grille(largeur: 4, hauteur: 4, graine: 14).map { $0.map { $0 == .vide ? Pixel.corps(r: 20, v: 30, b: 40) : $0 } }
+        let vide = [Pixel](repeating: .vide, count: 5)
+        let premier = corps.enumerated().map { y, rangee in rangee + (y < 4 ? [.vide] + symbole[y] : vide) }
+        let vues = try nettoyer(planche(grilles: [premier, autre], echelle: 7, decalage: 3, bruit: 0, ecart: 8), vues: 2)
+        #expect(vues.count == 2)
+        #expect(vues[0].grille == attendue(premier))
+        #expect(vues[1].grille == attendue(autre))
+    }
+
     // MARK: - Robustesse
 
     @Test func desParasitesDansLesGrosPixelsNeFontPasChoisirUneToutePetiteTaille() throws {

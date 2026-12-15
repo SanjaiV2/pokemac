@@ -28,6 +28,14 @@ let planches: [(fichier: String, vues: [String])] = [
     ("manette", ["manette"]),
     // Le Bavard : une plume seule, qui tombe derrière lui.
     ("plume", ["plume"]),
+    // Animations d'attente propres à chaque espèce, et l'atterrissage plané du Bavard.
+    ("code", ["code1", "code2"]),
+    ("baille", ["baille1", "baille2"]),
+    ("lit", ["lit1", "lit2"]),
+    ("joue", ["joue1", "joue2"]),
+    ("victoire", ["victoire"]),
+    ("plane", ["plane"]),
+    ("atterrit", ["atterrit"]),
 ]
 let extensions = ["png", "webp", "jpg", "jpeg"]
 

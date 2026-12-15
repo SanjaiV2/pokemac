@@ -1,7 +1,16 @@
 {
   "hauteur": {
-    "reference": 48, "marche": 48, "assise": 36, "dort": 22,
-    "tombe": 50, "tenue": 60, "ramasse": 36
+    "reference": 48,
+    "marche": 48,
+    "assise": 36,
+    "dort": 22,
+    "tombe": 50,
+    "tenue": 60,
+    "ramasse": 36,
+    "joue": 48,
+    "victoire": 54
   },
-  "rogner": {"tenue": 11}
+  "rogner": {
+    "tenue": 11
+  }
 }

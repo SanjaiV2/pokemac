@@ -332,6 +332,25 @@ private func groupesDeColonnes(_ planche: [[Pixel]]) -> [Range<Int>] {
     return groupes
 }
 
+/// Un petit morceau détaché (un symbole qui flotte à côté du personnage) : au plus ce nombre de colonnes.
+private let largeurMorceau = 8
+
+/// Tant qu'il y a trop de groupes, rattache le plus étroit (s'il est assez petit) à son voisin le plus proche.
+private func regrouper(_ groupes: [Range<Int>], en attendues: Int) -> [Range<Int>] {
+    var groupes = groupes
+    while groupes.count > attendues, groupes.count > 1,
+          let i = groupes.indices.min(by: { groupes[$0].count < groupes[$1].count }),
+          groupes[i].count <= largeurMorceau {
+        let ecartGauche = i > 0 ? groupes[i].lowerBound - groupes[i - 1].upperBound : Int.max
+        let ecartDroite = i < groupes.count - 1 ? groupes[i + 1].lowerBound - groupes[i].upperBound : Int.max
+        let voisin = ecartGauche <= ecartDroite ? i - 1 : i + 1
+        let fusion = min(groupes[i].lowerBound, groupes[voisin].lowerBound)..<max(groupes[i].upperBound, groupes[voisin].upperBound)
+        groupes[min(i, voisin)] = fusion
+        groupes.remove(at: max(i, voisin))
+    }
+    return groupes
+}
+
 private func recadrer(_ planche: [[Pixel]], colonnes: Range<Int>) -> [[Pixel]] {
     let rangees = planche.indices.filter { y in colonnes.contains { !estVide(planche[y][$0]) } }
     return (rangees[0]...rangees[rangees.count - 1]).map { Array(planche[$0][colonnes]) }
@@ -382,7 +401,7 @@ public func nettoyer(_ image: CGImage, vues attendues: Int, ajustement: Ajusteme
     effacerFrangeVerte(&planche)
     rogner(&planche, rangees: ajustement.rognerHaut)
     effacerPetitesTaches(&planche)
-    let groupes = groupesDeColonnes(planche)
+    let groupes = regrouper(groupesDeColonnes(planche), en: attendues)
     guard groupes.count == attendues else {
         throw ErreurNettoyage.nombreDeVues(trouvees: groupes.count, attendues: attendues)
     }

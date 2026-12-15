@@ -7,6 +7,10 @@ enum Pose: String, CaseIterable, Sendable {
     case teleporte, rattrape
     /// La gameuse ramasse sa manette.
     case ramasse
+    /// Animations d'attente : le Codeur tape, le Rêveur s'étire et bâille, le Lecteur lit, la gameuse joue et gagne.
+    case code1, code2, baille1, baille2, lit1, lit2, joue1, joue2, victoire
+    /// Le phénix plane, ailes ouvertes, puis se pose en les déployant.
+    case plane, atterrit
 }
 
 extension Pose {
@@ -36,6 +40,7 @@ extension Pose {
         switch self {
         case .marche2: secours = [.marche1, .profil, .face]
         case .marche1: secours = [.profil, .face]
+        case .plane: secours = [.tombe, .face]
         default: secours = [.face]
         }
         return secours.first(where: disponibles.contains) ?? Pose.allCases.first(where: disponibles.contains)
