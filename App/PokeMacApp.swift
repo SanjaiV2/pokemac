@@ -11,6 +11,7 @@ struct PokeMacApp: App {
         MenuBarExtra("PokéMac", systemImage: "pawprint.fill") {
             MenuBarre(actions: delegue.actions)
         }
+        .menuBarExtraStyle(.window)
     }
 }
 
@@ -26,7 +27,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     private lazy var fiche = FenetreFiche(memoire: memoire)
     /// Les réglages de l'utilisateur (B), gardés d'un lancement à l'autre.
     private let reglages = ModeleReglages()
-    private lazy var fenetreReglages = FenetreReglages(modele: reglages)
+    private lazy var fenetreReglages = FenetreReglages(modele: reglages, modeleFiche: fiche.modele)
     /// Les capteurs de B : leurs événements vont au cerveau de la créature (sauf les familles de
     /// réactions coupées dans les réglages) et à la mémoire (toujours, pour des statistiques justes).
     private lazy var capteurs = CentraleCapteurs { [weak self] evenement in
@@ -53,7 +54,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         },
         ouvrirReglages: { [weak self] in self?.fenetreReglages.ouvrir() },
         quitter: { DelegueApp.quitter() },
-        outilsDeTest: outilsDeTest()
+        outilsDeTest: outilsDeTest(),
+        modeleFiche: fiche.modele
     )
 
     func applicationDidFinishLaunching(_ notification: Notification) {

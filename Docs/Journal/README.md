@@ -1,6 +1,7 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
 - [2026-12-17 — Génération des planches avec l'API Gemini (A)](2026-12-17-A-generer-images.md)
+- [2026-12-16 — Refonte du design de la fiche, des réglages et des menus (B)](2026-12-16-B-refont.md)
 - [2026-12-15 — Le Bavard s'attrape et descend plus vite, sans aura (A)](2026-12-15-A-bavard-prise.md)
 - [2026-12-15 — Nouveau design de l'accueil et des bulles (A)](2026-12-15-A-design-accueil.md)
 - [2026-12-15 — Animations propres à chaque espèce et phénix qui plane (A)](2026-12-15-A-animations-perso.md)
