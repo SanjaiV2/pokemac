@@ -34,7 +34,43 @@ struct Planche {
     /// Le dessin d'un objet d'activité (`Objet-<nom>.png` et sa lueur), nil s'il n'est pas dessiné.
     static func objetActivite(_ objet: ObjetActivite) -> (corps: CGImage, lueur: CGImage?)? {
         guard let corps = lireImage("Objet-\(objet.rawValue)") else { return nil }
-        return (corps, lireImage("Objet-\(objet.rawValue)-lueur"))
+        let lueur = lireImage("Objet-\(objet.rawValue)-lueur")
+        return (avecContour(corps, lueur: lueur) ?? corps, lueur)
+    }
+
+    /// L'image entourée d'un contour clair d'un pixel (autour du corps et de sa lueur), comme un autocollant.
+    static func avecContour(_ corps: CGImage, lueur: CGImage?) -> CGImage? {
+        let (l, h) = (corps.width, corps.height)
+        func pixels(_ image: CGImage?) -> [UInt8]? {
+            guard let image else { return nil }
+            var octets = [UInt8](repeating: 0, count: l * h * 4)
+            guard let contexte = CGContext(data: &octets, width: l, height: h, bitsPerComponent: 8, bytesPerRow: l * 4,
+                                           space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return nil }
+            contexte.draw(image, in: CGRect(x: 0, y: 0, width: l, height: h))
+            return octets
+        }
+        guard var octets = pixels(corps) else { return nil }
+        let lumiere = pixels(lueur)
+        let plein = (0..<(l * h)).map { octets[$0 * 4 + 3] > 0 || (lumiere?[$0 * 4 + 3] ?? 0) > 0 }
+        let c = Reglages.couleurContourObjet
+        for y in 0..<h {
+            for x in 0..<l where !plein[y * l + x] {
+                let voisin = (x > 0 && plein[y * l + x - 1]) || (x < l - 1 && plein[y * l + x + 1])
+                    || (y > 0 && plein[(y - 1) * l + x]) || (y < h - 1 && plein[(y + 1) * l + x])
+                guard voisin else { continue }
+                let i = (y * l + x) * 4
+                let a = Double(c.a) / 255
+                octets[i] = UInt8(Double(c.r) * a); octets[i + 1] = UInt8(Double(c.v) * a)
+                octets[i + 2] = UInt8(Double(c.b) * a); octets[i + 3] = c.a
+            }
+        }
+        return octets.withUnsafeMutableBytes { tampon in
+            CGContext(data: tampon.baseAddress, width: l, height: h, bitsPerComponent: 8, bytesPerRow: l * 4,
+                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .makeImage()
+        }
     }
 
     /// L'image réduite à son dessin (sans le vide de la grille autour), pour tourner autour de son centre.

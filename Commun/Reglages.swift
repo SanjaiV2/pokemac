@@ -27,6 +27,8 @@ enum Reglages {
     static let ecartObjetActivite: CGFloat = 14
     static let balancementObjetActivite: CGFloat = 0.12
     static let dureeBalancementObjet: TimeInterval = 0.8
+    /// Contour clair (1 pixel) autour des objets d'activité, pour les voir sur un fond d'écran sombre.
+    static let couleurContourObjet: (r: UInt8, v: UInt8, b: UInt8, a: UInt8) = (240, 238, 255, 230)
     /// Contente (pose `content`) après une caresse, en secondes.
     static let dureePoseContente: TimeInterval = 1.6
     /// Chute (en points) à partir de laquelle elle se réceptionne accroupie (pose `atterrit`).
@@ -224,6 +226,11 @@ enum Reglages {
     static let dureeVictoire: TimeInterval = 1.2
     /// Codeur : un symbole de code monte au-dessus de son clavier toutes les … s, pendant … s.
     static let intervalleSymbolesCode: TimeInterval = 0.35
+    /// Quand elle danse sur de la musique : une note s'envole toutes les … s.
+    static let intervalleNotes: TimeInterval = 0.6
+    /// Le phénix tenu dans la main : une braise monte toutes les … s, une plume se détache toutes les … s.
+    static let intervalleBraises: TimeInterval = 0.18
+    static let intervallePlumesTenu: TimeInterval = 0.7
     static let dureeSymboleCode: TimeInterval = 1.3
     /// 3 lancers en 20 secondes = elle a le tournis.
     static let nombreLancersRepetes = 3

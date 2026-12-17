@@ -24,6 +24,7 @@ extension ControleurCreature {
     func vivre(t: TimeInterval) {
         apparence.vivre(t: t, auRepos: !physique.enMarche)
         apparence.danser(cerveau.activite == .danser && comportement.surObjectif && cerveau.sommeil == .eveillee)
+        semerNotes()
         chercherCoinSecret(t: t)
         suivreAnimationAttente(t: t)
     }

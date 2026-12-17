@@ -51,7 +51,7 @@ final class ControleurCreature {
     var animationAttente: AnimationAttente?
     var debutAttente: TimeInterval?
     var prochaineAnimationAttente: TimeInterval = 0
-    var prochainSymboleCode: TimeInterval = 0
+    var prochainSymbole: TimeInterval = 0
     /// Effets laissés à un endroit de l'écran (éclair, éclats, plumes) : la zone de jeu bouge, eux restent.
     var effetsFixes: [(calque: CALayer, global: CGPoint)] = []
 
