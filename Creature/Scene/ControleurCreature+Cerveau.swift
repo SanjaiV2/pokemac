@@ -54,7 +54,7 @@ extension ControleurCreature {
         if cerveau.activite == .jouerBalle { return "⚽️" }
         guard comportement.surObjectif else { return nil }
         switch cerveau.activite {
-        case .taperClavier: return "⌨️"
+        case .taperClavier: return posesFrappe == nil ? "⌨️" : nil
         case .regarderPage: return "🔍"
         case .popcorn: return "🍿"
         case .danser: return "🎵"

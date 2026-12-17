@@ -15,6 +15,8 @@
   },
   "decaler": {
     "tenue2": 2,
-    "etourdie": -3
+    "etourdie": -3,
+    "frappe1": 3,
+    "frappe2": 8
   }
 }

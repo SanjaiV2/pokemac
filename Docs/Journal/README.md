@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-17 — Chaque perso tape au clavier à sa façon (A)](2026-12-17-A-frappe-perso.md)
 - [2026-12-17 — Animations générées avec Gemini pour les 5 persos (A)](2026-12-17-A-animations-gemini.md)
 - [2026-12-17 — Génération des planches avec l'API Gemini (A)](2026-12-17-A-generer-images.md)
 - [2026-12-16 — Refonte du design de la fiche, des réglages et des menus (B)](2026-12-16-B-refont.md)

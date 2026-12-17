@@ -43,6 +43,8 @@ final class ControleurCreature {
     /// les autres se réceptionnent accroupis après une chute.
     var vitessePlane: CGFloat?
     var atterritJusqua: TimeInterval = 0
+    /// Ses deux images quand elle tape au clavier (nil sans dessins : un emoji clavier à la place).
+    var posesFrappe: [Pose]?
     /// Contente (pose `content`) jusqu'à ce moment, après une caresse.
     var contenteJusqua: TimeInterval = 0
     /// L'animation d'attente de l'espèce (nil sans dessins pour elle), depuis quand elle la joue, la suivante.
@@ -90,6 +92,7 @@ final class ControleurCreature {
         let poses = Set(planche?.corps.keys ?? [:].keys)
         vitessePlane = poses.contains(.plane) ? Reglages.vitesseMaxPlane : nil
         animationAttente = AnimationAttente.pour(disponibles: poses)
+        posesFrappe = Pose.frappe(disponibles: poses)
         debutAttente = nil
         let (r, v, b) = profil.couleur.teinte.rvb
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
