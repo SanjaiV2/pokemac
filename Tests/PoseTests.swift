@@ -5,8 +5,8 @@ import Testing
 @Suite("Pose")
 struct PoseTests {
     func choisir(mode: ModeCorps = .auSol, enMarche: Bool = false, sommeil: NiveauSommeil = .eveillee,
-                 suspendue: Bool = false, pas: Int = 0) -> Pose {
-        Pose.choisir(mode: mode, enMarche: enMarche, sommeil: sommeil, suspendue: suspendue, pas: pas)
+                 suspendue: Bool = false, image: Int = 0) -> Pose {
+        Pose.choisir(mode: mode, enMarche: enMarche, sommeil: sommeil, suspendue: suspendue, image: image)
     }
 
     @Test func tenueAuCurseur() {
@@ -25,10 +25,40 @@ struct PoseTests {
         #expect(choisir(suspendue: true) == .tombe)
     }
 
-    @Test func marcheAlterneLesPas() {
-        #expect(choisir(enMarche: true, pas: 0) == .marche1)
-        #expect(choisir(enMarche: true, pas: 1) == .marche2)
-        #expect(choisir(enMarche: true, pas: 2) == .marche1)
+    @Test func marcheEnQuatreTemps() {
+        #expect((0..<5).map { choisir(enMarche: true, image: $0) } == [.marche1, .marche3, .marche2, .marche4, .marche1])
+    }
+
+    @Test func elleGigoteEnTombantEnGrimpantEtQuandOnLaTient() {
+        let pas = Reglages.imagesParPoseAgitee
+        #expect(choisir(mode: .enLAir, image: 0) == .tombe)
+        #expect(choisir(mode: .enLAir, image: pas) == .tombe2)
+        #expect(choisir(suspendue: true, image: pas) == .tombe2)
+        #expect(choisir(mode: .grimpe(xMur: 0, yCible: 0, cible: .fenetre(id: 1)), image: pas) == .dos2)
+        #expect(choisir(mode: .tenue, image: Reglages.imagesParPoseTenue) == .tenue2)
+    }
+
+    @Test func assiseElleTourneLaTeteDeTempsEnTemps() {
+        let cycle = Reglages.imagesCycleAssise
+        #expect(choisir(sommeil: .assise, image: 0) == .assise)
+        #expect(choisir(sommeil: .assise, image: cycle - 1) == .assise2)
+        #expect(choisir(sommeil: .assise, image: cycle) == .assise)
+        let poses = (0..<cycle).map { choisir(sommeil: .assise, image: $0) }
+        #expect(poses.filter { $0 == .assise2 }.count == Reglages.imagesRegardAssise)
+    }
+
+    @Test func sansImageIntermediaireLaPoseDeBaseReste() {
+        let base: Set<Pose> = [.face, .marche1, .marche2, .dos, .tombe, .tenue]
+        #expect(Pose.marche3.repli(disponibles: base) == .marche1)
+        #expect(Pose.marche4.repli(disponibles: base) == .marche2)
+        #expect(Pose.dos2.repli(disponibles: base) == .dos)
+        #expect(Pose.tombe2.repli(disponibles: base) == .tombe)
+        #expect(Pose.tenue2.repli(disponibles: base) == .tenue)
+        #expect(Pose.marche4.repli(disponibles: [.face]) == .face)
+        #expect(Pose.assise2.repli(disponibles: base.union([.assise])) == .assise)
+        #expect(Pose.content.repli(disponibles: base) == .face)
+        #expect(Pose.etourdie.repli(disponibles: base) == .face)
+        #expect(Pose.tenue2.base == .tenue && Pose.marche4.base == .marche1 && Pose.assise2.base == .assise)
     }
 
     @Test func arreteeSelonLeSommeil() {
@@ -66,7 +96,7 @@ struct PoseTests {
 
     @Test func deProfilSeulementPourLesPosesDeCote() {
         let deCote = Pose.allCases.filter(\.deProfil)
-        #expect(Set(deCote) == [.profil, .marche1, .marche2])
+        #expect(Set(deCote) == [.profil, .marche1, .marche2, .marche3, .marche4])
     }
 
     @Test func infosPlancheDecodeLeJSONDeLOutil() throws {

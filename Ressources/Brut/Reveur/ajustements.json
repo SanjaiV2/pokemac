@@ -3,5 +3,12 @@
     "assise": 40,
     "tenue": 56,
     "baille": 48
+  },
+  "decaler": {
+    "dos2": -1,
+    "tombe2": -2,
+    "tenue2": 3,
+    "content": -2,
+    "atterrit": 1
   }
 }

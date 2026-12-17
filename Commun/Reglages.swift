@@ -10,8 +10,19 @@ enum Reglages {
     static let imagesParSeconde = 60
     /// Images par seconde quand elle marche tranquillement ou reste sur place.
     static let imagesParSecondeCalme = 30
-    /// Changements de pas par seconde quand elle marche (alternance des poses marche1 et marche2).
-    static let changementsDePasParSeconde: Double = 4
+    /// Images d'animation par seconde : la marche en 4 temps (marche1, marche3, marche2, marche4).
+    static let imagesDeMarcheParSeconde: Double = 8
+    /// Images d'animation tenues par chaque pose quand elle gigote en tombant ou grimpe (tombe ↔ tombe2, dos ↔ dos2).
+    static let imagesParPoseAgitee = 2
+    /// Pareil quand on la tient (tenue ↔ tenue2) : elle se débat un peu moins vite.
+    static let imagesParPoseTenue = 3
+    /// Assise, elle tourne la tête (assise2) pendant `imagesRegardAssise` images toutes les `imagesCycleAssise`.
+    static let imagesCycleAssise = 48
+    static let imagesRegardAssise = 12
+    /// Contente (pose `content`) après une caresse, en secondes.
+    static let dureePoseContente: TimeInterval = 1.6
+    /// Chute (en points) à partir de laquelle elle se réceptionne accroupie (pose `atterrit`).
+    static let hauteurReception: CGFloat = 60
     /// Taille d'un pixel des dessins, en points (1 : pixels nets, 2 pixels d'écran Retina chacun).
     static let pointsParPixelDessin: CGFloat = 1
     /// Côté des pupilles carrées posées sur les dessins, en pixels de dessin.

@@ -39,9 +39,12 @@ final class ControleurCreature {
     /// Le phénix : sa plume (nil si l'espèce n'en a pas) et le moment de la prochaine.
     var imagePlume: CGImage?
     var prochainePlume: TimeInterval = 0
-    /// Le phénix plane (s'il a un dessin `plane`) et garde ses ailes déployées un instant en se posant.
+    /// Le phénix plane (s'il a un dessin `plane`) et garde ses ailes déployées un instant en se posant ;
+    /// les autres se réceptionnent accroupis après une chute.
     var vitessePlane: CGFloat?
     var atterritJusqua: TimeInterval = 0
+    /// Contente (pose `content`) jusqu'à ce moment, après une caresse.
+    var contenteJusqua: TimeInterval = 0
     /// L'animation d'attente de l'espèce (nil sans dessins pour elle), depuis quand elle la joue, la suivante.
     var animationAttente: AnimationAttente?
     var debutAttente: TimeInterval?
@@ -202,6 +205,9 @@ final class ControleurCreature {
             Son.cri.jouer()
         case .atterrissage(let hauteur):
             if hauteur > 20 { apparence.ecraser(force: hauteur / Reglages.hauteurEtourdie) }
+            if hauteur > Reglages.hauteurReception {
+                atterritJusqua = max(atterritJusqua, maintenant + Reglages.dureeAtterrissage)
+            }
         case .etourdie:
             apparence.ecraser(force: 1)
             apparence.montrerEtoiles(true)

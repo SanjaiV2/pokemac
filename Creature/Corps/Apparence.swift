@@ -576,8 +576,8 @@ extension Apparence {
     /// La pose à montrer (remplacée par une autre si elle n'est pas dessinée). Ne fait rien
     /// si la pose et le sens n'ont pas changé : l'image n'est remplacée qu'au besoin.
     func montrer(_ pose: Pose, versLaDroite: Bool) {
-        // « Réduire les animations » : pas d'alternance des pas (lu seulement pendant marche2).
-        let pose = pose == .marche2 && animationsReduites ? .marche1 : pose
+        // « Réduire les animations » : une seule image par pose (pas d'alternance des pas, de gigotement).
+        let pose = animationsReduites ? pose.base : pose
         habit?.montrer(pose, versLaDroite: versLaDroite)
     }
 

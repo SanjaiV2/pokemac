@@ -12,5 +12,13 @@
   },
   "rogner": {
     "tenue": 12
+  },
+  "decaler": {
+    "marche3": -1,
+    "tombe2": -2,
+    "tenue2": 3,
+    "content": -2,
+    "etourdie": 4,
+    "atterrit": -1
   }
 }

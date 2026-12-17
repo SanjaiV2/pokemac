@@ -13,24 +13,33 @@ enum Pose: String, CaseIterable, Sendable {
     case chante
     /// Le phénix plane, ailes ouvertes, puis se pose en les déployant.
     case plane, atterrit
+    /// Images intermédiaires : la marche en 4 temps, l'escalade, la chute et la prise animées.
+    case marche3, marche4, dos2, tombe2, tenue2
+    /// Assise, elle tourne la tête de temps en temps.
+    case assise2
+    /// Réactions : contente quand on la caresse, sonnée après une grosse chute.
+    case content, etourdie
 }
 
 extension Pose {
     /// La pose selon l'état. Priorité : tenue > suspendue > en l'air > grimpe > marche > sommeil.
-    /// `pas` compte les changements de pas (pair = marche1, impair = marche2).
+    /// `image` compte les images d'animation (`Reglages.imagesDeMarcheParSeconde` par seconde).
     static func choisir(mode: ModeCorps, enMarche: Bool, sommeil: NiveauSommeil,
-                        suspendue: Bool, pas: Int) -> Pose {
-        if mode == .tenue { return .tenue }
-        if suspendue { return .tombe }
+                        suspendue: Bool, image: Int) -> Pose {
+        let agitee = (image / Reglages.imagesParPoseAgitee) % 2 == 1
+        if mode == .tenue { return (image / Reglages.imagesParPoseTenue) % 2 == 1 ? .tenue2 : .tenue }
+        if suspendue { return agitee ? .tombe2 : .tombe }
         switch mode {
-        case .enLAir: return .tombe
-        case .grimpe: return .dos
+        case .enLAir: return agitee ? .tombe2 : .tombe
+        case .grimpe: return agitee ? .dos2 : .dos
         case .auSol, .tenue: break
         }
-        if enMarche { return pas % 2 == 0 ? .marche1 : .marche2 }
+        if enMarche { return [Pose.marche1, .marche3, .marche2, .marche4][image % 4] }
         switch sommeil {
         case .dort, .allongee: return .dort
-        case .assise: return .assise
+        case .assise:
+            let regarde = image % Reglages.imagesCycleAssise >= Reglages.imagesCycleAssise - Reglages.imagesRegardAssise
+            return regarde ? .assise2 : .assise
         case .eveillee: return .face
         }
     }
@@ -43,6 +52,9 @@ extension Pose {
         case .marche2: secours = [.marche1, .profil, .face]
         case .marche1: secours = [.profil, .face]
         case .plane: secours = [.tombe, .face]
+        // Sans image intermédiaire, la pose de base reste affichée : l'animation est celle d'avant.
+        case .marche4: return Pose.marche2.repli(disponibles: disponibles)
+        case .marche3, .dos2, .tombe2, .tenue2, .assise2: return base.repli(disponibles: disponibles)
         default: secours = [.face]
         }
         return secours.first(where: disponibles.contains) ?? Pose.allCases.first(where: disponibles.contains)
@@ -50,7 +62,19 @@ extension Pose {
 
     /// Les poses vues de côté, à retourner quand elle va vers la gauche.
     var deProfil: Bool {
-        self == .profil || self == .marche1 || self == .marche2
+        [.profil, .marche1, .marche2, .marche3, .marche4].contains(self)
+    }
+
+    /// La pose sans son animation : l'image fixe quand les animations sont réduites.
+    var base: Pose {
+        switch self {
+        case .marche2, .marche3, .marche4: .marche1
+        case .dos2: .dos
+        case .tombe2: .tombe
+        case .tenue2: .tenue
+        case .assise2: .assise
+        default: self
+        }
     }
 }
 

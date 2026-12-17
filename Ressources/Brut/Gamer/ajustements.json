@@ -12,5 +12,9 @@
   },
   "rogner": {
     "tenue": 11
+  },
+  "decaler": {
+    "tenue2": 2,
+    "etourdie": -3
   }
 }
