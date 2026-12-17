@@ -73,7 +73,9 @@ func executer() async throws {
     requete.timeoutInterval = 300
     requete.setValue("application/json", forHTTPHeaderField: "Content-Type")
     requete.setValue(cle, forHTTPHeaderField: "x-goog-api-key")
-    requete.httpBody = try corpsRequete(prompt: prompt, images: images, format: format)
+    // La planche « reference » d'une espèce qui n'en a pas encore : un nouveau perso, dans le style des images jointes.
+    let nouveau = planche == "reference" && !references.isEmpty
+    requete.httpBody = try corpsRequete(prompt: prompt, images: images, format: format, nouveauPersonnage: nouveau)
 
     print("\(espece)/\(planche) : génération avec \(modele.rawValue), \(images.count) image(s) jointe(s)…")
     let (donnees, _) = try await URLSession.shared.data(for: requete)

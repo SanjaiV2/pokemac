@@ -15,6 +15,16 @@ Several frames: side by side in one row, same size, well separated, feet on the 
 Flat pure green background (#00FF00), no shadow, no ground, no text, no frame numbers. No green on the character.
 """
 
+/// Les règles pour dessiner un nouveau personnage (sa référence) : le style des autres, pas leur dessin.
+public let reglesNouveauPersonnage = """
+A new original character, NOT the character of the attached image: only use the same pixel art style, \
+outline, shading and pixel size as the attached image. \
+Pixel art, every pixel a clean visible square, sharp edges, no anti-aliasing, no gradients, no blur. \
+1-pixel dark outline. Its glowing parts stay flat bright cyan (#00E5FF), the only cyan. \
+Several frames: side by side in one row, same size, well separated, feet on the same line. \
+Flat pure green background (#00FF00), no shadow, no ground, no text, no frame numbers. No green on the character.
+"""
+
 public enum Modele: String, CaseIterable, Sendable {
     /// Le plus fidèle au personnage de référence (par défaut).
     case pro = "gemini-3-pro-image"
@@ -69,8 +79,10 @@ public func lireCle(environnement: [String: String], contenuEnv: String?) -> Str
 }
 
 /// Le corps JSON de `generateContent` : le prompt suivi des règles de style, puis les images jointes.
-public func corpsRequete(prompt: String, images: [ImageJointe], format: String) throws -> Data {
-    var parties: [[String: Any]] = [["text": prompt + "\n\n" + reglesDeStyle]]
+/// `nouveauPersonnage` : la référence d'un nouveau perso (les images jointes ne donnent que le style).
+public func corpsRequete(prompt: String, images: [ImageJointe], format: String, nouveauPersonnage: Bool = false) throws -> Data {
+    let regles = nouveauPersonnage ? reglesNouveauPersonnage : reglesDeStyle
+    var parties: [[String: Any]] = [["text": prompt + "\n\n" + regles]]
     for image in images {
         parties.append(["inlineData": ["mimeType": image.typeMime, "data": image.octets.base64EncodedString()]])
     }

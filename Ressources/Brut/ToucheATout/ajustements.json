@@ -1,0 +1,11 @@
+{
+  "hauteur": {
+    "reference": 48,
+    "tombe": 42
+  },
+  "decaler": {
+    "assise": -2,
+    "marche1": -1,
+    "marche2": -1
+  }
+}

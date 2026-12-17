@@ -25,6 +25,13 @@ struct GenerationTests {
         #expect((config["imageConfig"] as? [String: String])?["aspectRatio"] == "16:9")
     }
 
+    @Test func unNouveauPersoNePrendQueLeStyle() throws {
+        let corps = try corpsRequete(prompt: "a fox", images: [], format: "16:9", nouveauPersonnage: true)
+        let texte = try #require(String(data: corps, encoding: .utf8))
+        #expect(texte.contains("NOT the character of the attached image"))
+        #expect(!texte.contains("Same character as the attached reference image"))
+    }
+
     @Test func lImageDeLaReponseEstRelue() throws {
         let reponse = """
         {"candidates":[{"content":{"parts":[{"text":"Voici"},{"inlineData":{"mimeType":"image/png","data":"\(Data([9, 8]).base64EncodedString())"}}]}}]}
