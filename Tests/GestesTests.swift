@@ -21,6 +21,15 @@ struct GestesTests {
         #expect(!d.capte)
     }
 
+    @Test func invisibleElleNeSAttrapePas() {
+        var d = DetecteurGestes()
+        for i in 0...10 {
+            let gestes = d.observer(souris: dessus, boutonAppuye: i > 5, creature: .null, enLAir: true, temps: 1 + Double(i) * 0.1)
+            #expect(gestes.isEmpty)
+        }
+        #expect(!d.capte)
+    }
+
     @Test func enLAirElleSAttrapeVite() {
         var d = DetecteurGestes()
         _ = d.observer(souris: dessus, boutonAppuye: false, creature: creature, enLAir: true, temps: 1)
