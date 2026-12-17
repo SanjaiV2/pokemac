@@ -22,7 +22,9 @@ extension ControleurCreature {
             physique.suivre(CGPoint(x: souris.x, y: souris.y - Reglages.tailleCreature - 2))
         }
 
-        let detectes = gestes.observer(souris: souris, boutonAppuye: bouton, creature: cadreCreature,
+        // Pendant la téléportation ou le respawn, elle est (en partie) invisible : on ne peut pas l'attraper.
+        let attrapable = chuteEvitee == nil ? cadreCreature : .null
+        let detectes = gestes.observer(souris: souris, boutonAppuye: bouton, creature: attrapable,
                                        enLAir: physique.mode == .enLAir, temps: t)
         fenetres.capter(gestes.capte)
         detectes.forEach { traiter($0, souris: souris, t: t) }
