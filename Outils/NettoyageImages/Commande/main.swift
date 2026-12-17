@@ -50,6 +50,8 @@ let planches: [(fichier: String, vues: [String])] = [
     // Elle tape au clavier quand on code (le Codeur a déjà code1 / code2).
     ("frappe1", ["frappe1"]),
     ("frappe2", ["frappe2"]),
+    // Les objets des activités (espèce « Objet »), dans cet ordre de gauche à droite.
+    ("activites", ["loupe", "popcorn", "musique", "lettre", "palette", "crayon", "manette", "casque"]),
 ]
 let extensions = ["png", "webp", "jpg", "jpeg"]
 

@@ -31,6 +31,12 @@ struct Planche {
         return Planche(corps: corps, lueur: lueur, yeux: yeux(nom), objet: objet, plume: lireImage("\(nom)-plume").flatMap(rognee))
     }
 
+    /// Le dessin d'un objet d'activité (`Objet-<nom>.png` et sa lueur), nil s'il n'est pas dessiné.
+    static func objetActivite(_ objet: ObjetActivite) -> (corps: CGImage, lueur: CGImage?)? {
+        guard let corps = lireImage("Objet-\(objet.rawValue)") else { return nil }
+        return (corps, lireImage("Objet-\(objet.rawValue)-lueur"))
+    }
+
     /// L'image réduite à son dessin (sans le vide de la grille autour), pour tourner autour de son centre.
     static func rognee(_ image: CGImage) -> CGImage? {
         let largeur = image.width

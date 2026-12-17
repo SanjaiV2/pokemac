@@ -21,6 +21,12 @@ enum Reglages {
     static let imagesRegardAssise = 12
     /// Images d'animation tenues par chaque pose quand elle tape au clavier (frappe1 ↔ frappe2).
     static let imagesParFrappe = 2
+    /// Pareil pour les autres activités (le Lecteur lit, la gameuse joue) : plus calme.
+    static let imagesParPoseActivite = 6
+    /// L'objet d'activité dessiné (loupe, popcorn…) : distance à côté d'elle, balancement (radians) et sa durée.
+    static let ecartObjetActivite: CGFloat = 14
+    static let balancementObjetActivite: CGFloat = 0.12
+    static let dureeBalancementObjet: TimeInterval = 0.8
     /// Contente (pose `content`) après une caresse, en secondes.
     static let dureePoseContente: TimeInterval = 1.6
     /// Chute (en points) à partir de laquelle elle se réceptionne accroupie (pose `atterrit`).

@@ -18,7 +18,7 @@ final class Apparence {
     private var grise = false
     private var pale = false
     private var accessoireCalque: Calque?
-    private var accessoireActuel: String?
+    private var accessoireActuel: Accessoire?
     private var postureActuelle = NiveauSommeil.eveillee
     private let yeux = [Calque(), Calque()]
     private let pupilles = [Calque(), Calque()]
@@ -333,17 +333,69 @@ final class Apparence {
         yeux.forEach { $0.transform = niveau == .dort ? CATransform3DMakeScale(1, 0.12, 1) : CATransform3DIdentity }
     }
 
-    /// Un petit objet à côté d'elle (emoji provisoire), ou rien.
-    func accessoire(_ texte: String?) {
-        guard texte != accessoireActuel else { return }
-        accessoireActuel = texte
+    /// Un petit objet à côté d'elle (le dessin de son activité, sinon un emoji), ou rien.
+    func accessoire(_ accessoire: Accessoire?) {
+        guard accessoire != accessoireActuel else { return }
+        accessoireActuel = accessoire
         accessoireCalque?.removeFromSuperlayer()
         accessoireCalque = nil
-        guard let texte else { return }
-        let calque = Dessin.calque(image: Dessin.symbole(texte, taille: 18))
-        calque.position = texte == "💤" ? CGPoint(x: taille * 0.85, y: taille * 0.9) : CGPoint(x: taille + 8, y: taille * 0.35)
+        let calque: Calque
+        switch accessoire {
+        case nil: return
+        case .objet(let objet):
+            if let dessin = Planche.objetActivite(objet) {
+                calque = calqueObjet(dessin)
+            } else {
+                calque = calqueEmoji(objet.emoji)
+            }
+        case .emoji(let texte):
+            calque = calqueEmoji(texte)
+        }
         racine.addSublayer(calque)
         accessoireCalque = calque
+    }
+
+    private func calqueEmoji(_ texte: String) -> Calque {
+        let calque = Dessin.calque(image: Dessin.symbole(texte, taille: 18))
+        calque.position = texte == "💤" ? CGPoint(x: taille * 0.85, y: taille * 0.9) : CGPoint(x: taille + 8, y: taille * 0.35)
+        return calque
+    }
+
+    /// L'objet posé au sol à côté d'elle (ses parties lumineuses dans sa teinte), qui se balance doucement.
+    private func calqueObjet(_ dessin: (corps: CGImage, lueur: CGImage?)) -> Calque {
+        let echelle = Reglages.pointsParPixelDessin
+        let cadre = CGRect(x: 0, y: 0, width: CGFloat(dessin.corps.width) * echelle, height: CGFloat(dessin.corps.height) * echelle)
+        let calque = Calque()
+        calque.bounds = cadre
+        calque.anchorPoint = CGPoint(x: 0.5, y: 0)
+        calque.position = CGPoint(x: taille + Reglages.ecartObjetActivite, y: 0)
+        let corps = Calque()
+        corps.frame = cadre
+        corps.contents = dessin.corps
+        corps.magnificationFilter = .nearest
+        calque.addSublayer(corps)
+        if let lueur = dessin.lueur {
+            let lumiere = Calque()
+            lumiere.frame = cadre
+            lumiere.backgroundColor = teinte.cgColor
+            let masque = Calque()
+            masque.frame = cadre
+            masque.contents = lueur
+            masque.magnificationFilter = .nearest
+            lumiere.mask = masque
+            calque.addSublayer(lumiere)
+        }
+        if !animationsReduites {
+            let balance = CABasicAnimation(keyPath: "transform.rotation.z")
+            balance.fromValue = -Reglages.balancementObjetActivite
+            balance.toValue = Reglages.balancementObjetActivite
+            balance.duration = Reglages.dureeBalancementObjet
+            balance.autoreverses = true
+            balance.repeatCount = .infinity
+            balance.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            calque.add(balance, forKey: "balance")
+        }
+        return calque
     }
 
     /// Trois étoiles qui tournent au-dessus de la tête (étourdie, tournis).

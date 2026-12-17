@@ -35,14 +35,15 @@ extension ControleurCreature {
         return pose
     }
 
-    /// Quand on code et qu'elle est près de la fenêtre active : elle tape au clavier à sa façon
-    /// (le chat piétine, le Lecteur tape sur son portable, le phénix picore les touches…).
-    var poseFrappe: Pose? {
-        guard let poses = posesFrappe, cerveau.activite == .taperClavier, comportement.surObjectif,
-              cerveau.sommeil == .eveillee, physique.estAuSol, !physique.enMarche
+    /// Près de la fenêtre active, l'activité à sa façon : elle tape au clavier (le chat piétine, le Lecteur
+    /// tape sur son portable, le phénix picore), le Lecteur lit, la gameuse joue, elle s'assoit pour le popcorn.
+    var poseActivite: Pose? {
+        guard comportement.surObjectif, cerveau.sommeil == .eveillee, physique.estAuSol, !physique.enMarche,
+              let pose = ActiviteDessinee.pour(cerveau.activite, disponibles: posesDisponibles)?
+                  .pose(image: Int(maintenant * Reglages.imagesDeMarcheParSeconde))
         else { return nil }
-        semerSymboleCode()
-        return poses[Int(maintenant * Reglages.imagesDeMarcheParSeconde) / Reglages.imagesParFrappe % 2]
+        if cerveau.activite == .taperClavier { semerSymboleCode() }
+        return pose
     }
 
     private func semerSymboleCode() {
