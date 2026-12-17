@@ -19,6 +19,8 @@ enum Reglages {
     /// Assise, elle tourne la tête (assise2) pendant `imagesRegardAssise` images toutes les `imagesCycleAssise`.
     static let imagesCycleAssise = 48
     static let imagesRegardAssise = 12
+    /// Images d'animation tenues par chaque pose quand elle tape au clavier (frappe1 ↔ frappe2).
+    static let imagesParFrappe = 2
     /// Contente (pose `content`) après une caresse, en secondes.
     static let dureePoseContente: TimeInterval = 1.6
     /// Chute (en points) à partir de laquelle elle se réceptionne accroupie (pose `atterrit`).

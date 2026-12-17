@@ -47,6 +47,9 @@ let planches: [(fichier: String, vues: [String])] = [
     ("content", ["content"]),
     ("etourdie", ["etourdie"]),
     ("assise2", ["assise2"]),
+    // Elle tape au clavier quand on code (le Codeur a déjà code1 / code2).
+    ("frappe1", ["frappe1"]),
+    ("frappe2", ["frappe2"]),
 ]
 let extensions = ["png", "webp", "jpg", "jpeg"]
 

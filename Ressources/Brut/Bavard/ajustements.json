@@ -6,6 +6,8 @@
     "atterrit": 44
   },
   "decaler": {
-    "chante": 3
+    "chante": 3,
+    "frappe1": -1,
+    "frappe2": -2
   }
 }

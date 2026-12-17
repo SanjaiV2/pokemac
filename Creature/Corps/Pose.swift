@@ -19,6 +19,8 @@ enum Pose: String, CaseIterable, Sendable {
     case assise2
     /// Réactions : contente quand on la caresse, sonnée après une grosse chute.
     case content, etourdie
+    /// Elle tape au clavier quand on code (le Codeur, lui, a code1 / code2).
+    case frappe1, frappe2
 }
 
 extension Pose {
@@ -65,6 +67,13 @@ extension Pose {
         [.profil, .marche1, .marche2, .marche3, .marche4].contains(self)
     }
 
+    /// Les deux images de l'espèce qui tape au clavier (les siennes, sinon celles du Codeur), nil sans dessins.
+    static func frappe(disponibles: Set<Pose>) -> [Pose]? {
+        if disponibles.isSuperset(of: [.frappe1, .frappe2]) { return [.frappe1, .frappe2] }
+        if disponibles.isSuperset(of: [.code1, .code2]) { return [.code1, .code2] }
+        return nil
+    }
+
     /// La pose sans son animation : l'image fixe quand les animations sont réduites.
     var base: Pose {
         switch self {
@@ -73,6 +82,7 @@ extension Pose {
         case .tombe2: .tombe
         case .tenue2: .tenue
         case .assise2: .assise
+        case .frappe2: .frappe1
         default: self
         }
     }

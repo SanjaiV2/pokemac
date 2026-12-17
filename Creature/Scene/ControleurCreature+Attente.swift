@@ -1,7 +1,7 @@
 import AppKit
 
 /// Ce qui est propre à chaque espèce quand elle ne fait rien (le Codeur tape, le Rêveur bâille,
-/// le Lecteur lit, la gameuse joue) et l'atterrissage plané du phénix.
+/// le Lecteur lit, la gameuse joue), quand on code (chacune tape à sa façon) et l'atterrissage plané du phénix.
 extension ControleurCreature {
     // MARK: - Animation d'attente
 
@@ -33,6 +33,16 @@ extension ControleurCreature {
         guard let debut = debutAttente, let pose = animationAttente?.pose(a: maintenant - debut) else { return nil }
         if pose == .code1 || pose == .code2 { semerSymboleCode() }
         return pose
+    }
+
+    /// Quand on code et qu'elle est près de la fenêtre active : elle tape au clavier à sa façon
+    /// (le chat piétine, le Lecteur tape sur son portable, le phénix picore les touches…).
+    var poseFrappe: Pose? {
+        guard let poses = posesFrappe, cerveau.activite == .taperClavier, comportement.surObjectif,
+              cerveau.sommeil == .eveillee, physique.estAuSol, !physique.enMarche
+        else { return nil }
+        semerSymboleCode()
+        return poses[Int(maintenant * Reglages.imagesDeMarcheParSeconde) / Reglages.imagesParFrappe % 2]
     }
 
     private func semerSymboleCode() {

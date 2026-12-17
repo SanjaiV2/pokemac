@@ -47,6 +47,13 @@ struct PoseTests {
         #expect(poses.filter { $0 == .assise2 }.count == Reglages.imagesRegardAssise)
     }
 
+    @Test func chaqueEspeceTapeASaFacon() {
+        #expect(Pose.frappe(disponibles: [.face, .frappe1, .frappe2, .code1, .code2]) == [.frappe1, .frappe2])
+        #expect(Pose.frappe(disponibles: [.face, .code1, .code2]) == [.code1, .code2])
+        #expect(Pose.frappe(disponibles: [.face, .frappe1]) == nil)
+        #expect(Pose.frappe2.base == .frappe1)
+    }
+
     @Test func sansImageIntermediaireLaPoseDeBaseReste() {
         let base: Set<Pose> = [.face, .marche1, .marche2, .dos, .tombe, .tenue]
         #expect(Pose.marche3.repli(disponibles: base) == .marche1)
