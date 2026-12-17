@@ -1,14 +1,16 @@
-// La fenêtre de réglages : une seule à la fois, ramenée au premier plan si elle est déjà ouverte.
+// La fenêtre de réglages : large panneau de contrôle sans défilement, cohérent avec l'accueil.
 
 import AppKit
 import SwiftUI
 
 final class FenetreReglages {
     let modele: ModeleReglages
+    let modeleFiche: ModeleFiche?
     private var fenetre: NSWindow?
 
-    init(modele: ModeleReglages) {
+    init(modele: ModeleReglages, modeleFiche: ModeleFiche? = nil) {
         self.modele = modele
+        self.modeleFiche = modeleFiche
     }
 
     func ouvrir() {
@@ -26,15 +28,15 @@ final class FenetreReglages {
 
     private func creerFenetre() -> NSWindow {
         let fenetre = NSWindow(
-            contentRect: CGRect(x: 0, y: 0, width: ReglagesPreferences.largeurFenetre, height: ReglagesPreferences.hauteurFenetre),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            contentRect: CGRect(origin: .zero, size: VueReglages.taille),
+            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         fenetre.title = "Réglages de PokéMac"
         fenetre.isReleasedWhenClosed = false
-        fenetre.minSize = CGSize(width: 400, height: 420)
-        fenetre.contentView = NSHostingView(rootView: VueReglages(modele: modele))
+        StyleNuit.configurerFenetre(fenetre, taille: VueReglages.taille)
+        fenetre.contentView = StyleNuit.contenu(VueReglages(modele: modele, modeleFiche: modeleFiche))
         return fenetre
     }
 }

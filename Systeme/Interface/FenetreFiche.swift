@@ -30,15 +30,15 @@ final class FenetreFiche {
 
     private func creerFenetre() -> NSWindow {
         let fenetre = NSWindow(
-            contentRect: CGRect(x: 0, y: 0, width: ReglagesFiche.largeur, height: ReglagesFiche.hauteur),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            contentRect: CGRect(origin: .zero, size: VueFiche.taille),
+            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         fenetre.title = "Fiche"
         fenetre.isReleasedWhenClosed = false
-        fenetre.minSize = CGSize(width: 360, height: 400)
-        fenetre.contentView = NSHostingView(rootView: VueFiche(modele: modele))
+        StyleNuit.configurerFenetre(fenetre, taille: VueFiche.taille)
+        fenetre.contentView = StyleNuit.contenu(VueFiche(modele: modele))
         return fenetre
     }
 
