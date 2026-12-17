@@ -9,6 +9,8 @@ enum Pose: String, CaseIterable, Sendable {
     case ramasse
     /// Animations d'attente : le Codeur tape, le Rêveur s'étire et bâille, le Lecteur lit, la gameuse joue et gagne.
     case code1, code2, baille1, baille2, lit1, lit2, joue1, joue2, victoire
+    /// Le Bavard chante, bec ouvert (en alternance avec sa pose de face).
+    case chante
     /// Le phénix plane, ailes ouvertes, puis se pose en les déployant.
     case plane, atterrit
 }
