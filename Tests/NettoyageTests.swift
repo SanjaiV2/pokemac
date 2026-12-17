@@ -85,9 +85,10 @@ struct NettoyageTests {
     }
 
     /// Ce que `nettoyer` doit donner : le dessin recadré, posé en bas au centre de `tailleGrille` × `tailleGrille`.
-    private func attendue(_ g: [[Pixel]]) -> Grille {
+    /// `x0` : colonne où commence le dessin (par défaut, centré).
+    private func attendue(_ g: [[Pixel]], x0 depart: Int? = nil) -> Grille {
         var pixels = [Pixel](repeating: .vide, count: tailleGrille * tailleGrille)
-        let x0 = (tailleGrille - g[0].count) / 2
+        let x0 = depart ?? (tailleGrille - g[0].count) / 2
         let y0 = tailleGrille - g.count
         for (y, rangee) in g.enumerated() {
             for (x, pixel) in rangee.enumerated() { pixels[(y0 + y) * tailleGrille + x0 + x] = pixel }
@@ -208,8 +209,15 @@ struct NettoyageTests {
         let premier = corps.enumerated().map { y, rangee in rangee + (y < 4 ? [.vide] + symbole[y] : vide) }
         let vues = try nettoyer(planche(grilles: [premier, autre], echelle: 7, decalage: 3, bruit: 0, ecart: 8), vues: 2)
         #expect(vues.count == 2)
-        #expect(vues[0].grille == attendue(premier))
+        // C'est le corps (16 colonnes) qui est centré, pas le corps et son symbole.
+        #expect(vues[0].grille == attendue(premier, x0: (tailleGrille - 16) / 2))
         #expect(vues[1].grille == attendue(autre))
+    }
+
+    @Test func unDecalageDeplaceLeDessinDansLaGrille() throws {
+        let dessin = grille(largeur: 16, hauteur: 24, graine: 15)
+        let vues = try nettoyer(planche(grilles: [dessin], echelle: 7, decalage: 3, bruit: 0), vues: 1, ajustement: Ajustement(decalage: 3))
+        #expect(vues[0].grille == attendue(dessin, x0: (tailleGrille - 16) / 2 + 3))
     }
 
     // MARK: - Robustesse
@@ -250,7 +258,7 @@ struct NettoyageTests {
         let grilles = Array(troisGrilles.prefix(2))
         let point: [[Pixel]] = [[.corps(r: 12, v: 19, b: 35)]]
         let vues = try nettoyer(planche(grilles: [grilles[0], point, grilles[1]], echelle: 7, decalage: 3, bruit: 0), vues: 2)
-        #expect(vues.map(\.grille) == grilles.map(attendue))
+        #expect(vues.map(\.grille) == grilles.map { attendue($0) })
     }
 
     @Test func unFondEnDegradeNeLaisseAucunPixelVert() throws {

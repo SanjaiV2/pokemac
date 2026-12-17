@@ -48,10 +48,14 @@ public struct Ajustement: Equatable, Sendable {
     public var hauteur: Int?
     /// Rangées de grille effacées en haut du dessin (la main qui tient la créature, par exemple).
     public var rognerHaut: Int
+    /// Colonnes de décalage vers la droite (négatif : vers la gauche), pour aligner le corps sur une autre
+    /// pose quand un détail collé à lui (des notes, un objet) le décentre.
+    public var decalage: Int
 
-    public init(hauteur: Int? = nil, rognerHaut: Int = 0) {
+    public init(hauteur: Int? = nil, rognerHaut: Int = 0, decalage: Int = 0) {
         self.hauteur = hauteur
         self.rognerHaut = rognerHaut
+        self.decalage = decalage
     }
 }
 
@@ -332,19 +336,29 @@ private func groupesDeColonnes(_ planche: [[Pixel]]) -> [Range<Int>] {
     return groupes
 }
 
-/// Un petit morceau détaché (un symbole qui flotte à côté du personnage) : au plus ce nombre de colonnes.
-private let largeurMorceau = 8
+/// Un petit morceau détaché (symbole, notes de musique qui flottent à côté du personnage) : au plus ce nombre
+/// de colonnes (un personnage en fait au moins 15).
+private let largeurMorceau = 14
+
+/// Une vue : ses colonnes, et celles de son corps (le plus large de ses morceaux), qui sera centré.
+private struct ColonnesVue {
+    var colonnes: Range<Int>
+    var corps: Range<Int>
+}
 
 /// Tant qu'il y a trop de groupes, rattache le plus étroit (s'il est assez petit) à son voisin le plus proche.
-private func regrouper(_ groupes: [Range<Int>], en attendues: Int) -> [Range<Int>] {
-    var groupes = groupes
+private func regrouper(_ groupesDeDepart: [Range<Int>], en attendues: Int) -> [ColonnesVue] {
+    var groupes = groupesDeDepart.map { ColonnesVue(colonnes: $0, corps: $0) }
     while groupes.count > attendues, groupes.count > 1,
-          let i = groupes.indices.min(by: { groupes[$0].count < groupes[$1].count }),
-          groupes[i].count <= largeurMorceau {
-        let ecartGauche = i > 0 ? groupes[i].lowerBound - groupes[i - 1].upperBound : Int.max
-        let ecartDroite = i < groupes.count - 1 ? groupes[i + 1].lowerBound - groupes[i].upperBound : Int.max
+          let i = groupes.indices.min(by: { groupes[$0].colonnes.count < groupes[$1].colonnes.count }),
+          groupes[i].colonnes.count <= largeurMorceau {
+        let ecartGauche = i > 0 ? groupes[i].colonnes.lowerBound - groupes[i - 1].colonnes.upperBound : Int.max
+        let ecartDroite = i < groupes.count - 1 ? groupes[i + 1].colonnes.lowerBound - groupes[i].colonnes.upperBound : Int.max
         let voisin = ecartGauche <= ecartDroite ? i - 1 : i + 1
-        let fusion = min(groupes[i].lowerBound, groupes[voisin].lowerBound)..<max(groupes[i].upperBound, groupes[voisin].upperBound)
+        let (a, b) = (groupes[i], groupes[voisin])
+        let fusion = ColonnesVue(
+            colonnes: min(a.colonnes.lowerBound, b.colonnes.lowerBound)..<max(a.colonnes.upperBound, b.colonnes.upperBound),
+            corps: a.corps.count >= b.corps.count ? a.corps : b.corps)
         groupes[min(i, voisin)] = fusion
         groupes.remove(at: max(i, voisin))
     }
@@ -356,14 +370,16 @@ private func recadrer(_ planche: [[Pixel]], colonnes: Range<Int>) -> [[Pixel]] {
     return (rangees[0]...rangees[rangees.count - 1]).map { Array(planche[$0][colonnes]) }
 }
 
-private func poser(_ dessin: [[Pixel]]) throws -> Grille {
+/// Pose le dessin en bas de la grille, le corps au milieu (`debutCorps`, `largeurCorps` : en colonnes du dessin ;
+/// par défaut tout le dessin).
+private func poser(_ dessin: [[Pixel]], debutCorps: Int = 0, largeurCorps: Int? = nil, decalage: Int = 0) throws -> Grille {
     let hauteur = dessin.count
     let largeur = dessin[0].count
-    guard largeur <= tailleGrille, hauteur <= tailleGrille else {
+    let x0 = (tailleGrille - (largeurCorps ?? largeur)) / 2 - debutCorps + decalage
+    guard x0 >= 0, x0 + largeur <= tailleGrille, hauteur <= tailleGrille else {
         throw ErreurNettoyage.tropGrande(largeur: largeur, hauteur: hauteur)
     }
     var pixels = [Pixel](repeating: .vide, count: tailleGrille * tailleGrille)
-    let x0 = (tailleGrille - largeur) / 2
     let y0 = tailleGrille - hauteur
     for (y, rangee) in dessin.enumerated() {
         for (x, pixel) in rangee.enumerated() { pixels[(y0 + y) * tailleGrille + x0 + x] = pixel }
@@ -405,8 +421,10 @@ public func nettoyer(_ image: CGImage, vues attendues: Int, ajustement: Ajusteme
     guard groupes.count == attendues else {
         throw ErreurNettoyage.nombreDeVues(trouvees: groupes.count, attendues: attendues)
     }
-    return try groupes.map { colonnes in
-        let grille = try poser(recadrer(planche, colonnes: colonnes))
+    return try groupes.map { vue in
+        let grille = try poser(recadrer(planche, colonnes: vue.colonnes),
+                               debutCorps: vue.corps.lowerBound - vue.colonnes.lowerBound, largeurCorps: vue.corps.count,
+                               decalage: ajustement.decalage)
         return VueNettoyee(grille: grille, yeux: trouverYeux(grille))
     }
 }

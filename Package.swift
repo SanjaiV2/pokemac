@@ -15,9 +15,16 @@ let package = Package(
             dependencies: ["NettoyageImages"],
             path: "Outils/NettoyageImages/Commande"
         ),
+        // Génère les planches avec l'API Gemini (swift run generer-images), clé dans .env.
+        .target(name: "GenerationImages", path: "Outils/GenerationImages/Logique"),
+        .executableTarget(
+            name: "generer-images",
+            dependencies: ["GenerationImages"],
+            path: "Outils/GenerationImages/Commande"
+        ),
         .testTarget(
             name: "LogiqueCreatureTests",
-            dependencies: ["NettoyageImages"],
+            dependencies: ["NettoyageImages", "GenerationImages"],
             path: ".",
             // Données lues par l'app depuis son bundle ; les tests les lisent directement.
             exclude: ["Systeme/Capteurs/TableApps.json"],

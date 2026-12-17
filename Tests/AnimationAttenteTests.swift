@@ -39,6 +39,14 @@ struct AnimationAttenteTests {
         #expect(animation.pose(a: animation.duree - 0.01) == .baille2)
     }
 
+    @Test func leBavardChanteEnOuvrantLeBec() throws {
+        #expect(AnimationAttente.pour(disponibles: [.profil, .chante]) == nil)
+        let animation = try #require(AnimationAttente.pour(disponibles: base.union([.chante])))
+        #expect(animation.pose(a: 0) == .face)
+        #expect(animation.pose(a: Reglages.poseCourteAttente + 0.01) == .chante)
+        #expect(abs(animation.duree - Reglages.dureeAnimationAttente) < 0.3)
+    }
+
     @Test func endehorsDeSaDureeIlNYAPasDePose() throws {
         let animation = try #require(AnimationAttente.pour(disponibles: base.union([.code1, .code2])))
         #expect(animation.pose(a: -0.1) == nil)

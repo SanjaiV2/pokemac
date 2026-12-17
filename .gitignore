@@ -11,3 +11,4 @@ build/
 CLAUDE.md
 Docs/CLAUDE_*.md
 Docs/cahier-des-charges.md
+.env

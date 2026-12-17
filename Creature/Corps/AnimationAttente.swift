@@ -43,6 +43,12 @@ struct AnimationAttente: Equatable, Sendable {
             return AnimationAttente(etapes: [Etape(pose: .baille1, duree: Reglages.poseLongueAttente),
                                              Etape(pose: .baille2, duree: Reglages.dureeAnimationAttente - Reglages.poseLongueAttente)])
         }
+        if a(.face, .chante) {
+            // Bec fermé, bec ouvert : il chante quelques phrases.
+            let phrase = [Etape(pose: .face, duree: Reglages.poseCourteAttente), Etape(pose: .chante, duree: Reglages.poseCourteAttente * 1.5)]
+            let fois = max(Int((Reglages.dureeAnimationAttente / (Reglages.poseCourteAttente * 2.5)).rounded()), 1)
+            return AnimationAttente(etapes: Array(repeating: phrase, count: fois).flatMap { $0 })
+        }
         return nil
     }
 

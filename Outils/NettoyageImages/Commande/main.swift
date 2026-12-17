@@ -36,6 +36,7 @@ let planches: [(fichier: String, vues: [String])] = [
     ("victoire", ["victoire"]),
     ("plane", ["plane"]),
     ("atterrit", ["atterrit"]),
+    ("chante", ["chante"]),
 ]
 let extensions = ["png", "webp", "jpg", "jpeg"]
 
@@ -81,11 +82,12 @@ func lireAjustements(dans dossier: URL) throws -> [String: Ajustement] {
     do {
         racine = try JSONDecoder().decode([String: [String: Int]].self, from: Data(contentsOf: url))
     } catch {
-        throw ErreurCommande(message: "ajustements.json : format invalide (attendu {\"hauteur\": {\"assise\": 40}, \"rogner\": {\"tenue\": 6}})")
+        throw ErreurCommande(message: "ajustements.json : format invalide (attendu {\"hauteur\": {\"assise\": 40}, \"rogner\": {\"tenue\": 6}, \"decaler\": {\"chante\": 3}})")
     }
     var ajustements: [String: Ajustement] = [:]
     for (planche, hauteur) in racine["hauteur"] ?? [:] { ajustements[planche, default: Ajustement()].hauteur = hauteur }
     for (planche, rangees) in racine["rogner"] ?? [:] { ajustements[planche, default: Ajustement()].rognerHaut = rangees }
+    for (planche, colonnes) in racine["decaler"] ?? [:] { ajustements[planche, default: Ajustement()].decalage = colonnes }
     return ajustements
 }
 
