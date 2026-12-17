@@ -21,6 +21,10 @@ enum Pose: String, CaseIterable, Sendable {
     case content, etourdie
     /// Elle tape au clavier quand on code (le Codeur, lui, a code1 / code2).
     case frappe1, frappe2
+    /// Le Touche-à-tout bricole avec sa clé quand il ne fait rien.
+    case bricole1, bricole2
+    /// Les activités à la façon de chacun : danser, peindre, lire un livre, jouer à la manette.
+    case danse1, danse2, peint1, peint2, livre1, livre2, jeu1, jeu2
 }
 
 extension Pose {
@@ -83,6 +87,11 @@ extension Pose {
         case .tenue2: .tenue
         case .assise2: .assise
         case .frappe2: .frappe1
+        case .bricole2: .bricole1
+        case .danse2: .danse1
+        case .peint2: .peint1
+        case .livre2: .livre1
+        case .jeu2: .jeu1
         default: self
         }
     }

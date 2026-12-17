@@ -32,6 +32,7 @@ extension ControleurCreature {
     var poseAttente: Pose? {
         guard let debut = debutAttente, let pose = animationAttente?.pose(a: maintenant - debut) else { return nil }
         if pose == .code1 || pose == .code2 { semerSymboleCode() }
+        if pose == .bricole2 { semerSymboles(["✦", "✧", "·"], intervalle: Reglages.intervalleEtincelles, hauteur: 0.4, taille: 8) }
         return pose
     }
 

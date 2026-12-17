@@ -52,6 +52,16 @@ let planches: [(fichier: String, vues: [String])] = [
     // Elle tape au clavier quand on code (le Codeur a déjà code1 / code2).
     ("frappe1", ["frappe1"]),
     ("frappe2", ["frappe2"]),
+    ("bricole1", ["bricole1"]),
+    ("bricole2", ["bricole2"]),
+    ("danse1", ["danse1"]),
+    ("danse2", ["danse2"]),
+    ("peint1", ["peint1"]),
+    ("peint2", ["peint2"]),
+    ("livre1", ["livre1"]),
+    ("livre2", ["livre2"]),
+    ("jeu1", ["jeu1"]),
+    ("jeu2", ["jeu2"]),
     // Les objets des activités (espèce « Objet »), dans cet ordre de gauche à droite.
     ("activites", ["loupe", "popcorn", "musique", "lettre", "palette", "crayon", "manette", "casque"]),
 ]

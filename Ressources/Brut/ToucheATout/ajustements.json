@@ -4,8 +4,18 @@
     "tombe": 42
   },
   "decaler": {
-    "assise": -2,
+    "assise": -1,
     "marche1": -1,
-    "marche2": -1
+    "marche2": -1,
+    "dort": -3,
+    "marche3": -4,
+    "marche4": -2,
+    "tombe2": -1,
+    "tenue2": -2,
+    "assise2": -2,
+    "frappe1": 2,
+    "bricole1": -1,
+    "frappe2": 2,
+    "bricole2": -1
   }
 }
