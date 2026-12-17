@@ -39,6 +39,8 @@ let planches: [(fichier: String, vues: [String])] = [
     ("chante", ["chante"]),
     // Images intermédiaires faites en retouchant une pose (generer-images) : marche en 4 temps,
     // escalade, chute et prise animées.
+    ("marche1", ["marche1"]),
+    ("marche2", ["marche2"]),
     ("marche3", ["marche3"]),
     ("marche4", ["marche4"]),
     ("dos2", ["dos2"]),

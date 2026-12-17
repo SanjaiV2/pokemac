@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-17 — Le Touche-à-tout : un caméléon curieux de tout (A)](2026-12-17-A-touche-a-tout.md)
 - [2026-12-17 — Finitions : objets contourés, notes, phénix tenu, mesures (A)](2026-12-17-A-finitions.md)
 - [2026-12-17 — On ne peut plus l'attraper pendant qu'elle est invisible (A)](2026-12-17-A-prise-invisible.md)
 - [2026-12-17 — Les activités dessinées à la place des emojis (A)](2026-12-17-A-activites-perso.md)
