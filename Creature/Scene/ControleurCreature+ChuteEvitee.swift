@@ -118,10 +118,14 @@ extension ControleurCreature {
 
     /// Le phénix qui tombe laisse des plumes derrière lui.
     func semerPlumes(t: TimeInterval) {
-        guard let plume = imagePlume, physique.mode == .enLAir, t >= prochainePlume,
+        let tenu = physique.mode == .tenue
+        guard let plume = imagePlume, physique.mode == .enLAir || tenu,
               !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         else { return }
-        prochainePlume = t + Reglages.intervallePlumes
+        // Tenu dans la main : des braises montent et une plume se détache de temps en temps.
+        if tenu { semerSymboles(["✦", "✧", "·", "•"], intervalle: Reglages.intervalleBraises, hauteur: 0.7, taille: 8) }
+        guard t >= prochainePlume else { return }
+        prochainePlume = t + (tenu ? Reglages.intervallePlumesTenu : Reglages.intervallePlumes)
         let ici = CGPoint(x: physique.position.x + CGFloat.random(in: -8...8),
                           y: physique.position.y + Reglages.tailleCreature * CGFloat.random(in: 0.3...0.7))
         guard let local = fenetres.localement(ici) else { return }

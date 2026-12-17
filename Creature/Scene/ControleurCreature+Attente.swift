@@ -47,13 +47,25 @@ extension ControleurCreature {
     }
 
     private func semerSymboleCode() {
+        semerSymboles(["{ }", "</>", "01", ";", "( )", "=>", "#", "[ ]"], intervalle: Reglages.intervalleSymbolesCode)
+    }
+
+    /// Toutes les `intervalle` s au plus, un symbole de sa teinte monte près d'elle (à `hauteur` × sa taille).
+    func semerSymboles(_ textes: [String], intervalle: TimeInterval, hauteur: CGFloat = 0.55, taille: CGFloat = 9) {
         let t = maintenant
-        guard t >= prochainSymboleCode, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-        prochainSymboleCode = t + Reglages.intervalleSymbolesCode
+        guard t >= prochainSymbole, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        prochainSymbole = t + intervalle
         let ici = CGPoint(x: physique.position.x + CGFloat.random(in: -14...14),
-                          y: physique.position.y + Reglages.tailleCreature * 0.55)
+                          y: physique.position.y + Reglages.tailleCreature * hauteur)
         guard let local = fenetres.localement(ici) else { return }
-        fixer(Apparence.symboleCode(dans: fenetres.calque, a: local, couleur: apparence.teinte), a: ici)
+        fixer(Apparence.symboleMontant(dans: fenetres.calque, a: local, couleur: apparence.teinte, textes: textes, taille: taille),
+              a: ici)
+    }
+
+    /// Quand elle danse sur la musique, des notes s'envolent.
+    func semerNotes() {
+        guard cerveau.activite == .danser, comportement.surObjectif, cerveau.sommeil == .eveillee else { return }
+        semerSymboles(["♪", "♫", "♬"], intervalle: Reglages.intervalleNotes, hauteur: 0.8, taille: 12)
     }
 
     // MARK: - Réactions

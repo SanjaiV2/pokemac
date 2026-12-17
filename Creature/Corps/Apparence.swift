@@ -718,15 +718,16 @@ extension Apparence {
         return effet
     }
 
-    /// Le Codeur tape : un petit symbole de code de sa teinte monte au-dessus du clavier et s'efface.
-    /// Dans le calque rendu, placé au départ (`point`, dans `parent`).
-    static func symboleCode(dans parent: CALayer, a point: CGPoint, couleur: NSColor) -> CALayer {
+    /// Un petit symbole de sa teinte monte et s'efface : du code quand elle tape, des notes quand elle danse,
+    /// des braises quand on tient le phénix. Dans le calque rendu, placé au départ (`point`, dans `parent`).
+    static func symboleMontant(dans parent: CALayer, a point: CGPoint, couleur: NSColor, textes: [String],
+                               taille: CGFloat = 9) -> CALayer {
         let effet = Calque()
         effet.position = point
         let texte = CATextLayer()
-        texte.string = ["{ }", "</>", "01", ";", "( )", "=>", "#", "[ ]"].randomElement()
-        texte.font = NSFont.monospacedSystemFont(ofSize: 9, weight: .bold)
-        texte.fontSize = 9
+        texte.string = textes.randomElement()
+        texte.font = NSFont.monospacedSystemFont(ofSize: taille, weight: .bold)
+        texte.fontSize = taille
         texte.alignmentMode = .center
         texte.foregroundColor = couleur.cgColor
         texte.shadowColor = couleur.cgColor
@@ -734,7 +735,7 @@ extension Apparence {
         texte.shadowRadius = 3
         texte.shadowOffset = .zero
         texte.contentsScale = NSScreen.main?.backingScaleFactor ?? 2
-        texte.bounds = CGRect(x: 0, y: 0, width: 28, height: 12)
+        texte.bounds = CGRect(x: 0, y: 0, width: 28, height: taille + 4)
         texte.opacity = 0
         let duree = Reglages.dureeSymboleCode
         let monte = CABasicAnimation(keyPath: "position")
