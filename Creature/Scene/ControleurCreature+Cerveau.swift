@@ -47,24 +47,13 @@ extension ControleurCreature {
         apparence.accessoire(accessoire)
     }
 
-    /// Le petit objet à côté d'elle (provisoire : un emoji, en attendant les dessins).
-    private var accessoire: String? {
-        if cerveau.sommeil == .dort { return "💤" }
+    /// Le petit objet à côté d'elle : celui de son activité (dessiné), ou un emoji pour dormir et la balle.
+    private var accessoire: Accessoire? {
+        if cerveau.sommeil == .dort { return .emoji("💤") }
         if cerveau.sommeil > .eveillee { return nil }
-        if cerveau.activite == .jouerBalle { return "⚽️" }
+        if cerveau.activite == .jouerBalle { return .emoji("⚽️") }
         guard comportement.surObjectif else { return nil }
-        switch cerveau.activite {
-        case .taperClavier: return posesFrappe == nil ? "⌨️" : nil
-        case .regarderPage: return "🔍"
-        case .popcorn: return "🍿"
-        case .danser: return "🎵"
-        case .ecrireLettre: return "✉️"
-        case .peindre: return "🎨"
-        case .lunettesCrayon: return "✏️"
-        case .manette: return "🎮"
-        case .chut: return "🤫"
-        case .flanerie, .fouiller, .jouerBalle: return nil
-        }
+        return ActiviteDessinee.pour(cerveau.activite, disponibles: posesDisponibles)?.objet.map { .objet($0) }
     }
 
     /// Une réaction du cerveau : une bulle, un son, un petit mouvement.
