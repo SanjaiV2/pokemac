@@ -20,6 +20,16 @@ struct ActiviteDessineeTests {
         #expect(ActiviteDessinee.pour(.manette, disponibles: lecteur)?.objet == .manette)
     }
 
+    @Test func chacunDanseLitEtJoueASaFacon() throws {
+        let perso: Set<Pose> = [.face, .danse1, .danse2, .peint1, .peint2, .livre1, .livre2, .jeu1, .jeu2]
+        #expect(ActiviteDessinee.pour(.danser, disponibles: perso) == ActiviteDessinee(poses: [.danse1, .danse2]))
+        #expect(ActiviteDessinee.pour(.peindre, disponibles: perso) == ActiviteDessinee(poses: [.peint1, .peint2]))
+        #expect(ActiviteDessinee.pour(.regarderPage, disponibles: perso) == ActiviteDessinee(poses: [.livre1, .livre2]))
+        #expect(ActiviteDessinee.pour(.manette, disponibles: perso) == ActiviteDessinee(poses: [.jeu1, .jeu2]))
+        // Le Lecteur garde sa lecture à lui, même avec un livre dessiné.
+        #expect(ActiviteDessinee.pour(.regarderPage, disponibles: perso.union(lecteur))?.poses == [.lit1, .lit2])
+    }
+
     @Test func lesAutresActivitesOntLeurObjet() {
         #expect(ActiviteDessinee.pour(.popcorn, disponibles: codeur) == ActiviteDessinee(poses: [.assise], objet: .popcorn))
         #expect(ActiviteDessinee.pour(.ecrireLettre, disponibles: lecteur)?.objet == .lettre)

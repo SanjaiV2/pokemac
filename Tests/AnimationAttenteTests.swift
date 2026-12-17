@@ -26,6 +26,15 @@ struct AnimationAttenteTests {
         #expect(abs(animation.duree - Reglages.dureeAnimationAttente - Reglages.dureeVictoire) < 0.001)
     }
 
+    @Test func leToucheAToutBricole() throws {
+        let animation = try #require(AnimationAttente.pour(disponibles: base.union([.bricole1, .bricole2])))
+        #expect(animation.pose(a: 0) == .bricole1)
+        #expect(animation.pose(a: Reglages.poseCourteAttente * 1.5) == .bricole2)
+        #expect(abs(animation.duree - Reglages.dureeAnimationAttente) < Reglages.poseCourteAttente * 2)
+        // Ses poses d'activité ne lui donnent pas l'animation d'un autre.
+        #expect(AnimationAttente.pour(disponibles: base.union([.livre1, .livre2, .jeu1, .jeu2])) == nil)
+    }
+
     @Test func leLecteurLitPuisTourneLaPage() throws {
         let animation = try #require(AnimationAttente.pour(disponibles: base.union([.lit1, .lit2])))
         #expect(animation.pose(a: 0) == .lit1)

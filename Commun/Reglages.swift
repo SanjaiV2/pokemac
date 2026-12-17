@@ -227,6 +227,8 @@ enum Reglages {
     /// Codeur : un symbole de code monte au-dessus de son clavier toutes les … s, pendant … s.
     static let intervalleSymbolesCode: TimeInterval = 0.35
     /// Quand elle danse sur de la musique : une note s'envole toutes les … s.
+    /// Les étincelles du Touche-à-tout qui bricole : une toutes les … s au plus.
+    static let intervalleEtincelles: TimeInterval = 0.25
     static let intervalleNotes: TimeInterval = 0.6
     /// Le phénix tenu dans la main : une braise monte toutes les … s, une plume se détache toutes les … s.
     static let intervalleBraises: TimeInterval = 0.18

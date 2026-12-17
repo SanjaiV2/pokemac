@@ -38,18 +38,27 @@ struct ActiviteDessinee: Equatable, Sendable {
         case .lunettesCrayon:
             return ActiviteDessinee(poses: frappe, imagesParPose: Reglages.imagesParFrappe, objet: .crayon)
         case .regarderPage:
-            let lit = paire(.lit1, .lit2)
-            return ActiviteDessinee(poses: lit, objet: lit == nil ? .loupe : nil)
+            return ActiviteDessinee(poses: paire(.lit1, .lit2) ?? paire(.livre1, .livre2), sinon: .loupe)
         case .manette:
-            let joue = paire(.joue1, .joue2)
-            return ActiviteDessinee(poses: joue, objet: joue == nil ? .manette : nil)
+            return ActiviteDessinee(poses: paire(.joue1, .joue2) ?? paire(.jeu1, .jeu2), sinon: .manette)
         case .popcorn:
             return ActiviteDessinee(poses: disponibles.contains(.assise) ? [.assise] : nil, objet: .popcorn)
-        case .danser: return ActiviteDessinee(objet: .musique)
-        case .peindre: return ActiviteDessinee(objet: .palette)
+        case .danser: return ActiviteDessinee(poses: paire(.danse1, .danse2), sinon: .musique)
+        case .peindre: return ActiviteDessinee(poses: paire(.peint1, .peint2), sinon: .palette)
         case .chut: return ActiviteDessinee(objet: .casque)
         case .flanerie, .fouiller, .jouerBalle: return nil
         }
+    }
+
+    /// Ses propres poses quand elle en a, sinon l'objet de l'activité à côté d'elle.
+    init(poses: [Pose]?, sinon objet: ObjetActivite) {
+        self.init(poses: poses, objet: poses == nil ? objet : nil)
+    }
+
+    init(poses: [Pose]? = nil, imagesParPose: Int = Reglages.imagesParPoseActivite, objet: ObjetActivite? = nil) {
+        self.poses = poses
+        self.imagesParPose = imagesParPose
+        self.objet = objet
     }
 
     /// La pose à montrer à cette image d'animation (`Reglages.imagesDeMarcheParSeconde` par seconde).
