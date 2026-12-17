@@ -1,5 +1,9 @@
 {
   "hauteur": {
-    "code": 48
+    "code": 48,
+    "assise2": 47
+  },
+  "decaler": {
+    "dos2": -2
   }
 }

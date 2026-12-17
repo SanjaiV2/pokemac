@@ -120,6 +120,7 @@ extension ControleurCreature {
             _ = cerveau.interaction(.caresse, a: t)
             surCaresse?()
             interaction.immobileJusqua = t + 2
+            contenteJusqua = t + Reglages.dureePoseContente
             apparence.envol("♥")
             Son.ronron.jouer()
 

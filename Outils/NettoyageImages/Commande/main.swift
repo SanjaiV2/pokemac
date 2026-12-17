@@ -37,6 +37,16 @@ let planches: [(fichier: String, vues: [String])] = [
     ("plane", ["plane"]),
     ("atterrit", ["atterrit"]),
     ("chante", ["chante"]),
+    // Images intermédiaires faites en retouchant une pose (generer-images) : marche en 4 temps,
+    // escalade, chute et prise animées.
+    ("marche3", ["marche3"]),
+    ("marche4", ["marche4"]),
+    ("dos2", ["dos2"]),
+    ("tombe2", ["tombe2"]),
+    ("tenue2", ["tenue2"]),
+    ("content", ["content"]),
+    ("etourdie", ["etourdie"]),
+    ("assise2", ["assise2"]),
 ]
 let extensions = ["png", "webp", "jpg", "jpeg"]
 

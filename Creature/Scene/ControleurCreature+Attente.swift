@@ -45,9 +45,18 @@ extension ControleurCreature {
         fixer(Apparence.symboleCode(dans: fenetres.calque, a: local, couleur: apparence.teinte), a: ici)
     }
 
+    // MARK: - Réactions
+
+    /// Au sol et immobile : sonnée après une grosse chute (ou trop de lancers), contente après une caresse.
+    var poseReaction: Pose? {
+        guard physique.estAuSol, !physique.enMarche else { return nil }
+        if comportement.estEtourdie { return .etourdie }
+        return maintenant < contenteJusqua ? .content : nil
+    }
+
     // MARK: - Le phénix plane
 
-    /// En l'air, freiné : ailes ouvertes ; juste posé : ailes déployées.
+    /// En l'air, freiné : ailes ouvertes ; juste posé : ailes déployées (les autres, accroupis).
     var posePlaneur: Pose? {
         if physique.plane { return .plane }
         if physique.estAuSol, maintenant < atterritJusqua { return .atterrit }
