@@ -8,7 +8,8 @@
     "tenue": 60,
     "ramasse": 36,
     "joue": 48,
-    "victoire": 54
+    "victoire": 54,
+    "livre2": 48
   },
   "rogner": {
     "tenue": 11
@@ -17,6 +18,10 @@
     "tenue2": 2,
     "etourdie": -3,
     "frappe1": 3,
-    "frappe2": 8
+    "frappe2": 8,
+    "danse1": 1,
+    "peint1": 2,
+    "peint2": 5,
+    "livre2": -1
   }
 }
