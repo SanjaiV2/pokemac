@@ -62,6 +62,8 @@ let planches: [(fichier: String, vues: [String])] = [
     ("livre2", ["livre2"]),
     ("jeu1", ["jeu1"]),
     ("jeu2", ["jeu2"]),
+    ("mange1", ["mange1"]),
+    ("mange2", ["mange2"]),
     // Les objets des activités (espèce « Objet »), dans cet ordre de gauche à droite.
     ("activites", ["loupe", "popcorn", "musique", "lettre", "palette", "crayon", "manette", "casque"]),
 ]
