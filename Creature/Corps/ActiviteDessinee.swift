@@ -42,6 +42,7 @@ struct ActiviteDessinee: Equatable, Sendable {
         case .manette:
             return ActiviteDessinee(poses: paire(.joue1, .joue2) ?? paire(.jeu1, .jeu2), sinon: .manette)
         case .popcorn:
+            if let mange = paire(.mange1, .mange2) { return ActiviteDessinee(poses: mange) }
             return ActiviteDessinee(poses: disponibles.contains(.assise) ? [.assise] : nil, objet: .popcorn)
         case .danser: return ActiviteDessinee(poses: paire(.danse1, .danse2), sinon: .musique)
         case .peindre: return ActiviteDessinee(poses: paire(.peint1, .peint2), sinon: .palette)
