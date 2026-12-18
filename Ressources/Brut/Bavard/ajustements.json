@@ -3,11 +3,16 @@
     "tenue": 54,
     "tombe": 50,
     "plane": 38,
-    "atterrit": 44
+    "atterrit": 44,
+    "peint2": 53
   },
   "decaler": {
     "chante": 3,
     "frappe1": -1,
-    "frappe2": -2
+    "frappe2": -2,
+    "danse1": -5,
+    "peint1": 1,
+    "jeu2": -3,
+    "peint2": 6
   }
 }

@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-18 — Les activités dessinées pour tous les persos (A)](2026-12-18-A-activites-fin.md)
 - [2026-12-18 — Le Touche-à-tout au complet et les activités à la façon de chacun (A)](2026-12-18-A-encore-plus.md)
 - [2026-12-17 — Le Touche-à-tout : un caméléon curieux de tout (A)](2026-12-17-A-touche-a-tout.md)
 - [2026-12-17 — Finitions : objets contourés, notes, phénix tenu, mesures (A)](2026-12-17-A-finitions.md)
