@@ -27,6 +27,8 @@ enum Pose: String, CaseIterable, Sendable {
     case danse1, danse2, peint1, peint2, livre1, livre2, jeu1, jeu2
     /// Assise, elle mange du popcorn dans son seau.
     case mange1, mange2
+    /// En réunion, elle écoute avec un casque ; pour les messages et la bureautique, elle écrit sur un carnet.
+    case ecoute1, ecoute2, ecrit1, ecrit2
 }
 
 extension Pose {
@@ -95,6 +97,8 @@ extension Pose {
         case .livre2: .livre1
         case .jeu2: .jeu1
         case .mange2: .mange1
+        case .ecoute2: .ecoute1
+        case .ecrit2: .ecrit1
         default: self
         }
     }

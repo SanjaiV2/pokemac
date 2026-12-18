@@ -8,7 +8,8 @@
     "assise": 36,
     "dort": 17,
     "tenue": 62,
-    "lit": 48
+    "lit": 48,
+    "ecrit2": 48
   },
   "rogner": {
     "tenue": 12
@@ -25,6 +26,8 @@
     "danse1": 3,
     "peint1": -1,
     "peint2": 3,
-    "jeu1": -1
+    "jeu1": -1,
+    "ecoute1": 1,
+    "ecrit1": 1
   }
 }

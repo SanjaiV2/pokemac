@@ -1,5 +1,6 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-18 — Elle écoute en réunion et écrit sur un carnet (A)](2026-12-18-A-ecoute-ecrit.md)
 - [2026-12-18 — Le popcorn à la façon de chacun (A)](2026-12-18-A-popcorn.md)
 - [2026-12-18 — Les activités dessinées pour tous les persos (A)](2026-12-18-A-activites-fin.md)
 - [2026-12-18 — Le Touche-à-tout au complet et les activités à la façon de chacun (A)](2026-12-18-A-encore-plus.md)

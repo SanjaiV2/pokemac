@@ -27,6 +27,10 @@ struct ActiviteDessineeTests {
         #expect(ActiviteDessinee.pour(.regarderPage, disponibles: perso) == ActiviteDessinee(poses: [.livre1, .livre2]))
         #expect(ActiviteDessinee.pour(.manette, disponibles: perso) == ActiviteDessinee(poses: [.jeu1, .jeu2]))
         #expect(ActiviteDessinee.pour(.popcorn, disponibles: perso.union([.mange1, .mange2])) == ActiviteDessinee(poses: [.mange1, .mange2]))
+        let ecrit = perso.union([.ecrit1, .ecrit2, .ecoute1, .ecoute2])
+        #expect(ActiviteDessinee.pour(.ecrireLettre, disponibles: ecrit) == ActiviteDessinee(poses: [.ecrit1, .ecrit2]))
+        #expect(ActiviteDessinee.pour(.lunettesCrayon, disponibles: ecrit) == ActiviteDessinee(poses: [.ecrit1, .ecrit2]))
+        #expect(ActiviteDessinee.pour(.chut, disponibles: ecrit) == ActiviteDessinee(poses: [.ecoute1, .ecoute2]))
         // Le Lecteur garde sa lecture à lui, même avec un livre dessiné.
         #expect(ActiviteDessinee.pour(.regarderPage, disponibles: perso.union(lecteur))?.poses == [.lit1, .lit2])
     }

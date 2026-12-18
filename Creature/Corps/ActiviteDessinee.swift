@@ -34,8 +34,10 @@ struct ActiviteDessinee: Equatable, Sendable {
         case .taperClavier:
             return ActiviteDessinee(poses: frappe, imagesParPose: Reglages.imagesParFrappe, objet: frappe == nil ? .clavier : nil)
         case .ecrireLettre:
+            if let ecrit = paire(.ecrit1, .ecrit2) { return ActiviteDessinee(poses: ecrit) }
             return ActiviteDessinee(poses: frappe, imagesParPose: Reglages.imagesParFrappe, objet: .lettre)
         case .lunettesCrayon:
+            if let ecrit = paire(.ecrit1, .ecrit2) { return ActiviteDessinee(poses: ecrit) }
             return ActiviteDessinee(poses: frappe, imagesParPose: Reglages.imagesParFrappe, objet: .crayon)
         case .regarderPage:
             return ActiviteDessinee(poses: paire(.lit1, .lit2) ?? paire(.livre1, .livre2), sinon: .loupe)
@@ -46,7 +48,7 @@ struct ActiviteDessinee: Equatable, Sendable {
             return ActiviteDessinee(poses: disponibles.contains(.assise) ? [.assise] : nil, objet: .popcorn)
         case .danser: return ActiviteDessinee(poses: paire(.danse1, .danse2), sinon: .musique)
         case .peindre: return ActiviteDessinee(poses: paire(.peint1, .peint2), sinon: .palette)
-        case .chut: return ActiviteDessinee(objet: .casque)
+        case .chut: return ActiviteDessinee(poses: paire(.ecoute1, .ecoute2), sinon: .casque)
         case .flanerie, .fouiller, .jouerBalle: return nil
         }
     }
