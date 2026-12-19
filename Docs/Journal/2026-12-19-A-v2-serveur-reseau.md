@@ -17,16 +17,17 @@
 
 - L'app appelle `battement` toutes les 15 s (5 s quand un ami est là) : elle dit « je suis là » et reçoit tout ce qui est arrivé. Pas de connexion ouverte en permanence.
 - Les tables sont dans un schéma que l'API n'expose pas. L'app passe seulement par des fonctions, qui vérifient à chaque fois qui parle.
-- Sans `Reseau/Serveur.json` rempli, l'app marche en solo, comme en V1.
+- `Reseau/Serveur.json` contient l'adresse du serveur et sa clé publique. S'il est vide, l'app marche en solo, comme en V1.
 
 ## Pour changer
 
 - Les durées et les limites : `Commun/ReglagesV2.swift`. Les limites de longueur sont aussi dans la migration : changer les deux.
 - Essayer sans internet : `Serveur/local/demarrer.sh`, puis lancer l'app avec `POKEMAC_SERVEUR=http://127.0.0.1:54321`.
-- Mettre en ligne : `Serveur/mettre-en-ligne.sh`.
+- Mettre à jour le serveur : `Serveur/mettre-en-ligne.sh` (il faut être connecté au compte Supabase qui a le projet « pokemac », celui de Hariz).
 
 ## Limites connues
 
-- Rien n'est encore en ligne : tout a été essayé sur le serveur local, jamais sur le vrai Supabase. `mettre-en-ligne.sh` a seulement été essayé avec une fausse commande `supabase`.
+- En ligne depuis le 19/12/2026 (projet Supabase « pokemac », Paris, offre gratuite). Les 64 essais du serveur et les 226 tests de l'app passent contre lui ; pas encore essayé entre deux vrais Mac.
+- Offre gratuite : après une semaine sans aucune activité, Supabase met le projet en pause. Il se relance depuis son tableau de bord.
 - L'administrateur du serveur pourrait techniquement lire les mots (pas de chiffrement de bout en bout).
 - Supabase met un projet gratuit en pause après une semaine sans activité.

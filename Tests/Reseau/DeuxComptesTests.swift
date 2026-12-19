@@ -30,6 +30,16 @@ struct DeuxComptesTests {
             }
             Issue.record("\(quoi) n'est jamais arrivé ; reçus : \(recus)")
         }
+
+        /// Attend que la liste d'amis soit à jour : si un battement est déjà parti, `battre()` rend la main avant le suivant.
+        func attendreAmis(_ nombre: Int) async throws {
+            let fin = Date().addingTimeInterval(8)
+            while service.amis.count != nombre, Date() < fin {
+                await service.battre()
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            #expect(service.amis.count == nombre)
+        }
     }
 
     @Test func toutLeParcours() async throws {
@@ -98,16 +108,14 @@ struct DeuxComptesTests {
         #expect(!neuf.client.aUneSession)
         let retrouve = try await neuf.service.recuperer(code: code)
         #expect((retrouve.nom, retrouve.stade, retrouve.joursActifs) == ("Bit", .adulte, 12))
-        await neuf.service.battre()
-        #expect(neuf.service.amis.count == 2)
+        try await neuf.attendreAmis(2)
         await a.service.battre()
         #expect(!a.service.aUnCompte)
 
         // Suppression
         try await neuf.service.supprimerCompte()
         #expect(!neuf.service.aUnCompte)
-        await b.service.battre()
-        #expect(b.service.amis.isEmpty)
+        try await b.attendreAmis(0)
         await b.service.quitter()
         await c.service.quitter()
     }

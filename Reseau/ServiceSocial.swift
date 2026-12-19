@@ -251,7 +251,12 @@ final class ServiceSocial {
             lancerBoucle()
             return profil
         } catch {
-            if compte == nil { client.oublierSession() }   // ne laisse pas un compte vide derrière soi
+            if compte == nil {
+                // Ne laisse pas un compte vide derrière soi. Seulement si le code est refusé : sur une autre erreur,
+                // la créature est peut-être déjà passée sur ce compte.
+                if case ErreurReseau.refus("code_inconnu") = error { try? await client.executer("supprimer_compte") }
+                client.oublierSession()
+            }
             throw error
         }
     }
