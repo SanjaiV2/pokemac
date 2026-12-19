@@ -60,6 +60,7 @@ final class ModeleReglages {
             guard preferences != oldValue else { return }
             stockage.enregistrer(preferences)
             appliquer(preferences)
+            surPreferences?(preferences)
             let rattrapage = filtre.changer(pour: preferences)
             rattrapage.evenements.forEach { versCreature?($0) }
             if rattrapage.oublierCreneau { oublierCreneau?() }
@@ -70,6 +71,8 @@ final class ModeleReglages {
 
     /// Vers le cerveau de A (événements déjà filtrés).
     @ObservationIgnored var versCreature: ((EvenementSysteme) -> Void)?
+    /// Rappels, météo, raccourci et capteurs en option (branchés dans `App/`).
+    @ObservationIgnored var surPreferences: ((PreferencesUtilisateur) -> Void)?
     /// Le cerveau oublie le créneau horaire en cours.
     @ObservationIgnored var oublierCreneau: (() -> Void)?
     /// « Effacer le profil » confirmé.

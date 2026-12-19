@@ -10,6 +10,15 @@ struct JourVecu: Equatable {
     var actif: Bool                      // jour actif (30 min de Mac éveillé)
     var secondesNuit: TimeInterval = 0   // usage réel après minuit
     var secondesMatinTot: TimeInterval = 0  // usage réel avant 7 h
+    var secondesMusique: TimeInterval = 0   // app de musique au premier plan
+}
+
+/// Ce que les objets demandent en plus des journées vécues.
+struct FaitsVecus: Equatable {
+    var joursActifs = 0
+    var aEuUnAmi = false
+    var motsRecus = 0
+    var aujourdhui = Date()
 }
 
 enum Progression {
@@ -28,7 +37,8 @@ enum Progression {
     // MARK: Objets gagnés
 
     /// Les objets mérités d'après les journées vécues (dans l'ordre du Contrat).
-    static func objetsMerites(_ jours: [JourVecu], calendrier: Calendar) -> [Objet] {
+    static func objetsMerites(_ jours: [JourVecu], faits: FaitsVecus = FaitsVecus(joursActifs: 0, aujourdhui: .distantPast),
+                              calendrier: Calendar) -> [Objet] {
         let r = ReglagesEvolution.self
         let nuits = jours.filter { $0.secondesNuit >= r.usageMinPlage }.count
         let matins = jours.filter { $0.secondesMatinTot >= r.usageMinPlage }.count
@@ -38,9 +48,21 @@ enum Progression {
             case .bonnetDeNuit: nuits >= r.nuitsPourBonnet
             case .lunettesDeSoleil: matins >= r.matinsPourLunettes
             case .echarpe: serie >= r.joursDAffileePourEcharpe
-            case .badgeAmi, .ballon: false   // V2 : premier ami, 10 messages
+            case .badgeAmi: faits.aEuUnAmi
+            case .ballon: faits.motsRecus >= r.motsPourBallon
+            case .casqueAudio: jours.reduce(0) { $0 + $1.secondesMusique } >= r.musiquePourCasque
+            case .couronne: faits.joursActifs >= r.joursPourCouronne
+            case .plante: faits.joursActifs >= r.joursPourPlante
+            case .bonnetDeNoel, .citrouille: enSaison(objet, le: faits.aujourdhui, calendrier: calendrier)
             }
         }
+    }
+
+    /// Les objets de saison se gagnent quelques jours par an (et restent gagnés ensuite).
+    static func enSaison(_ objet: Objet, le date: Date, calendrier: Calendar) -> Bool {
+        guard let saison = ReglagesEvolution.saisons[objet] else { return false }
+        let c = calendrier.dateComponents([.month, .day], from: date)
+        return c.month == saison.mois && saison.jours.contains(c.day ?? 0)
     }
 
     /// Le plus grand nombre de jours qui se suivent dans la liste.
@@ -116,6 +138,11 @@ enum Progression {
         case .echarpe: "une écharpe"
         case .badgeAmi: "un badge d'ami"
         case .ballon: "un ballon"
+        case .casqueAudio: "un casque audio"
+        case .couronne: "une couronne"
+        case .plante: "une plante en pot"
+        case .bonnetDeNoel: "un bonnet de Noël"
+        case .citrouille: "une citrouille"
         }
     }
 }

@@ -1,5 +1,9 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-19 — V2 : plus solide, plus simple, plus claire (A)](2026-12-19-A-v2-ameliorations.md)
+- [2026-12-19 — V2 : optimisation, jusqu'à 40 fois moins de calcul (A)](2026-12-19-A-v2-optimisation.md)
+- [2026-12-19 — V2 : elle porte tes mots, visites et interface (A)](2026-12-19-A-v2-creature-interface.md)
+- [2026-12-19 — V2 : le serveur et le réseau, gratuits (A)](2026-12-19-A-v2-serveur-reseau.md)
 - [2026-12-18 — Elle écoute en réunion et écrit sur un carnet (A)](2026-12-18-A-ecoute-ecrit.md)
 - [2026-12-18 — Le popcorn à la façon de chacun (A)](2026-12-18-A-popcorn.md)
 - [2026-12-18 — Les activités dessinées pour tous les persos (A)](2026-12-18-A-activites-fin.md)

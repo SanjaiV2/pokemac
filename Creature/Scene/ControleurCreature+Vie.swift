@@ -10,9 +10,9 @@ extension ControleurCreature {
         let vers = CGVector(dx: souris.x - yeux.x, dy: souris.y - yeux.y)
         let proche = hypot(vers.dx, vers.dy) < Reglages.distanceRegard
         apparence.regarder(proche ? vers : CGVector(dx: physique.direction, dy: 0))
-        apparence.marcher(cachette == nil && physique.estAuSol && physique.enMarche)
+        apparence.marcher(passage != nil || (cachette == nil && physique.estAuSol && physique.enMarche))
         if apparence.aUnePlanche {
-            let pose = poseChuteEvitee ?? posePlaneur ?? poseReaction ?? poseAttente ?? poseActivite
+            let pose = poseChuteEvitee ?? posePlaneur ?? posePassage ?? poseReaction ?? poseAttente ?? poseActivite
                 ?? Pose.choisir(mode: physique.mode, enMarche: physique.enMarche, sommeil: cerveau.sommeil,
                                 suspendue: cachette != nil && cachette?.plateforme == nil,
                                 image: Int(maintenant * Reglages.imagesDeMarcheParSeconde))
@@ -68,7 +68,7 @@ extension ControleurCreature {
         Son.pop.jouer()
     }
 
-    private func quitterCachette() {
+    func quitterCachette() {
         guard let coin = cachette else { return }
         cachette = nil
         apparence.montrerSeulement(xMin: nil, xMax: nil)
