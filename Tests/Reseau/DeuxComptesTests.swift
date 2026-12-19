@@ -6,6 +6,9 @@ import Testing
 @Suite("Deux comptes, de bout en bout", .serialized,
        .enabled(if: ProcessInfo.processInfo.environment["POKEMAC_SERVEUR"] != nil))
 struct DeuxComptesTests {
+    /// Le serveur local accepte n'importe quelle clé ; pour viser le vrai : POKEMAC_CLE (la clé publique de Serveur.json).
+    nonisolated static let cle = ProcessInfo.processInfo.environment["POKEMAC_CLE"] ?? "local"
+
     final class App {
         let service: ServiceSocial
         let client: ClientSupabase
@@ -14,7 +17,7 @@ struct DeuxComptesTests {
 
         init(_ creature: String) {
             let url = URL(string: ProcessInfo.processInfo.environment["POKEMAC_SERVEUR"]!)!
-            client = ClientSupabase(url: url, cle: "local", stockage: StockageSession(fichier: nil))
+            client = ClientSupabase(url: url, cle: DeuxComptesTests.cle, stockage: StockageSession(fichier: nil))
             service = ServiceSocial(client: client, conservation: Conservation(fichier: { _ in nil }))
             service.versCreature = { [weak self] in self?.recus.append($0) }
             service.recevoir(LogiqueReseauTests.profil(creature))
@@ -66,9 +69,9 @@ struct DeuxComptesTests {
         a.service.recevoir(.envoyer(mot))
         try await a.attendre("en route") { $0 == .envoi(id: mot.id, .enRoute) }
         try await b.attendre("le mot") { if case .message(let m) = $0 { m.id == mot.id && m.texte == mot.texte && m.papier == .bouteille && m.emoji == "🎉" } else { false } }
-        try await a.attendre("livré") { $0 == .envoi(id: mot.id, .livre) }
+        try await a.attendre("livré") { if case .envoi(mot.id, .livre, let chez) = $0 { chez?.id == idB } else { false } }
         b.service.recevoir(.lu(message: mot.id))
-        try await a.attendre("lu") { $0 == .envoi(id: mot.id, .lu) }
+        try await a.attendre("lu") { if case .envoi(mot.id, .lu, let chez) = $0 { chez?.id == idB } else { false } }
         b.service.recevoir(.reagir(.coeur, a: idA, message: mot.id))
         try await a.attendre("la réaction") { if case .reaction(.coeur, let ami) = $0 { ami.id == idB } else { false } }
         #expect(b.recus.filter { if case .message = $0 { true } else { false } }.count == 1)
@@ -88,6 +91,7 @@ struct DeuxComptesTests {
         // Toc-toc, statut, stade
         await a.service.battre()
         try await a.service.tocToc(idB)
+        #expect(a.recus.contains { if case .tocTocParti(let ami) = $0 { ami.id == idB } else { false } })
         try await b.attendre("toc-toc") { if case .tocToc = $0 { true } else { false } }
         await #expect(throws: ErreurReseau.refus("trop_vite")) { try await a.service.tocToc(idB) }
         try await a.service.changer { $0.statut = "en exam" }
@@ -110,25 +114,26 @@ struct DeuxComptesTests {
         #expect((retrouve.nom, retrouve.stade, retrouve.joursActifs) == ("Bit", .adulte, 12))
         try await neuf.attendreAmis(2)
         await a.service.battre()
-        #expect(!a.service.aUnCompte)
+        #expect(!a.service.aUnCompte && a.service.aDemenage)
 
         // Suppression
         try await neuf.service.supprimerCompte()
         #expect(!neuf.service.aUnCompte)
         try await b.attendreAmis(0)
-        await b.service.quitter()
-        await c.service.quitter()
+        // Rien ne reste sur le serveur après l'essai.
+        try await b.service.supprimerCompte()
+        try await c.service.supprimerCompte()
     }
 
     @Test func sessionRenouveleeUneSeuleFois() async throws {
         let url = URL(string: ProcessInfo.processInfo.environment["POKEMAC_SERVEUR"]!)!
         let stockage = StockageSession(fichier: nil)
-        let premier = ClientSupabase(url: url, cle: "local", stockage: stockage)
+        let premier = ClientSupabase(url: url, cle: DeuxComptesTests.cle, stockage: stockage)
         try await premier.ouvrirCompte()
         var perimee = try #require(stockage.charger())
         perimee.expireLe = .distantPast
         stockage.enregistrer(perimee)
-        let client = ClientSupabase(url: url, cle: "local", stockage: stockage)
+        let client = ClientSupabase(url: url, cle: DeuxComptesTests.cle, stockage: stockage)
         // Deux demandes en même temps avec un jeton périmé : les deux passent.
         async let un: () = client.executer("supprimer_compte")
         async let deux: () = client.executer("supprimer_compte")

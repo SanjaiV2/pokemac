@@ -13,6 +13,11 @@ struct PileDeCourrier: Equatable, Sendable {
         mots.append(message)
     }
 
+    /// Le reste de ce qu'elle apportait : à lire avant ce qui attendait déjà.
+    mutating func poserDevant(_ nouveaux: [Message]) {
+        mots = nouveaux.filter { nouveau in !mots.contains { $0.id == nouveau.id } } + mots
+    }
+
     mutating func retirer(_ id: UUID) { mots.removeAll { $0.id == id } }
 
     /// Les mots d'un ami qu'on vient de bloquer disparaissent avec lui.

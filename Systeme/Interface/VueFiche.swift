@@ -51,6 +51,7 @@ struct VueFiche: View {
 struct CorpsFiche: View {
     let contenu: ContenuFiche
     @Bindable var modele: ModeleFiche
+    @State private var aJeter: Message?
 
     private var accent: Color { StyleNuit.couleur(contenu.teinte) }
 
@@ -62,6 +63,7 @@ struct CorpsFiche: View {
                 options: onglets.map { ($0, $0.rawValue) },
                 accent: accent,
                 icones: Dictionary(uniqueKeysWithValues: onglets.map { ($0, $0.icone) }),
+                pastilles: (modele.social?.demandes.count ?? 0) > 0 ? [.amis: modele.social?.demandes.count ?? 0] : [:],
                 taille: 12
             )
             ScrollView(.vertical) {
@@ -84,13 +86,42 @@ struct CorpsFiche: View {
                         }
                     }
                 }
-                .padding(.bottom, 4)
+                .padding(.bottom, 18)
             }
             .scrollIndicators(.never)
+            // La liste s'efface au bord au lieu d'être coupée net : on voit qu'il y a une suite.
+            .mask(VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 18)
+            })
         }
         .padding(.horizontal, StyleNuit.margeFenetre)
         .padding(.top, 44)
-        .padding(.bottom, 24)
+        .padding(.bottom, 14)
+        .overlay(alignment: .bottom) { avis }
+        .animation(Mouvement.doux(.spring(response: 0.3, dampingFraction: 0.8)), value: modele.avis)
+        .onChange(of: modele.onglet) { modele.taire() }
+    }
+
+    @ViewBuilder private var avis: some View {
+        if let avis = modele.avis {
+            HStack(spacing: 8) {
+                Image(systemName: avis.erreur ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(avis.erreur ? StyleNuit.alerte : accent)
+                Text(avis.texte).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(StyleNuit.police(12.5, .semibold))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(StyleNuit.relief, in: RoundedRectangle(cornerRadius: StyleNuit.rayonPanneau))
+            .overlay(RoundedRectangle(cornerRadius: StyleNuit.rayonPanneau).strokeBorder((avis.erreur ? StyleNuit.alerte : accent).opacity(0.5), lineWidth: 1))
+            .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
+            .padding(.horizontal, StyleNuit.margeFenetre)
+            .padding(.bottom, 16)
+            .onTapGesture { modele.taire() }
+            .transition(Mouvement.reduit ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private var onglets: [OngletFiche] { OngletFiche.allCases.filter { $0 != .amis || modele.social != nil } }
@@ -249,6 +280,9 @@ struct CorpsFiche: View {
     private func motsGardes(_ social: ServiceSocial) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             TitreSection("Les mots que tu as gardés")
+                .confirmationDialog("Jeter ce mot de \(aJeter?.expediteur.pseudo ?? "") ?", isPresented: jeteUnMot, presenting: aJeter) { mot in
+                    Button("Jeter", role: .destructive) { social.jeterMot(mot.id) }
+                } message: { _ in Text("Il n'existe plus que sur ton Mac : tu ne pourras pas le retrouver.") }
             PanneauNuit {
                 ForEach(Array(social.motsGardes.enumerated()), id: \.element.id) { rang, mot in
                     if rang > 0 { FiletNuit() }
@@ -266,7 +300,7 @@ struct CorpsFiche: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        Button { social.jeterMot(mot.id) } label: { Image(systemName: "trash").font(.system(size: 12)) }
+                        Button { aJeter = mot } label: { Image(systemName: "trash").font(.system(size: 12)) }
                             .buttonStyle(.plain)
                             .foregroundStyle(StyleNuit.doux)
                             .help("Jeter ce mot")
@@ -278,6 +312,9 @@ struct CorpsFiche: View {
             }
         }
     }
+
+    /// Un mot jeté ne revient pas : le serveur ne l'a plus.
+    private var jeteUnMot: Binding<Bool> { Binding(get: { aJeter != nil }, set: { if !$0 { aJeter = nil } }) }
 
     // MARK: Souvenirs, du plus récent au plus ancien
 

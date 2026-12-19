@@ -1,6 +1,7 @@
 // Ce que montre la fiche de la créature, calculé à partir du profil (logique pure, testée).
 // Rien ici ne nomme une app : la fiche ne montre que le profil (règle d'or 4).
 
+import AppKit
 import Foundation
 
 struct ContenuFiche: Equatable {
@@ -113,8 +114,15 @@ struct ActionsAmis {
     var ecrire: (UUID) -> Void = { _ in }
     var relire: (Message) -> Void = { _ in }
     var revoir: (Voyage) -> Void = { _ in }
+    /// Ouvre la fiche sur l'onglet « Amis » (depuis les réglages).
+    var ouvrirAmis: () -> Void = {}
     /// La créature retrouvée avec un code de secours prend la place de celle-ci.
     var remplacer: (ProfilCreature) -> Void = { _ in }
+}
+
+struct AvisFiche: Equatable {
+    let texte: String
+    let erreur: Bool
 }
 
 /// L'état de la fiche ouverte : le profil affiché, et les actions sur les objets.
@@ -126,6 +134,9 @@ final class ModeleFiche {
     var onglet = OngletFiche.personnalite
     /// Une invitation ouverte depuis un lien `pokemac://`, en attente d'un oui.
     var invitation: String?
+    /// Ce qui vient de marcher ou d'échouer, montré en bas de la fiche quel que soit le défilement.
+    private(set) var avis: AvisFiche?
+    @ObservationIgnored private var finAvis: Task<Void, Never>?
     /// Le compte et les amis ; nil dans les tests.
     @ObservationIgnored var social: ServiceSocial?
     @ObservationIgnored var actions = ActionsAmis()
@@ -134,6 +145,24 @@ final class ModeleFiche {
     init(memoire: Memoire?) {
         self.memoire = memoire
         contenu = memoire?.profil.map(ContenuFiche.init)
+    }
+
+    func dire(_ texte: String, erreur: Bool = false) {
+        avis = AvisFiche(texte: texte, erreur: erreur)
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: texte, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
+        finAvis?.cancel()
+        finAvis = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(erreur ? ReglagesFiche.dureeErreur : ReglagesFiche.dureeAvis))
+            guard !Task.isCancelled else { return }
+            self?.avis = nil
+        }
+    }
+
+    func taire() {
+        finAvis?.cancel()
+        avis = nil
     }
 
     func mettreAJour(_ profil: ProfilCreature) {

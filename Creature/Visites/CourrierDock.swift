@@ -9,7 +9,8 @@ final class CourrierDock {
     var surVoyage: () -> Void = {}
     var surJournal: () -> Void = {}
 
-    private(set) var pile = PileDeCourrier()
+    private(set) var pile = PileDeCourrier() { didSet { surPile() } }
+    var surPile: () -> Void = {}
     /// Taille de sa plante (1 à 3) ; nil = pas de plante.
     private var plante: Int?
     private var cache = false
@@ -101,7 +102,7 @@ private struct VueCourrier: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
-                    .background(Color(red: 0.85, green: 0.21, blue: 0.29), in: Capsule())
+                    .background(StyleNuit.pastille, in: Capsule())
                     .offset(x: 8, y: -CGFloat(min(pile.mots.count, 4) - 1) * 5 - 8)
             }
         }
@@ -123,8 +124,8 @@ private struct VueCourrier: View {
             }
             .buttonStyle(.plain)
             .onHover { dedans in withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) { survol = dedans } }
-            .offset(y: la ? 0 : -18)
-            .onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { la = true } }
+            .offset(y: la || Mouvement.reduit ? 0 : -18)
+            .onAppear { withAnimation(Mouvement.doux(.spring(response: 0.35, dampingFraction: 0.5))) { la = true } }
             .help(aide)
             .accessibilityLabel(aide)
         }

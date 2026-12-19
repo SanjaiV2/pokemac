@@ -57,7 +57,7 @@ a, b, c = Compte("Hariz"), Compte("Sanjai", "bavard"), Compte("Intrus")
 
 # Amis
 verifier("code ami au bon format", len(a.code) == 7 and a.code[3] == "-", a.code)
-erreur("code inconnu refusé", a.rpc("demander_ami", code="ZZZ-ZZZ"), "code_inconnu")
+verifier("code inconnu refusé", a.rpc("demander_ami", code="ZZZ-ZZZ") == "code_inconnu")
 erreur("on ne s'ajoute pas soi-même", a.rpc("demander_ami", code=a.code), "cest_toi")
 verifier("demande envoyée (minuscules, sans tiret)", a.rpc("demander_ami", code=b.code.replace("-", "").lower()) == "demande")
 verifier("pas encore amis", a.battre()["amis"] == [])
@@ -106,8 +106,9 @@ erreur("un autre compte ne peut pas le signaler", c.rpc("signaler", message=m), 
 b.rpc("lire_message", id=m)
 verifier("lu : il ne revient plus", b.battre()["messages"] == [])
 verifier("A sait qu'il est lu", [s["type"] for s in a.battre()["signaux"]] == ["livre", "lu"])
+avant = int(sql("select count(*) from prive.signalements where texte = 'Salut !'"))
 b.rpc("signaler", message=m)
-verifier("signalement gardé", sql("select texte from prive.signalements") == "Salut !")
+verifier("signalement gardé", int(sql("select count(*) from prive.signalements where texte = 'Salut !'")) == avant + 1)
 sql("update prive.messages set lu_le = now() - interval '11 minutes'")
 a.battre()
 verifier("le texte lu est effacé du serveur", sql("select count(*) from prive.messages") == "0")
@@ -122,6 +123,15 @@ erreur("31e mot de l'heure refusé", resultats[-1], "trop_vite")
 verifier("les 30 premiers passent", resultats[-2] == "direct")
 sql("update prive.messages set envoye_le = now() - interval '31 days'")
 verifier("effacé après 30 jours", b.battre()["messages"] == [])
+
+sql(f"insert into prive.messages (id, de, a, texte, papier) select gen_random_uuid(), '{a.id}', '{b.id}', 'n' || n, 'avion' from generate_series(1, 60) n")
+verifier("50 mots à la fois au plus", len(b.battre()["messages"]) == 50)
+sql("delete from prive.messages")
+
+# Deviner un code
+devin = Compte("Devin")
+verifier("20 mauvais codes", all(devin.rpc("demander_ami", code="ZZZ-ZZZ") == "code_inconnu" for _ in range(20)))
+erreur("au 21e, il faut attendre", devin.rpc("demander_ami", code=a.code), "trop_vite")
 
 # Réactions et toc-toc
 b.rpc("reagir", ami=a.id, message=m, reaction="coeur")
@@ -148,7 +158,7 @@ erreur("invitation périmée", b.rpc("accepter_invitation", jeton=jeton), "invit
 # Blocage
 a.rpc("retirer_ami", ami=c.id, bloquer=True)
 verifier("bloqué : il ne voit plus rien", c.battre()["amis"] == [])
-erreur("bloqué : le code ami a l'air inconnu", c.rpc("demander_ami", code=a.code), "code_inconnu")
+verifier("bloqué : le code ami a l'air inconnu", c.rpc("demander_ami", code=a.code) == "code_inconnu")
 
 # Voyage
 sql(f"update prive.profils set vu_le = now() - interval '10 hours' where id = '{b.id}'")

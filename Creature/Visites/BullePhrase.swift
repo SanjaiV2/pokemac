@@ -29,6 +29,8 @@ final class BullePhrase {
     var estVisible: Bool { fenetre != nil }
 
     func dire(_ phrase: Phrase) {
+        // « Sanjai a lu ton mot » trois fois de suite : une fois suffit.
+        guard !phrase.boutons.isEmpty || !([enCours].compactMap(\.self) + enAttente).contains(where: { $0.texte == phrase.texte }) else { return }
         enAttente.append(phrase)
         // Une longue phrase sans question ne fait pas attendre ce qui arrive.
         if enCours.map({ $0.boutons.isEmpty && $0.duree > ReglagesVisites.dureePhrase * 2 }) ?? true { suivante() }
@@ -139,9 +141,9 @@ private struct VuePhrase: View {
         .background(StyleNuit.panneau.opacity(0.97), in: BulleForme())
         .overlay(BulleForme().stroke(Color.white.opacity(0.14), lineWidth: 1))
         .padding(.bottom, BulleForme.pointe)
-        .scaleEffect(la ? 1 : 0.4, anchor: .bottom)
+        .scaleEffect(la || Mouvement.reduit ? 1 : 0.4, anchor: .bottom)
         .opacity(la ? 1 : 0)
-        .onAppear { withAnimation(.spring(response: 0.25, dampingFraction: 0.65)) { la = true } }
+        .onAppear { withAnimation(Mouvement.doux(.spring(response: 0.25, dampingFraction: 0.65))) { la = true } }
         .padding(6)
         .environment(\.colorScheme, .dark)
     }

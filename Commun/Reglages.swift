@@ -347,6 +347,9 @@ enum ReglagesEvolution {
 enum ReglagesFiche {
     /// Durée de chaque pose du portrait animé (fiche, menu, réglages).
     static let dureePosePortrait: TimeInterval = 0.38
+    /// « Code copié » reste affiché ce temps-là ; une erreur, plus longtemps, pour être lue.
+    static let dureeAvis: TimeInterval = 4
+    static let dureeErreur: TimeInterval = 8
     /// Taille de la fenêtre de la fiche, en points.
     static let largeur: CGFloat = 420
     static let hauteur: CGFloat = 600

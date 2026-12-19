@@ -82,6 +82,8 @@ enum ReglagesVisites {
     static let retourApresCartePostale: TimeInterval = 30
     /// Le coucou au bord de l'écran.
     static let dureeTocToc: TimeInterval = 4
+    /// Ta créature va faire toc toc : le temps qu'elle passe dehors.
+    static let dureeCoucouChezLui: TimeInterval = 2.5
     /// Taille de la carte ouverte au milieu de l'écran.
     static let tailleCarte = CGSize(width: 480, height: 320)
     static let opaciteFondCarte = 0.45

@@ -54,8 +54,10 @@ struct AmiEchange: Codable, Equatable {
     }
 
     var ami: Ami {
-        Ami(id: id, pseudo: pseudo, creature: creature.creature, presence: Presence(rawValue: presence) ?? .horsLigne,
-            statut: statut, vuLe: vu_le.map(Date.init(timeIntervalSince1970:)))
+        let presence = Presence(rawValue: presence) ?? .horsLigne
+        // Là en ce moment, l'heure change à chaque battement et ne dit rien : la liste reste la même.
+        return Ami(id: id, pseudo: pseudo, creature: creature.creature, presence: presence, statut: statut,
+                   vuLe: presence == .horsLigne ? vu_le.map(Date.init(timeIntervalSince1970:)) : nil)
     }
 }
 

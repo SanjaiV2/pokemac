@@ -47,12 +47,12 @@ struct VueReglages: View {
         .confirmationDialog("Effacer le profil ?", isPresented: $confirmerEffacer) {
             Button("Effacer le profil", role: .destructive) { modele.effacerProfil() }
         } message: {
-            Text("Son nom, ses curseurs, ses objets et ses souvenirs seront perdus. L'écran d'accueil s'ouvrira au prochain lancement.")
+            Text("Son nom, ses curseurs, ses objets et ses souvenirs seront perdus. L'écran d'accueil s'ouvrira tout de suite pour en choisir une autre.")
         }
         .confirmationDialog("Réinitialiser les réglages ?", isPresented: $confirmerReinitialiser) {
             Button("Réinitialiser") { modele.reinitialiser() }
         } message: {
-            Text("Toutes les réactions sont rétablies, le volume revient à 40 %, la fréquence à « Normale » et le coucher à 23 h.")
+            Text("Les réactions, le volume, le rythme et l'heure de coucher reviennent comme au début. Les rappels, la météo et les bonus s'éteignent.")
         }
     }
 
@@ -245,15 +245,19 @@ struct VueReglages: View {
             .font(StyleNuit.police(11))
             .foregroundStyle(StyleNuit.doux.opacity(0.85))
             Spacer(minLength: 0)
-            Button { confirmerReinitialiser = true } label: {
-                Label("Réinitialiser", systemImage: "arrow.counterclockwise")
+            // Seulement ici : à côté de « Supprimer mon compte », on les confondrait.
+            if onglet == .general {
+                Button { confirmerReinitialiser = true } label: {
+                    Label("Réinitialiser", systemImage: "arrow.counterclockwise")
+                }
+                .buttonStyle(BoutonNuit())
+                Button { confirmerEffacer = true } label: {
+                    Label("Effacer le profil…", systemImage: "trash")
+                }
+                .buttonStyle(BoutonNuit(ton: .danger))
             }
-            .buttonStyle(BoutonNuit())
-            Button { confirmerEffacer = true } label: {
-                Label("Effacer le profil…", systemImage: "trash")
-            }
-            .buttonStyle(BoutonNuit(ton: .danger))
         }
+        .frame(minHeight: 28)
         .padding(.top, 14)
         .overlay(alignment: .top) { FiletNuit() }
     }

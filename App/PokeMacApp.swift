@@ -53,6 +53,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
             self.creature.cacherPendant(ReglagesPreferences.dureeCacher)
         },
         ecrireUnMot: { [weak self] in self?.ecrireUnMot() },
+        courrier: ({ [weak self] in self?.creature.facteur.etat.aLire ?? 0 }, { [weak self] in self?.creature.recevoir(.lireCourrier) }),
+        demandes: ({ [weak self] in self?.social.demandes.count ?? 0 }, { [weak self] in self?.ouvrirFiche(.amis) }),
         nePasDeranger: ({ [weak self] in self?.social.nePasDeranger ?? false }, { [weak self] in self?.basculerSilence() }),
         ouvrirFiche: { [weak self] in self?.ouvrirFiche() },
         ouvrirReglages: { [weak self] in self?.fenetreReglages.ouvrir() },
@@ -161,8 +163,10 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
             ecrire: { [weak self] ami in self?.creature.recevoir(.ecrire(a: ami)) },
             relire: { [weak self] mot in self?.creature.recevoir(.ouvrirCarte(mot)) },
             revoir: { [weak self] voyage in self?.creature.recevoir(.ouvrirVoyage(voyage)) },
+            ouvrirAmis: { [weak self] in self?.ouvrirFiche(.amis) },
             remplacer: { [weak self] profil in self?.memoire?.enregistrer(profil) }
         )
+        NotificationsMac.brancher { [weak self] in self?.creature.recevoir(.lireCourrier) }
         reglages.surPreferences = { [weak self] preferences in self?.appliquer(preferences) }
         memoire?.faitsSociaux = { [weak self] in
             let compteurs = self?.social.conservation.compteurs

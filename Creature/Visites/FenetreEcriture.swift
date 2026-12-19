@@ -13,17 +13,17 @@ final class FenetreEcriture {
 
     func garder(_ brouillon: Brouillon) { modele.garder(brouillon) }
 
-    /// `pres` : le cadre de la créature ; `brouillon` : un mot qui n'est pas parti, à reprendre.
-    func ouvrir(amis: [Ami], a destinataire: UUID?, pres creature: CGRect, brouillon: Brouillon? = nil,
+    /// `pres` : le cadre de la créature ; `reponseA` : la carte qu'on vient de lire ; `brouillon` : un mot qui n'est pas parti, à reprendre.
+    func ouvrir(amis: [Ami], a destinataire: UUID?, pres creature: CGRect, reponseA message: Message? = nil, brouillon: Brouillon? = nil,
                 envoyer: @escaping (Brouillon, Ami) -> Void) {
         fermer()
-        modele.preparer(amis: amis, destinataire: destinataire, brouillon: brouillon)
+        modele.preparer(amis: amis, destinataire: destinataire, reponseA: message, brouillon: brouillon)
         let vue = VueClicDirect(rootView: VueEcriture(modele: modele, annuler: { [weak self] in self?.fermer() }, envoyer: { [weak self] in
             guard let self, let pret = self.modele.brouillonPret else { return }
             self.fermer()
             envoyer(pret.brouillon, pret.ami)
         }))
-        let taille = VueEcriture.taille
+        let taille = VueEcriture.taille(reponse: modele.reponse != nil)
         let fenetre = FenetreClavier(cadre: CGRect(origin: Self.origine(taille: taille, pres: creature), size: taille))
         vue.sizingOptions = []
         fenetre.contentView = vue
@@ -60,12 +60,15 @@ final class ModeleEcriture {
     }
     var papier = Papier.lettre
     var emoji: String?
+    /// Le mot auquel on répond, pour l'avoir sous les yeux.
+    private var question: Message?
     private var id = UUID()
 
     static let emojis = ["❤️", "😂", "🥳", "😴", "☕️", "🍕", "🎮", "📚", "🌙", "✨"]
 
-    func preparer(amis: [Ami], destinataire: UUID?, brouillon: Brouillon?) {
+    func preparer(amis: [Ami], destinataire: UUID?, reponseA message: Message? = nil, brouillon: Brouillon?) {
         self.amis = amis
+        question = message
         if let brouillon {
             (id, texte, papier, emoji) = (brouillon.id, brouillon.texte, brouillon.papier, brouillon.emoji)
         } else if texte.isEmpty {
@@ -88,6 +91,14 @@ final class ModeleEcriture {
 
     var ami: Ami? { amis.first { $0.id == destinataire } }
 
+    /// Ce qu'on rappelle au-dessus de la feuille, sur une ligne.
+    var reponse: String? {
+        guard let question else { return nil }
+        return question.texte.isEmpty ? question.emoji : question.texte.replacingOccurrences(of: "\n", with: " ")
+    }
+    /// Faux si on choisit finalement un autre ami.
+    var repondALui: Bool { question?.expediteur.id == destinataire }
+
     /// Un mot prêt à partir : un ami, et un texte ou un autocollant. Le panneau est vide pour le suivant.
     var peutEnvoyer: Bool { ami != nil && (!texteNet.isEmpty || emoji != nil) }
     private var texteNet: String { texte.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -106,7 +117,7 @@ struct VueEcriture: View {
     let envoyer: () -> Void
     @FocusState private var ecrit: Bool
 
-    static let taille = CGSize(width: 452, height: 500)
+    static func taille(reponse: Bool) -> CGSize { CGSize(width: 452, height: reponse ? 530 : 500) }
     private static let reduction: CGFloat = 0.85
 
     private var accent: Color { modele.ami.map { StyleNuit.couleur($0.creature.couleur.teinte) } ?? StyleNuit.accent }
@@ -114,6 +125,7 @@ struct VueEcriture: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             destinataires
+            if let reponse = modele.reponse { rappel(reponse) }
             feuille
             papiers
             autocollants
@@ -121,7 +133,7 @@ struct VueEcriture: View {
             pied
         }
         .padding(20)
-        .frame(width: Self.taille.width, height: Self.taille.height, alignment: .top)
+        .frame(width: Self.taille(reponse: false).width, height: Self.taille(reponse: modele.reponse != nil).height, alignment: .top)
         .fondFenetreNuit()
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(StyleNuit.filet, lineWidth: 1))
@@ -154,6 +166,19 @@ struct VueEcriture: View {
         }
         .scrollIndicators(.never)
         .frame(height: 32)
+    }
+
+    private func rappel(_ texte: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrowshape.turn.up.left.fill").font(.system(size: 10))
+            Text("« \(texte) »").font(StyleNuit.police(12)).lineLimit(1).truncationMode(.tail)
+        }
+        .foregroundStyle(StyleNuit.doux)
+        .frame(height: 16)
+        .opacity(modele.repondALui ? 1 : 0)   // on écrit finalement à quelqu'un d'autre
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Tu réponds à : \(texte)")
+        .accessibilityHidden(!modele.repondALui)
     }
 
     private var feuille: some View {
@@ -224,10 +249,10 @@ struct VueEcriture: View {
     private var pied: some View {
         let reste = ReglagesPartages.longueurMaxMot - modele.texte.count
         return HStack(spacing: 10) {
-            Text("\(reste)")
+            // Le compte n'apparaît que quand la place commence à manquer.
+            Text(reste <= 80 ? "\(reste) restants" : "")
                 .font(StyleNuit.police(12, .semibold).monospacedDigit())
                 .foregroundStyle(reste <= 20 ? StyleNuit.alerte : StyleNuit.doux)
-                .accessibilityLabel("\(reste) caractères restants")
             Spacer()
             Button("Annuler", action: annuler).buttonStyle(BoutonNuit())
             Button(action: envoyer) {
@@ -236,7 +261,6 @@ struct VueEcriture: View {
             .buttonStyle(BoutonNuit(ton: .accent(accent)))
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(!modele.peutEnvoyer)
-            .opacity(modele.peutEnvoyer ? 1 : 0.45)
             .help("⌘↩")
         }
     }

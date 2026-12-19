@@ -17,11 +17,22 @@ struct VisitesTests {
     @Test func uneSceneALaFoisDansLOrdre() {
         let sanjai = ami("Sanjai"), lina = ami("Lina")
         var file = FileDeScenes()
-        file.ajouter(.mot(mot(de: sanjai)), a: 0)
+        file.ajouter(.mots([mot(de: sanjai)]), a: 0)
         file.ajouter(.tocToc(lina), a: 1)
         let premiere = file.suivante(a: 2), seconde = file.suivante(a: 2), rien = file.suivante(a: 2)
         #expect(premiere?.ami == sanjai)
         #expect(seconde == .tocToc(lina))
+        #expect(rien == nil)
+    }
+
+    @Test func plusieursMotsDUnAmiEnUneVisite() {
+        let sanjai = ami("Sanjai"), lina = ami("Lina")
+        let (un, deux, trois) = (mot(de: sanjai), mot(de: lina), mot(de: sanjai))
+        var file = FileDeScenes()
+        for m in [un, deux, trois] { file.ajouter(.mots([m]), a: 0) }
+        let premiere = file.suivante(a: 1), seconde = file.suivante(a: 1), rien = file.suivante(a: 1)
+        #expect(premiere == .mots([un, trois]))
+        #expect(seconde == .mots([deux]))
         #expect(rien == nil)
     }
 
@@ -42,7 +53,7 @@ struct VisitesTests {
         let m = mot(de: ami("Sanjai"))
         var file = FileDeScenes()
         file.ajouter(.tocToc(ami("Lina")), a: 0)
-        file.ajouter(.mot(m), a: 0)
+        file.ajouter(.mots([m]), a: 0)
         let mots = file.vider()
         #expect(mots == [m])
         #expect(file.estVide)
@@ -70,6 +81,9 @@ struct VisitesTests {
         #expect(PileDeCourrier.titre([a, b]) == "2 mots de Sanjai et Lina")
         #expect(PileDeCourrier.titre([a, b, c]) == "3 mots de 3 amis")
         pile.poser(b)
+        pile.poserDevant([c, a])
+        #expect(pile.mots == [c, a, b])                // déjà là : pas en double
+        pile.retirer(c.id)
         pile.retirer(de: sanjai.id)
         #expect(pile.suivant == b)
         pile.retirer(b.id)
@@ -88,6 +102,8 @@ struct VisitesTests {
         #expect(s.nouvelle == "Donné à Sanjai !")
         s.recevoir(.echec("Pas de connexion."))
         #expect(s.ratee && s.nouvelle == "Pas de connexion.")
+        s.recevoir(.attendLeReseau)
+        #expect(!s.ratee && s.doitRevenir(a: 104) && s.nouvelle.contains("Je garde ton mot"))
         let sansNouvelles = SuiviLivraison(brouillon: b, pseudo: "Sanjai", partieA: 0)
         #expect(sansNouvelles.doitRevenir(a: ReglagesVisites.absenceLivraisonMax))
     }

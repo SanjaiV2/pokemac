@@ -29,10 +29,16 @@ struct Recap: Equatable {
         return Array(l.prefix(5))
     }
 
-    /// Dimanche soir, une fois par semaine. `dernier` : le jour du dernier récap apporté.
+    /// Dimanche soir, une fois par semaine ; Mac éteint ce soir-là, elle l'apporte à ton retour.
+    /// `dernier` : le moment du dernier récap apporté (le tout premier attend un dimanche soir).
     static func estPret(maintenant: Date, dernier: Date?, calendrier: Calendar) -> Bool {
         let c = calendrier.dateComponents([.weekday, .hour], from: maintenant)
-        guard c.weekday == ReglagesReseau.jourRecap, (c.hour ?? 0) >= ReglagesReseau.heureRecap else { return false }
-        return dernier.map { !calendrier.isDate($0, inSameDayAs: maintenant) } ?? true
+        if c.weekday == ReglagesReseau.jourRecap, (c.hour ?? 0) >= ReglagesReseau.heureRecap {
+            return dernier.map { !calendrier.isDate($0, inSameDayAs: maintenant) } ?? true
+        }
+        let dimancheSoir = DateComponents(hour: ReglagesReseau.heureRecap, weekday: ReglagesReseau.jourRecap)
+        guard let dernier, let passe = calendrier.nextDate(after: maintenant, matching: dimancheSoir, matchingPolicy: .nextTime, direction: .backward)
+        else { return false }
+        return dernier < passe
     }
 }

@@ -127,6 +127,10 @@ struct LogiqueReseauTests {
         #expect(Recap.estPret(maintenant: date(20, 18), dernier: date(13, 19), calendrier: c))
         #expect(!Recap.estPret(maintenant: date(20, 21), dernier: date(20, 18), calendrier: c))
         #expect(!Recap.estPret(maintenant: date(21, 19), dernier: nil, calendrier: c))
+        // Mac éteint dimanche soir : elle l'apporte le lendemain, une seule fois.
+        #expect(Recap.estPret(maintenant: date(21, 9), dernier: date(13, 19), calendrier: c))
+        #expect(!Recap.estPret(maintenant: date(21, 9), dernier: date(20, 18), calendrier: c))
+        #expect(!Recap.estPret(maintenant: date(23, 9), dernier: date(21, 9), calendrier: c))
     }
 
     @Test func recapSansZeros() {
@@ -194,6 +198,29 @@ struct LogiqueReseauTests {
             .profil(maintenant: t0)
         #expect((r.nom, r.espece, r.couleur, r.stade, r.joursActifs) == (p.nom, p.espece, p.couleur, p.stade, p.joursActifs))
         #expect((r.objetsGagnes, r.objetsPortes, r.curseurs, r.anniversaire) == (p.objetsGagnes, p.objetsPortes, p.curseurs, p.anniversaire))
+    }
+
+    @Test func onPeutCollerNImporteQuelleInvitation() {
+        let jeton = String(repeating: "a1", count: 16)
+        let message = Invitation.message(code: "MXZ-W2F", lien: URL(string: "pokemac://invitation/\(jeton)")!)
+        #expect(Invitation(message) == .lien(jeton: jeton))
+        #expect(Invitation("  pokemac://invitation/\(jeton)\n") == .lien(jeton: jeton))
+        #expect(Invitation("Ajoute-moi ! Mon code : MXZ-W2F") == .code("MXZ-W2F"))
+        #expect(Invitation("dis-moi quand tu as mis MXZ-W2F") == .code("MXZ-W2F"))
+        #expect(Invitation(" mxzw2f ") == .code("mxzw2f"))   // le serveur remet les majuscules et le tiret
+        #expect(Invitation("  ") == nil)
+    }
+
+    @Test func unAmiEnLigneNeChangePasLaListeAChaqueBattement() {
+        var a = ami()
+        a.vu_le = 1
+        let avant = a.ami
+        a.vu_le = 6
+        #expect(a.ami == avant)
+        a.presence = Presence.horsLigne.rawValue
+        #expect(a.ami.vuLe == Date(timeIntervalSince1970: 6))
+        let parti = VueAmis.detail(a.ami, maintenant: Date(timeIntervalSince1970: 30))
+        #expect(parti == "Pépin vient de partir")
     }
 
     @Test func configurationEtLiens() {

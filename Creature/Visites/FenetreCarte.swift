@@ -29,10 +29,11 @@ final class FenetreCarte {
 
     var estOuverte: Bool { fenetre != nil }
 
-    func montrer(_ message: Message, garde: Bool, peutRepondre: Bool, surAction: @escaping (ActionCarte) -> Void,
+    /// `suite` : les mots qui attendent derrière celui-ci.
+    func montrer(_ message: Message, garde: Bool, peutRepondre: Bool, suite: Int, surAction: @escaping (ActionCarte) -> Void,
                  surFermeture: @escaping () -> Void) {
         ouvrir(surFermeture: surFermeture) { fermer in
-            VueMot(message: message, dejaGarde: garde, peutRepondre: peutRepondre, action: surAction, fermer: fermer)
+            VueMot(message: message, dejaGarde: garde, peutRepondre: peutRepondre, suite: suite, action: surAction, fermer: fermer)
         }
     }
 
@@ -40,8 +41,11 @@ final class FenetreCarte {
         ouvrir(surFermeture: surFermeture) { fermer in VueVoyage(voyage: voyage, creatures: creature, fermer: fermer) }
     }
 
-    func fermer() {
-        guard let fenetre else { return }
+    func fermer() { fondre()() }
+
+    /// Efface la carte ouverte et rend ce qu'il fallait faire à sa fermeture.
+    private func fondre() -> () -> Void {
+        guard let fenetre else { return {} }
         self.fenetre = nil
         NSAnimationContext.runAnimationGroup { contexte in
             contexte.duration = 0.15
@@ -51,11 +55,13 @@ final class FenetreCarte {
         }
         let fin = surFermeture
         surFermeture = {}
-        fin()
+        return fin
     }
 
     private func ouvrir<V: View>(surFermeture: @escaping () -> Void, @ViewBuilder _ vue: (@escaping () -> Void) -> V) {
-        fermer()
+        // La suite d'une carte attend que la nouvelle soit là : sinon une visite commencerait entre les deux.
+        let fin = fondre()
+        defer { fin() }
         self.surFermeture = surFermeture
         let souris = NSEvent.mouseLocation
         guard let ecran = NSScreen.screens.first(where: { $0.frame.contains(souris) }) ?? NSScreen.main else { return }
@@ -95,7 +101,7 @@ private struct FondCarte<Contenu: View>: View {
 // MARK: - Un mot d'ami
 
 enum ActionCarte {
-    case repondre, garder, signaler, bloquer
+    case repondre, garder, signaler, bloquer, suivant
     case reagir(ReactionRapide)
 }
 
@@ -125,6 +131,7 @@ struct VueMot: View {
     let message: Message
     let dejaGarde: Bool
     let peutRepondre: Bool
+    var suite = 0
     let action: (ActionCarte) -> Void
     let fermer: () -> Void
     /// Pour les captures : la carte est déjà ouverte.
@@ -199,6 +206,13 @@ struct VueMot: View {
                     .accessibilityLabel("Plus")
                 }
                 Button("Fermer", action: fermer).buttonStyle(BoutonNuit())
+                if suite > 0 {
+                    Button { action(.suivant) } label: {
+                        Label(suite == 1 ? "Encore un mot" : "Encore \(suite) mots", systemImage: "envelope.fill")
+                    }
+                    .buttonStyle(BoutonNuit())
+                    .keyboardShortcut(.rightArrow, modifiers: [])
+                }
             }
             .padding(8)
             .background(StyleNuit.fond.opacity(0.94), in: Capsule())
@@ -366,9 +380,9 @@ struct VueVoyage: View {
             .background(Color(red: 0.985, green: 0.975, blue: 0.95), in: RoundedRectangle(cornerRadius: 5))
             .compositingGroup()
             .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
-            .rotationEffect(.degrees(la || ouverte ? -2 : 9))
-            .scaleEffect(la || ouverte ? 1 : 0.3)
-            .offset(y: la || ouverte ? 0 : 320)
+            .rotationEffect(.degrees(la || ouverte || Mouvement.reduit ? -2 : 9))
+            .scaleEffect(la || ouverte || Mouvement.reduit ? 1 : 0.3)
+            .offset(y: la || ouverte || Mouvement.reduit ? 0 : 320)
             .opacity(la || ouverte ? 1 : 0)
             Button("Fermer", action: fermer)
                 .buttonStyle(BoutonNuit())
@@ -377,7 +391,7 @@ struct VueVoyage: View {
         }
         .onAppear {
             Son.pop.jouer()
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { la = true }
+            withAnimation(Mouvement.doux(.spring(response: 0.5, dampingFraction: 0.7))) { la = true }
         }
     }
 }

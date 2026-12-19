@@ -20,7 +20,7 @@ struct SuiviLivraison: Equatable, Sendable {
         guard absence >= ReglagesVisites.absenceLivraisonMin else { return false }
         return switch etat {
         case nil, .enRoute: false   // l'ami est là : « livré » arrive dans quelques secondes
-        case .deposeDansSaBoite, .livre, .lu, .echec: true
+        case .deposeDansSaBoite, .attendLeReseau, .livre, .lu, .echec: true
         }
     }
 
@@ -29,6 +29,7 @@ struct SuiviLivraison: Equatable, Sendable {
         switch etat {
         case .livre, .lu: "Donné à \(pseudo) !"
         case .deposeDansSaBoite, .enRoute: "Déposé dans la boîte de \(pseudo)"
+        case .attendLeReseau: "Pas de réseau. Je garde ton mot et je repars dès qu'il revient"
         case .echec(let raison): raison
         case nil: "Le réseau est lent : ton mot est peut-être en route"
         }

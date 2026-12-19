@@ -1,4 +1,11 @@
 import AppKit
+import Observation
+
+/// Combien de mots attendent d'être lus : le menu le montre.
+@Observable
+final class EtatCourrier {
+    fileprivate(set) var aLire = 0
+}
 
 /// Le chef des visites : reçoit ce qui arrive des amis et décide quoi montrer, une scène à la fois.
 /// Silencieux (« Ne pas déranger », plein écran, réunion, veille), il pose les mots sur le Dock sans bruit.
@@ -13,18 +20,21 @@ final class Facteur {
     private let ecriture = FenetreEcriture()
     let dock = CourrierDock()
     let bulle = BullePhrase()
+    let etat = EtatCourrier()
 
     private var amis: [Ami] = []
     private var file = FileDeScenes()
-    /// Le mot que tient l'invitée en ce moment.
-    private var motEnMain: Message?
+    /// Les mots que tient l'invitée en ce moment (tous du même ami).
+    private var motsEnMain: [Message] = [] { didSet { compter() } }
     /// Au retour, les mots qu'elle garde dans les mains jusqu'à ce qu'on clique sur elle.
-    private var boite: [Message] = []
+    private var boite: [Message] = [] { didSet { compter() } }
     private var finBoite: TimeInterval = 0
     private var prochainRappel: TimeInterval = 0
     private var livraison: SuiviLivraison?
     /// Pour dire « Sanjai a lu ton mot » plus tard.
     private var envoyes: [UUID: (brouillon: Brouillon, pseudo: String)] = [:]
+    /// Écrits sans réseau, pas encore partis.
+    private var enAttente: Set<UUID> = []
     private var motsGardes: Set<UUID> = []
     private var retourVoyage: Task<Void, Never>?
     var nePasDeranger = false { didSet { if nePasDeranger != oldValue { actualiserSilence() } } }
@@ -35,6 +45,12 @@ final class Facteur {
         dock.surMots = { [weak self] in self?.lireLaPile() }
         dock.surVoyage = { [weak self] in self?.lireLeVoyage() }
         dock.surJournal = { [weak self] in self?.lireLeJournal() }
+        dock.surPile = { [weak self] in self?.compter() }
+    }
+
+    private func compter() {
+        let total = dock.pile.mots.count + boite.count + motsEnMain.count
+        if etat.aLire != total { etat.aLire = total }
     }
 
     // MARK: - Ce qui arrive (B → A)
@@ -62,12 +78,18 @@ final class Facteur {
                 Phrase.Bouton(titre: "Plus tard") {},
             ], duree: ReglagesVisites.dureeQuestion, sujet: id))
         case .message(let message):
-            file.ajouter(.mot(message), a: maintenant)
-            avancer()
+            // Sa créature est justement là : elle prend aussi celui-ci.
+            if bande.estLa, let premier = motsEnMain.first, premier.expediteur.id == message.expediteur.id {
+                motsEnMain.append(message)
+                bande.changer(texte: PileDeCourrier.titre(motsEnMain))
+            } else {
+                file.ajouter(.mots([message]), a: maintenant)
+                avancer()
+            }
         case .boiteAuxLettres(let mots):
             annoncer(mots)
-        case let .envoi(id, suivi):
-            suivreEnvoi(id, suivi)
+        case let .envoi(id, suivi, ami):
+            suivreEnvoi(id, suivi, ami)
         case let .reaction(reaction, ami):
             guard !silence else { return }
             creature.saluer()
@@ -101,6 +123,12 @@ final class Facteur {
             montrer(voyage) {}
         case .ecrire(let ami):
             ecrire(a: ami)
+        case .lireCourrier:
+            lireCourrier()
+        case .tocTocParti(let ami):
+            allerFaireCoucou(chez: ami)
+        case .souci(let phrase):
+            dire(Phrase(texte: phrase, duree: 6))
         }
     }
 
@@ -119,10 +147,10 @@ final class Facteur {
         if silence {
             bulle.taire()
             poserLaBoite()
-            let enMain = motEnMain
-            motEnMain = nil
+            let enMain = motsEnMain
+            motsEnMain = []
             if bande.estOccupee { bande.arreter() }
-            let mots = [enMain].compactMap(\.self) + file.vider()
+            let mots = enMain + file.vider()
             dock.changer { pile in mots.forEach { pile.poser($0) } }
         } else {
             avancer()
@@ -171,17 +199,17 @@ final class Facteur {
         let hote = creature.estCachee ? nil : creature.cadreCreature.midX
         creature.interaction.immobileJusqua = max(creature.interaction.immobileJusqua, maintenant + ReglagesVisites.dureeAccueil)
         switch scene {
-        case .mot(let message):
-            motEnMain = message
-            bande.jouer(ami, motif: .donner(PetitObjet(message.papier)), texte: "Un mot de \(ami.pseudo)", ecran: ecran, hote: hote,
+        case .mots(let mots):
+            motsEnMain = mots
+            bande.jouer(ami, motif: .donner(PetitObjet(mots[0].papier)), texte: PileDeCourrier.titre(mots), ecran: ecran, hote: hote,
                         attente: ReglagesVisites.attenteCarte, surArret: { [weak self] in self?.creature.saluer() },
-                        surClic: { [weak self] in
-                            self?.motEnMain = nil
-                            self?.ouvrir(message)
-                        }, surFin: { [weak self] sansClic in
-                            self?.motEnMain = nil
-                            if sansClic { self?.dock.changer { $0.poser(message) } }
-                            self?.avancer()
+                        surClic: { [weak self] in self?.prendreEnMain() },
+                        surFin: { [weak self] _ in
+                            guard let self else { return }
+                            let restes = self.motsEnMain   // vide si on a cliqué
+                            self.motsEnMain = []
+                            self.dock.changer { pile in restes.forEach { pile.poser($0) } }
+                            self.avancer()
                         })
         case .tocToc:
             bande.jouer(ami, motif: .coucou, texte: "Toc toc ! C'est \(ami.pseudo)", ecran: ecran, hote: hote,
@@ -196,6 +224,15 @@ final class Facteur {
                         }, surClic: { [weak self] in self?.ecrire(a: ami.id) },
                         surFin: { [weak self] _ in self?.avancer() })
         }
+    }
+
+    /// Elle donne tout ce qu'elle tient : le premier s'ouvre, les autres passent devant dans la pile.
+    private func prendreEnMain() {
+        let mots = motsEnMain
+        motsEnMain = []
+        guard let premier = mots.first else { return }
+        dock.changer { $0.poserDevant(Array(mots.dropFirst())) }
+        ouvrir(premier)
     }
 
     private var ecranDeLaSouris: EcranMonde? {
@@ -232,6 +269,17 @@ final class Facteur {
         dock.changer { pile in mots.forEach { pile.poser($0) } }
     }
 
+    /// Depuis le menu ou une notification : peu importe qui tient les mots, le premier s'ouvre.
+    private func lireCourrier() {
+        if !motsEnMain.isEmpty {
+            prendreEnMain()
+            bande.congedier()
+        } else {
+            poserLaBoite()
+            lireLaPile()
+        }
+    }
+
     private func lireLaPile() {
         guard let mot = dock.pile.suivant else { return }
         ouvrir(mot)
@@ -263,12 +311,14 @@ final class Facteur {
         dock.changer { $0.retirer(message.id) }
         ecriture.fermer()   // son brouillon est gardé
         if !garde { demander(.lu(message: message.id)) }
-        carte.montrer(message, garde: garde, peutRepondre: amis.contains { $0.id == ami.id }, surAction: { [weak self] action in
+        let suite = garde ? 0 : dock.pile.mots.count
+        carte.montrer(message, garde: garde, peutRepondre: amis.contains { $0.id == ami.id }, suite: suite, surAction: { [weak self] action in
             guard let self else { return }
             switch action {
             case .repondre:
-                self.carte.fermer()
-                self.ecrire(a: ami.id)
+                self.ecrire(a: ami.id, reponseA: message)
+            case .suivant:
+                self.lireLaPile()
             case .reagir(let reaction):
                 self.demander(.reagir(reaction, a: ami.id, message: message.id))
             case .garder:
@@ -290,22 +340,38 @@ final class Facteur {
 
     // MARK: - Écrire et livrer
 
-    private func ecrire(a ami: UUID?, brouillon: Brouillon? = nil) {
-        guard !amis.isEmpty else { return demander(.ajouterAmi) }
+    private func ecrire(a ami: UUID?, reponseA message: Message? = nil, brouillon: Brouillon? = nil) {
         carte.fermer()
+        guard !amis.isEmpty else { return demander(.ajouterAmi) }
         let pres = creature.estCachee ? CGRect(origin: NSEvent.mouseLocation, size: .zero) : creature.cadreCreature
-        ecriture.ouvrir(amis: amis, a: ami, pres: pres, brouillon: brouillon) { [weak self] brouillon, ami in
+        ecriture.ouvrir(amis: amis, a: ami, pres: pres, reponseA: message, brouillon: brouillon) { [weak self] brouillon, ami in
             self?.livrer(brouillon, a: ami)
         }
     }
 
     func livrer(_ brouillon: Brouillon, a ami: Ami) {
         envoyes[brouillon.id] = (brouillon, ami.pseudo)
-        demander(.envoyer(brouillon))
         // Déjà dehors, cachée ou tenue : le mot part quand même, sans la scène.
-        guard livraison == nil, !creature.estCachee, creature.partirLivrer() else { return }
-        livraison = SuiviLivraison(brouillon: brouillon, pseudo: ami.pseudo, partieA: maintenant)
-        attendreLeRetour()
+        if livraison == nil, !creature.estCachee, creature.partirLivrer() {
+            livraison = SuiviLivraison(brouillon: brouillon, pseudo: ami.pseudo, partieA: maintenant)
+            attendreLeRetour()
+        }
+        demander(.envoyer(brouillon))   // en dernier : la réponse peut arriver tout de suite
+    }
+
+    /// Toc toc : elle file par le bord de l'écran, et revient raconter.
+    private func allerFaireCoucou(chez ami: Ami) {
+        guard livraison == nil, !creature.estCachee, creature.partirLivrer(avecSacoche: false) else { return }
+        Task { [weak self] in
+            // Le temps de courir jusqu'au bord, puis de passer la tête chez lui.
+            for _ in 0..<40 where self?.creature.absences.contains(.livraison) == false { try? await Task.sleep(for: .seconds(0.25)) }
+            try? await Task.sleep(for: .seconds(ReglagesVisites.dureeCoucouChezLui))
+            guard let self, self.livraison == nil else { return }
+            self.creature.revenir(.livraison) { [weak self] in
+                self?.creature.apparence.envol("♥")
+                self?.dire(Phrase(texte: "J'ai fait coucou à \(ami.pseudo) 👋"))
+            }
+        }
     }
 
     /// L'horloge de la créature est arrêtée pendant qu'elle est dehors : un petit minuteur guette son retour.
@@ -327,6 +393,8 @@ final class Facteur {
     private func raconter(_ suivi: SuiviLivraison) {
         if suivi.ratee {
             proposerDeReessayer(suivi.brouillon, raison: suivi.nouvelle)
+        } else if suivi.etat == .attendLeReseau {
+            dire(Phrase(texte: suivi.nouvelle, petitObjet: PetitObjet(suivi.brouillon.papier), duree: 7))
         } else {
             creature.apparence.envol("♥")
             Son.joie.jouer()
@@ -343,20 +411,28 @@ final class Facteur {
         ], duree: ReglagesVisites.dureeQuestion))
     }
 
-    private func suivreEnvoi(_ id: UUID, _ suivi: SuiviEnvoi) {
+    private func suivreEnvoi(_ id: UUID, _ suivi: SuiviEnvoi, _ ami: Ami?) {
+        let envoi = envoyes[id]
+        if suivi == .attendLeReseau { enAttente.insert(id) }
         if livraison?.brouillon.id == id {
             livraison?.recevoir(suivi)
             if suivi != .lu { return }
         }
-        guard let envoi = envoyes[id] else { return }
         switch suivi {
         case .lu:
             envoyes[id] = nil
-            dire(Phrase(texte: "\(envoi.pseudo) a lu ton mot 👀"))
+            // Envoyé avant un redémarrage : c'est le serveur qui dit de qui il s'agit.
+            if let pseudo = envoi?.pseudo ?? ami?.pseudo { dire(Phrase(texte: "\(pseudo) a lu ton mot 👀")) }
         case .echec(let raison):
             envoyes[id] = nil
-            proposerDeReessayer(envoi.brouillon, raison: raison)
-        case .enRoute, .deposeDansSaBoite, .livre:
+            enAttente.remove(id)
+            if let envoi { proposerDeReessayer(envoi.brouillon, raison: raison) }
+        case .attendLeReseau:
+            dire(Phrase(texte: "Pas de réseau. Ton mot partira dès qu'il revient", duree: 6))
+        case .enRoute, .deposeDansSaBoite:
+            guard enAttente.remove(id) != nil, let envoi else { return }
+            dire(Phrase(texte: "Le réseau est revenu : ton mot pour \(envoi.pseudo) est parti", petitObjet: PetitObjet(envoi.brouillon.papier), duree: 6))
+        case .livre:
             break
         }
     }

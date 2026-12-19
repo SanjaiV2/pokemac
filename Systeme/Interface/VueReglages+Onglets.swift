@@ -142,7 +142,6 @@ private struct ReglageVille: View {
                         Button(cherche ? "Je cherche…" : "Choisir", action: chercher)
                             .buttonStyle(BoutonNuit(ton: .accent(accent)))
                             .disabled(cherche || vide)
-                            .opacity(cherche || vide ? 0.45 : 1)
                     }
                 }
                 Text(erreur ?? "Le nom de ta ville part chez Open-Meteo, un service gratuit et sans compte. Tes amis ne le voient pas.")
@@ -199,6 +198,10 @@ private struct ReglagesAmis: View {
                 if let message = erreur ?? info {
                     Text(message).font(StyleNuit.police(12, .medium)).foregroundStyle(erreur == nil ? accent : StyleNuit.alerte)
                 }
+                Text("Tes mots passent par le serveur de PokéMac, à Paris, et en sont effacés 10 minutes après la lecture. Ceux que tu gardes restent sur ton Mac.")
+                    .font(StyleNuit.police(11))
+                    .foregroundStyle(StyleNuit.doux)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 PanneauNuit {
                     VStack(alignment: .leading, spacing: 8) {
@@ -208,6 +211,11 @@ private struct ReglagesAmis: View {
                              : "Le serveur de PokéMac n'est pas encore ouvert. Tout le reste marche sans lui.")
                             .font(StyleNuit.police(13))
                             .foregroundStyle(StyleNuit.doux)
+                        if social.serveurPret {
+                            Button("Choisir un pseudo") { modeleFiche.actions.ouvrirAmis() }
+                                .buttonStyle(BoutonNuit(ton: .accent(accent)))
+                                .padding(.top, 4)
+                        }
                     }
                     .padding(18)
                 }
@@ -279,6 +287,12 @@ private struct ReglagesAmis: View {
                         Text(codeSecours).font(.system(size: 15, weight: .bold, design: .monospaced)).textSelection(.enabled)
                         Text("Note-le : il ne sera plus montré, et ne sert qu'une fois.")
                             .font(StyleNuit.police(11)).foregroundStyle(StyleNuit.alerte)
+                        Button("Copier") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(codeSecours, forType: .string)
+                            (info, erreur) = ("Code de secours copié. Colle-le dans un endroit sûr.", nil)
+                        }
+                        .buttonStyle(BoutonNuit())
                     } else {
                         Text(compte.secours ? "Tu as déjà un code de secours. En créer un autre annule l'ancien."
                              : "Un code de secours retrouve ta créature et tes amis sur un autre Mac.")

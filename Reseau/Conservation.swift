@@ -1,4 +1,5 @@
-// Ce que la V2 garde sur ce Mac : les mots gardés, l'étagère des voyages et les compteurs de la semaine.
+// Ce que la V2 garde sur ce Mac : les mots gardés, l'étagère des voyages, les compteurs de la semaine,
+// la liste d'amis (pour la montrer sans Internet) et ce qui attend que le réseau revienne.
 
 import Foundation
 
@@ -55,17 +56,67 @@ struct Compteurs: Codable, Equatable {
     }
 }
 
-/// Tout ce que la V2 garde, et ses trois fichiers.
+struct BrouillonGarde: Codable, Equatable {
+    var id: UUID
+    var a: UUID
+    var texte: String
+    var papier: String
+    var emoji: String?
+
+    init(_ b: Brouillon) {
+        (id, a, texte, papier, emoji) = (b.id, b.destinataire, b.texte, b.papier.rawValue, b.emoji)
+    }
+
+    var brouillon: Brouillon {
+        Brouillon(id: id, destinataire: a, texte: texte, papier: Papier(rawValue: papier) ?? .lettre, emoji: emoji)
+    }
+}
+
+/// Écrit ou lu sans réseau : partira au prochain signal de vie, même après un redémarrage.
+struct Attente: Codable, Equatable {
+    var brouillons: [BrouillonGarde] = []
+    var lus: [UUID] = []
+
+    var estVide: Bool { brouillons.isEmpty && lus.isEmpty }
+
+    /// Un seul exemplaire de chaque mot : le serveur aussi le reconnaît à son numéro.
+    mutating func garder(_ b: Brouillon) {
+        brouillons.removeAll { $0.id == b.id }
+        brouillons.append(BrouillonGarde(b))
+    }
+}
+
+/// Le compte et les amis tels qu'on les a vus la dernière fois.
+struct Carnet: Codable, Equatable {
+    var moi: MonCompte
+    var amis: [AmiEchange]
+
+    init(moi: MonCompte, amis: [Ami]) {
+        self.moi = moi
+        self.amis = amis.map {
+            var ami = $0
+            ami.presence = .horsLigne   // sans nouvelle du serveur, on ne sait pas s'il est là
+            return AmiEchange(ami)
+        }
+    }
+}
+
+/// Tout ce que la V2 garde, et ses fichiers.
 final class Conservation {
     private let fichierMots: FichierGarde<[MessageEchange]>
     private let fichierVoyages: FichierGarde<[VoyageGarde]>
     private let fichierCompteurs: FichierGarde<Compteurs>
+    private let fichierAttente: FichierGarde<Attente>
+    private let fichierCarnet: FichierGarde<Carnet?>
 
     private(set) var mots: [Message]
     private(set) var voyages: [Voyage]
     var compteurs: Compteurs { didSet { if compteurs != oldValue { fichierCompteurs.ecrire(compteurs) } } }
 
-    /// `dossier` : où ranger les fichiers ; nil = rien n'est gardé (tests).
+    var attente: Attente { didSet { if attente != oldValue { fichierAttente.ecrire(attente) } } }
+    var carnet: Carnet? { didSet { if carnet != oldValue { fichierCarnet.ecrire(carnet) } } }
+
+    /// `fichier` : où ranger chaque fichier ; nil = rien n'est gardé (tests).
     init(fichier: @MainActor (String) -> URL? = { Dossier.fichier($0) }) {
         fichierMots = FichierGarde(url: fichier("mots-gardes.json"))
         fichierVoyages = FichierGarde(url: fichier("voyages.json"))
@@ -73,6 +124,10 @@ final class Conservation {
         mots = fichierMots.lire(sinon: []).map(\.message)
         voyages = fichierVoyages.lire(sinon: []).compactMap(\.voyage)
         compteurs = fichierCompteurs.lire(sinon: Compteurs())
+        fichierAttente = FichierGarde(url: fichier("a-envoyer.json"))
+        attente = fichierAttente.lire(sinon: Attente())
+        fichierCarnet = FichierGarde(url: fichier("carnet.json"))
+        carnet = fichierCarnet.lire(sinon: nil)
     }
 
     func garder(_ message: Message) {

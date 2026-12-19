@@ -19,6 +19,8 @@ enum StyleNuit {
     /// Pour un avertissement (jamais pour un réglage).
     static let alerte = Color(red: 1.0, green: 0.78, blue: 0.45)
     static let danger = Color(red: 1, green: 0.52, blue: 0.54)
+    /// Un nombre qui attend : mots à lire, demandes d'amis.
+    static let pastille = Color(red: 0.85, green: 0.21, blue: 0.29)
 
     // MARK: Mesures
     static let rayonPanneau: CGFloat = 14
@@ -59,6 +61,12 @@ enum StyleNuit {
         fenetre.isMovableByWindowBackground = true
         fenetre.backgroundColor = NSColor(red: 0.106, green: 0.114, blue: 0.227, alpha: 1)
     }
+}
+
+/// « Réduire les animations » de macOS : les vues apparaissent en fondu, sans glisser ni rebondir.
+enum Mouvement {
+    static var reduit: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static func doux(_ animation: Animation) -> Animation { reduit ? .easeOut(duration: 0.15) : animation }
 }
 
 // MARK: - Panneau
@@ -133,6 +141,8 @@ struct SelecteurNuit<Valeur: Hashable>: View {
     let options: [(valeur: Valeur, titre: String)]
     var accent: Color = StyleNuit.accent
     var icones: [Valeur: String] = [:]
+    /// Un petit compte à côté du titre (demandes d'amis).
+    var pastilles: [Valeur: Int] = [:]
     var taille: CGFloat = 12
 
     var body: some View {
@@ -149,6 +159,14 @@ struct SelecteurNuit<Valeur: Hashable>: View {
                         Text(option.titre)
                             .font(StyleNuit.police(taille, actif ? .bold : .medium).monospacedDigit())
                             .lineLimit(1)
+                        if let nombre = pastilles[option.valeur] {
+                            Text("\(nombre)")
+                                .font(StyleNuit.police(10, .heavy).monospacedDigit())
+                                .foregroundStyle(.white)
+                                .frame(minWidth: 16, minHeight: 16)
+                                .background(StyleNuit.pastille, in: Capsule())
+                                .accessibilityLabel("\(nombre) en attente")
+                        }
                     }
                     .foregroundStyle(actif ? StyleNuit.texteSur(accent) : StyleNuit.doux)
                     .frame(maxWidth: .infinity, minHeight: 28)
@@ -187,18 +205,34 @@ struct BoutonNuit: ButtonStyle {
     var ton: Ton = .normal
 
     func makeBody(configuration: Configuration) -> some View {
-        let (premierPlan, fond): (Color, Color) = switch ton {
-        case .normal: (StyleNuit.texte, StyleNuit.relief.opacity(0.8))
-        case .accent(let c): (StyleNuit.texteSur(c), c)
-        case .danger: (StyleNuit.danger, StyleNuit.danger.opacity(0.13))
+        Corps(ton: ton, label: configuration.label, enfonce: configuration.isPressed)
+    }
+
+    /// S'éclaire sous la souris ; éteint, il reste lisible sans appeler au clic.
+    private struct Corps<Contenu: View>: View {
+        let ton: Ton
+        let label: Contenu
+        let enfonce: Bool
+        @Environment(\.isEnabled) private var actif
+        @State private var survol = false
+
+        var body: some View {
+            let (premierPlan, fond): (Color, Color) = switch ton {
+            case _ where !actif: (StyleNuit.doux.opacity(0.75), StyleNuit.relief.opacity(0.45))
+            case .normal: (StyleNuit.texte, StyleNuit.relief.opacity(0.8))
+            case .accent(let c): (StyleNuit.texteSur(c), c)
+            case .danger: (StyleNuit.danger, StyleNuit.danger.opacity(0.13))
+            }
+            label
+                .font(StyleNuit.police(12, .semibold))
+                .foregroundStyle(premierPlan)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(fond, in: Capsule())
+                .overlay(Capsule().fill(.white.opacity(survol && actif ? 0.1 : 0)).allowsHitTesting(false))
+                .opacity(enfonce ? 0.7 : 1)
+                .onHover { survol = $0 }
         }
-        return configuration.label
-            .font(StyleNuit.police(12, .semibold))
-            .foregroundStyle(premierPlan)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(fond, in: Capsule())
-            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 

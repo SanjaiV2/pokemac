@@ -71,7 +71,7 @@ enum EvenementSocial: Equatable, Sendable {
     case demandeAmi(id: UUID, pseudo: String)
     case message(Message)                                   // en direct
     case boiteAuxLettres([Message])                         // au retour
-    case envoi(id: UUID, SuiviEnvoi)
+    case envoi(id: UUID, SuiviEnvoi, de: Ami? = nil)        // « livré » et « lu » disent chez qui
     case reaction(ReactionRapide, de: Ami)
     case tocToc(de: Ami)
     case departVoyage
@@ -84,11 +84,15 @@ enum EvenementSocial: Equatable, Sendable {
     case ouvrirCarte(Message)                               // relire un mot gardé, depuis la fiche
     case ouvrirVoyage(Voyage)                               // revoir une carte postale, depuis la fiche
     case ecrire(a: UUID?)                                   // menu, fiche ou raccourci : « Écrire un mot »
+    case lireCourrier                                       // menu ou notification : ouvrir le premier mot qui attend
+    case tocTocParti(chez: Ami)                             // elle va faire coucou chez lui
+    case souci(String)                                      // ce qu'on vient de demander n'a pas marché : la phrase à dire
 }
 
 enum SuiviEnvoi: Equatable, Sendable {
     case enRoute                                            // l'ami est là : « livré » va suivre
     case deposeDansSaBoite
+    case attendLeReseau                                     // gardé ici : il partira tout seul quand Internet revient
     case livre, lu
     case echec(String)                                      // la phrase à montrer
 }

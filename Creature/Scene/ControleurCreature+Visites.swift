@@ -34,13 +34,13 @@ extension ControleurCreature {
     // MARK: - Partir et revenir
 
     /// Elle prend sa sacoche et court jusqu'au bord de l'écran. Faux si elle ne peut pas (tenue, en chute…).
-    func partirLivrer() -> Bool {
+    func partirLivrer(avecSacoche: Bool = true) -> Bool {
         guard physique.mode != .tenue, chuteEvitee == nil, passage == nil,
               let ecran = monde.carte.ecran(contenant: physique.position) ?? monde.carte.ecrans.first,
               let sol = monde.carte.sol(ecran: ecran.index) else { return false }
         quitterCachette()
         debutAttente = nil
-        apparence.tenue.sacoche = true
+        apparence.tenue.sacoche = avecSacoche
         let versLaGauche = physique.position.x - ecran.cadre.minX < ecran.cadre.maxX - physique.position.x
         let bord = versLaGauche ? ecran.cadre.minX : ecran.cadre.maxX
         var depart = physique.position

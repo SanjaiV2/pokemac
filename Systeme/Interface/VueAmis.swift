@@ -14,8 +14,6 @@ struct VueAmis: View {
     @State private var codeSecours = ""
     @State private var montreSecours = false
     @State private var enCours = false
-    @State private var info: String?
-    @State private var erreur: String?
     @State private var aRetirer: Ami?
     @State private var confirmeRemplacement = false
 
@@ -24,27 +22,23 @@ struct VueAmis: View {
             if !social.serveurPret {
                 pasEncore
             } else if let compte = social.compte {
+                if social.enPanne { panne }
                 if modele.invitation != nil { invitation }
                 if !social.demandes.isEmpty { demandes }
                 liste
                 ajouter(compte)
-            } else if social.aUnCompte {
+            } else if social.retrouve {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
-                    Text("Je retrouve tes amis…").font(StyleNuit.police(13)).foregroundStyle(StyleNuit.doux)
+                    Text(social.enPanne ? "Pas de connexion. Je retrouverai tes amis dès qu'elle revient." : "Je retrouve tes amis…")
+                        .font(StyleNuit.police(13)).foregroundStyle(StyleNuit.doux)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
             } else {
+                if social.aDemenage { demenagement }
                 bienvenue
                 retrouver
-            }
-            if let message = erreur ?? info {
-                Label(message, systemImage: erreur == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .font(StyleNuit.police(12, .medium))
-                    .foregroundStyle(erreur == nil ? accent : StyleNuit.alerte)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 2)
             }
         }
         .confirmationDialog("Retirer \(aRetirer?.pseudo ?? "") de tes amis ?", isPresented: Binding(
@@ -52,7 +46,7 @@ struct VueAmis: View {
         ), presenting: aRetirer) { ami in
             Button("Retirer", role: .destructive) { tenter { try await social.retirer(ami.id, bloquer: false); return nil } }
             Button("Retirer et bloquer", role: .destructive) {
-                tenter { try await social.retirer(ami.id, bloquer: true); return "\(ami.pseudo) ne pourra plus te trouver." }
+                tenter { try await social.retirer(ami.id, bloquer: true); return "\(ami.pseudo) ne pourra plus te trouver. Pour changer d'avis, ajoute son code." }
             }
         } message: { ami in
             Text("Vos créatures ne se rendront plus visite. \(ami.pseudo) ne sera pas prévenu.")
@@ -77,10 +71,33 @@ struct VueAmis: View {
         }
     }
 
+    /// Une ligne d'information en haut de l'onglet.
+    private func ligneInfo(_ icone: String, _ texte: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Image(systemName: icone).foregroundStyle(StyleNuit.alerte)
+            Text(texte).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(StyleNuit.police(12, .medium))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(StyleNuit.alerte.opacity(0.1), in: RoundedRectangle(cornerRadius: StyleNuit.rayonControle))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var panne: some View {
+        ligneInfo("wifi.slash", "Pas de connexion. Tu peux quand même écrire : \(nom) partira dès qu'elle revient.")
+    }
+
+    private var demenagement: some View {
+        ligneInfo("shippingbox.fill", "Ta créature a déménagé sur un autre Mac. Pour la ramener ici, utilise un code de secours.")
+    }
+
     private var bienvenue: some View {
         PanneauNuit {
             VStack(alignment: .leading, spacing: 14) {
-                Text("\(nom) rend visite aux créatures de tes amis").font(StyleNuit.police(16, .bold))
+                Text(modele.invitation == nil ? "\(nom) rend visite aux créatures de tes amis" : "Un ami t'invite ! Choisis un pseudo pour lui répondre")
+                    .font(StyleNuit.police(16, .bold))
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 8) {
                     atout("💌", "Tu écris un mot, \(nom) part le porter sur leur écran.")
@@ -93,7 +110,6 @@ struct VueAmis: View {
                     Button("Commencer", action: creer)
                         .buttonStyle(BoutonNuit(ton: .accent(accent)))
                         .disabled(net(pseudo).isEmpty || enCours)
-                        .opacity(net(pseudo).isEmpty || enCours ? 0.45 : 1)
                 }
             }
             .padding(18)
@@ -221,18 +237,19 @@ struct VueAmis: View {
                     Text(ami.pseudo).font(StyleNuit.police(14, .bold)).lineLimit(1)
                     PastillePresence(presence: ami.presence)
                 }
-                Text(ami.statut.map { "« \($0) »" } ?? "\(ami.creature.nom), \(ami.presence.nom.lowercased())")
+                Text(Self.detail(ami))
                     .font(StyleNuit.police(11.5))
                     .foregroundStyle(StyleNuit.doux)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            if ami.presence != .horsLigne {
+            if ami.estLa, !social.enPanne {
                 Button("Toc toc") {
                     tenter { try await social.tocToc(ami.id); return "\(nom) passe la tête chez \(ami.pseudo)." }
                 }
                 .buttonStyle(BoutonNuit())
                 .disabled(enCours)
+                .help("\(nom) va lui faire coucou")
             }
             Button("Écrire") { modele.actions.ecrire(ami.id) }
                 .buttonStyle(BoutonNuit(ton: .accent(accent)))
@@ -252,15 +269,18 @@ struct VueAmis: View {
         .padding(.vertical, 8)
     }
 
+    /// Son petit panneau s'il est là ; sinon, depuis quand il est parti.
+    static func detail(_ ami: Ami, maintenant: Date = Date()) -> String {
+        if let statut = ami.statut, ami.presence != .horsLigne { return "« \(statut) »" }
+        guard ami.presence == .horsLigne, let vuLe = ami.vuLe else { return "\(ami.creature.nom), \(ami.presence.nom.lowercased())" }
+        if maintenant.timeIntervalSince(vuLe) < 60 { return "\(ami.creature.nom) vient de partir" }
+        let depuis = vuLe.formatted(.relative(presentation: .named, unitsStyle: .wide).locale(Locale(identifier: "fr_FR")))
+        return "\(ami.creature.nom), en ligne \(depuis)"
+    }
+
     private func ajouter(_ compte: MonCompte) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                TitreSection("Ajouter un ami")
-                Spacer()
-                if !social.connecte {
-                    Text("Hors connexion, je réessaie…").font(StyleNuit.police(11)).foregroundStyle(StyleNuit.alerte)
-                }
-            }
+            TitreSection("Ajouter un ami")
             PanneauNuit {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -271,12 +291,11 @@ struct VueAmis: View {
                             .accessibilityLabel("Ton code ami : \(compte.code)")
                     }
                     Spacer(minLength: 8)
-                    Button("Copier") { copier(compte.code); dire("Code copié.") }.buttonStyle(BoutonNuit())
+                    Button("Copier") { copier(compte.code); modele.dire("Code copié.") }.buttonStyle(BoutonNuit())
                     Button("Copier une invitation") {
                         tenter {
                             let lien = try await social.lienInvitation()
-                            copier("Ajoute-moi sur PokéMac ! Mon code : \(compte.code)\n"
-                                + "Ou ouvre ce lien une fois l'app installée : \(lien.absoluteString)")
+                            copier(Invitation.message(code: compte.code, lien: lien))
                             return "Invitation copiée : colle-la dans un message."
                         }
                     }
@@ -286,26 +305,27 @@ struct VueAmis: View {
                 .padding(14)
                 FiletNuit()
                 HStack(spacing: 8) {
-                    ChampNuit("Le code ou le lien d'un ami", texte: $codeAmi, max: 120, valider: demander)
+                    ChampNuit("Colle ici le code ou l'invitation d'un ami", texte: $codeAmi, max: 400, valider: demander)
                     Button("Ajouter", action: demander)
                         .buttonStyle(BoutonNuit(ton: .accent(accent)))
                         .disabled(net(codeAmi).isEmpty || enCours)
-                        .opacity(net(codeAmi).isEmpty || enCours ? 0.45 : 1)
                 }
                 .padding(14)
+                // On corrige le code : l'erreur ne cache plus le champ.
+                .onChange(of: codeAmi) { if modele.avis?.erreur == true { modele.taire() } }
             }
         }
     }
 
     private func demander() {
-        let saisi = net(codeAmi)
-        guard !saisi.isEmpty, !enCours else { return }
+        guard let invitation = Invitation(codeAmi), !enCours else { return }
         tenter {
-            defer { codeAmi = "" }
-            if let url = URL(string: saisi), let jeton = ServiceSocial.jeton(depuis: url) {
-                return "\(try await social.accepterInvitation(jeton)) et toi, vous êtes amis !"
+            let reponse = switch invitation {
+            case .lien(let jeton): "\(try await social.accepterInvitation(jeton)) et toi, vous êtes amis !"
+            case .code(let code): try await social.demanderAmi(code: code) ? "Vous êtes amis !" : "Demande envoyée. Ton ami doit encore l'accepter."
             }
-            return try await social.demanderAmi(code: saisi) ? "Vous êtes amis !" : "Demande envoyée. Ton ami doit encore l'accepter."
+            codeAmi = ""   // en cas d'erreur, il reste là pour être corrigé
+            return reponse
         }
     }
 
@@ -318,14 +338,16 @@ struct VueAmis: View {
         NSPasteboard.general.setString(texte, forType: .string)
     }
 
-    private func dire(_ texte: String) { (info, erreur) = (texte, nil) }
-
     /// Un appel au serveur : la réponse à montrer, ou la raison de l'échec.
     private func tenter(_ action: @escaping @MainActor () async throws -> String?) {
         enCours = true
-        (info, erreur) = (nil, nil)
+        modele.taire()
         Task {
-            do { info = try await action() } catch { erreur = (error as? ErreurReseau ?? .inattendue).phrase }
+            do {
+                if let reponse = try await action() { modele.dire(reponse) }
+            } catch {
+                modele.dire((error as? ErreurReseau ?? .inattendue).phrase, erreur: true)
+            }
             enCours = false
         }
     }
@@ -355,7 +377,7 @@ struct ChampNuit: View {
     }
 
     var body: some View {
-        TextField(titre, text: $texte)
+        TextField(titre, text: $texte, prompt: Text(titre).foregroundStyle(StyleNuit.doux.opacity(0.65)))
             .textFieldStyle(.plain)
             .font(StyleNuit.police(13, .medium))
             .padding(.horizontal, 11)

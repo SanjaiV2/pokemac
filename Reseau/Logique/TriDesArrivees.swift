@@ -69,8 +69,8 @@ struct TriDesArrivees {
         case "ami": return .nouvelAmi(ami)
         case "stade": return .amiGrandit(ami)
         case "toctoc": return .tocToc(de: ami)
-        case "livre": return s.donnees.message.map { .envoi(id: $0, .livre) }
-        case "lu": return s.donnees.message.map { .envoi(id: $0, .lu) }
+        case "livre": return s.donnees.message.map { .envoi(id: $0, .livre, de: ami) }
+        case "lu": return s.donnees.message.map { .envoi(id: $0, .lu, de: ami) }
         case "reaction": return s.donnees.reaction.flatMap(ReactionRapide.init(rawValue:)).map { .reaction($0, de: ami) }
         default: return nil
         }

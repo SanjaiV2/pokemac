@@ -90,6 +90,17 @@ final class BandeVisite {
         surFin = { _ in }
     }
 
+    /// Vrai tant qu'on peut encore lui confier quelque chose : elle arrive, ou elle attend le clic.
+    var estLa: Bool { estOccupee && etape != .repart }
+
+    /// Un mot de plus pendant sa visite : son étiquette change, sans refaire l'entrée.
+    func changer(texte nouveau: String) {
+        texte = nouveau
+        guard estLa, etape == .attend else { return }
+        invitee.sursaut()
+        montrerDecor()
+    }
+
     /// Elle repart, avec un petit signe.
     func repartir(avec symbole: String? = nil) {
         guard estOccupee, etape != .repart else { return }
@@ -100,6 +111,11 @@ final class BandeVisite {
         invitee.tenue = tenue
         if let symbole { invitee.envol(symbole) }
         passer(a: .repart)
+    }
+
+    /// On a pris ce qu'elle apportait sans cliquer sur elle (menu, notification).
+    func congedier() {
+        if etape == .attend { repartir(avec: "♥") } else { arreter() }
     }
 
     // MARK: - À chaque image

@@ -92,11 +92,11 @@ final class ClientSupabase {
     private var session: SessionReseau?
     private var renouvellementEnCours: Task<SessionReseau, Error>?
 
-    init(url: URL, cle: String, stockage: StockageSession = .parDefaut) {
+    /// `configuration` : ni cache ni cookie sur le disque (les tests y mettent un faux serveur).
+    init(url: URL, cle: String, stockage: StockageSession = .parDefaut, configuration: URLSessionConfiguration = .ephemeral) {
         self.url = url
         self.cle = cle
         self.stockage = stockage
-        let configuration = URLSessionConfiguration.ephemeral   // ni cache ni cookie sur le disque
         configuration.timeoutIntervalForRequest = ReglagesReseau.delaiReponse
         configuration.waitsForConnectivity = false
         reseau = URLSession(configuration: configuration)
@@ -134,6 +134,11 @@ final class ClientSupabase {
                              expireLe: Date().addingTimeInterval(r.expires_in))
     }
 
+    /// Les seules réponses de Supabase qui ferment la session. Un Wi-Fi d'école, d'hôtel, ou un serveur débordé n'en font pas partie.
+    private static let sessionFinie: Set<String> = [
+        "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_not_found", "user_banned",
+    ]
+
     /// Un jeton valable ; renouvelé une minute avant la fin. Un seul renouvellement à la fois :
     /// Supabase change la clé à chaque fois, deux demandes en même temps fermeraient la session.
     private func jetonValable(forcer: Bool = false) async throws -> String {
@@ -147,9 +152,11 @@ final class ClientSupabase {
             let nouvelle = try await tache.value
             garder(nouvelle)
             return nouvelle.jeton
-        } catch ErreurReseau.refus {
+        } catch ErreurReseau.refus(let mot) where Self.sessionFinie.contains(mot) {
             garder(nil)   // session fermée pour de bon (compte supprimé ou déménagé)
             throw ErreurReseau.nonConnecte
+        } catch ErreurReseau.refus, ErreurReseau.nonConnecte {
+            throw ErreurReseau.inattendue   // dans le doute on garde la session : sans elle, le compte serait perdu
         }
     }
 
@@ -170,7 +177,8 @@ final class ClientSupabase {
             return try await envoyer(chemin, corps: parametres, jeton: try await jetonValable())
         } catch ErreurReseau.nonConnecte where session != nil {
             // Jeton refusé avant l'heure (horloge du Mac déréglée) : un seul nouvel essai.
-            return try await envoyer(chemin, corps: parametres, jeton: try await jetonValable(forcer: true))
+            let neuf = try await jetonValable(forcer: true)
+            do { return try await envoyer(chemin, corps: parametres, jeton: neuf) } catch ErreurReseau.nonConnecte { throw ErreurReseau.inattendue }
         }
     }
 
@@ -184,14 +192,15 @@ final class ClientSupabase {
         requete.httpBody = try JSONSerialization.data(withJSONObject: corps)
         let donnees: Data, reponse: URLResponse
         do { (donnees, reponse) = try await reseau.data(for: requete) } catch { throw ErreurReseau.horsConnexion }
-        switch (reponse as? HTTPURLResponse)?.statusCode ?? 0 {
-        case 200..<300: return donnees
-        case 401: throw ErreurReseau.nonConnecte
-        case 400..<500:
-            struct Refus: Decodable { var message: String?; var error_code: String? }
-            let refus = try? JSONDecoder().decode(Refus.self, from: donnees)
-            throw ErreurReseau.refus(refus?.message ?? refus?.error_code ?? "")
-        default: throw ErreurReseau.inattendue
-        }
+        let statut = (reponse as? HTTPURLResponse)?.statusCode ?? 0
+        // Une page de connexion (Wi-Fi d'école, d'hôtel) peut répondre à la place du serveur : lui ne parle que JSON.
+        guard donnees.isEmpty || reponse.mimeType == "application/json" else { throw ErreurReseau.inattendue }
+        if (200..<300).contains(statut) { return donnees }
+        struct Refus: Decodable { var message: String?; var error_code: String? }
+        let refus = try? JSONDecoder().decode(Refus.self, from: donnees)
+        // 408 et 429 : le serveur est débordé, il n'a rien refusé.
+        guard (400..<500).contains(statut), statut != 408, statut != 429, let mot = refus?.message ?? refus?.error_code
+        else { throw ErreurReseau.inattendue }
+        throw statut == 401 ? ErreurReseau.nonConnecte : .refus(mot)
     }
 }
