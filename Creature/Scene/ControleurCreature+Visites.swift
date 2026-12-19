@@ -60,6 +60,7 @@ extension ControleurCreature {
 
     /// Le Mac a dormi longtemps : elle n'est pas là, elle voyage.
     func partirEnVoyage() {
+        apparence.tenue.sacoche = true
         cacher(.voyage, sansFondu: true)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(ReglagesVisites.voyageSansNouvelle))
@@ -204,6 +205,7 @@ extension ControleurCreature {
     func recevoir(_ fichier: FichierDepose) {
         guard passage == nil, physique.mode != .tenue else { return }
         contenteJusqua = 0
+        apparence.tenue.enMain = nil
         switch fichier.reaction {
         case .ecrasee:
             apparence.ecraser(force: 1)
@@ -274,16 +276,16 @@ private enum Neige {
         vue.wantsLayer = true
         fenetre.contentView = vue
         let nuage = CAEmitterLayer()
-        nuage.emitterShape = .line
+        nuage.emitterShape = .rectangle   // avec `.line`, les flocons partent sur le côté
         nuage.emitterPosition = CGPoint(x: ecran.frame.width / 2, y: ecran.frame.height + 10)
         nuage.emitterSize = CGSize(width: ecran.frame.width, height: 1)
         nuage.emitterCells = [(3.0, 0.9), (5.0, 0.6)].map { taille, opacite in
             let flocon = CAEmitterCell()
             flocon.contents = Dessin.symbole("●", taille: taille * 2, couleur: .white)
-            flocon.birthRate = 22
+            flocon.birthRate = Float(ecran.frame.width / 45)
             flocon.lifetime = 14
-            flocon.velocity = 70
-            flocon.velocityRange = 30
+            flocon.velocity = 120
+            flocon.velocityRange = 50
             flocon.emissionLongitude = -.pi / 2
             flocon.xAcceleration = 3
             flocon.scale = 0.5
@@ -291,6 +293,7 @@ private enum Neige {
             flocon.color = NSColor(white: 1, alpha: opacite).cgColor
             return flocon
         }
+        nuage.beginTime = CACurrentMediaTime() - 4   // il neige déjà quand la fenêtre apparaît
         vue.layer?.addSublayer(nuage)
         fenetre.orderFrontRegardless()
         Task {

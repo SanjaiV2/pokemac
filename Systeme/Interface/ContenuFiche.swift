@@ -30,6 +30,8 @@ struct ContenuFiche: Equatable {
     var stade: String
     var joursActifs: Int
     var anniversaire: Date
+    var objetsPortes: [Objet]
+    var adulte: Bool
     var curseurs: [Curseur]
     var objets: [LigneObjet]
     var souvenirs: [Souvenir]    // du plus récent au plus ancien
@@ -42,6 +44,8 @@ struct ContenuFiche: Equatable {
         stade = Progression.nom(p.stade)
         joursActifs = p.joursActifs
         anniversaire = p.anniversaire
+        objetsPortes = p.objetsPortes
+        adulte = p.stade == .adulte || p.stade == .ancienne
         curseurs = [
             Curseur(nom: "Énergie", valeur: p.curseurs.energie,
                     phrase: Self.phrase(p.nom, p.curseurs.energie,
@@ -104,11 +108,27 @@ struct ContenuFiche: Equatable {
     }
 }
 
+/// Ce que la fiche fait faire à la créature (branché dans `App/`).
+struct ActionsAmis {
+    var ecrire: (UUID) -> Void = { _ in }
+    var relire: (Message) -> Void = { _ in }
+    var revoir: (Voyage) -> Void = { _ in }
+    /// La créature retrouvée avec un code de secours prend la place de celle-ci.
+    var remplacer: (ProfilCreature) -> Void = { _ in }
+}
+
 /// L'état de la fiche ouverte : le profil affiché, et les actions sur les objets.
 /// Se rafraîchit par `mettreAJour(_:)`, branché sur `Memoire.surChangement` dans `App/`.
 @Observable
 final class ModeleFiche {
     private(set) var contenu: ContenuFiche?
+    /// L'onglet ouvert (le menu et les invitations peuvent ouvrir « Amis » directement).
+    var onglet = OngletFiche.personnalite
+    /// Une invitation ouverte depuis un lien `pokemac://`, en attente d'un oui.
+    var invitation: String?
+    /// Le compte et les amis ; nil dans les tests.
+    @ObservationIgnored var social: ServiceSocial?
+    @ObservationIgnored var actions = ActionsAmis()
     private let memoire: Memoire?
 
     init(memoire: Memoire?) {

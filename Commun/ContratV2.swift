@@ -82,6 +82,7 @@ enum EvenementSocial: Equatable, Sendable {
     case statut(String?)                                    // le panneau qu'elle tient pour toi
     case profilChange(ProfilCreature)                       // objet mis, stade passé, app ouverte
     case ouvrirCarte(Message)                               // relire un mot gardé, depuis la fiche
+    case ouvrirVoyage(Voyage)                               // revoir une carte postale, depuis la fiche
     case ecrire(a: UUID?)                                   // menu, fiche ou raccourci : « Écrire un mot »
 }
 

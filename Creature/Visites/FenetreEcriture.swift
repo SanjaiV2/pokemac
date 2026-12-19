@@ -136,8 +136,7 @@ struct VueEcriture: View {
                     let choisi = ami.id == modele.destinataire
                     Button { modele.destinataire = ami.id } label: {
                         HStack(spacing: 5) {
-                            PortraitCreature(espece: ami.creature.espece, couleur: StyleNuit.couleur(ami.creature.couleur.teinte),
-                                             taille: 26, anime: false)
+                            PortraitCreature(ami.creature, taille: 26)
                             Text(ami.pseudo).font(StyleNuit.police(12.5, .bold)).lineLimit(1)
                             PastillePresence(presence: ami.presence)
                         }
@@ -239,39 +238,6 @@ struct VueEcriture: View {
             .disabled(!modele.peutEnvoyer)
             .opacity(modele.peutEnvoyer ? 1 : 0.45)
             .help("⌘↩")
-        }
-    }
-}
-
-/// Le petit point de présence : vert s'il est là, jaune s'il est absent, rouge s'il ne veut pas être dérangé.
-struct PastillePresence: View {
-    let presence: Presence
-
-    var body: some View {
-        Circle()
-            .fill(couleur)
-            .frame(width: 8, height: 8)
-            .overlay(Circle().strokeBorder(.black.opacity(0.25), lineWidth: 0.5))
-            .accessibilityLabel(presence.nom)
-    }
-
-    private var couleur: Color {
-        switch presence {
-        case .enLigne: Color(red: 0.35, green: 0.85, blue: 0.48)
-        case .absent: Color(red: 1, green: 0.78, blue: 0.30)
-        case .nePasDeranger: Color(red: 1, green: 0.40, blue: 0.42)
-        case .horsLigne: Color(white: 0.55)
-        }
-    }
-}
-
-extension Presence {
-    var nom: String {
-        switch self {
-        case .enLigne: "En ligne"
-        case .absent: "Absent"
-        case .nePasDeranger: "Ne pas déranger"
-        case .horsLigne: "Hors ligne"
         }
     }
 }

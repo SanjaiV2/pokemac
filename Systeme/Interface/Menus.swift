@@ -10,6 +10,9 @@ import SwiftUI
 struct ActionsMenu {
     var basculerCreature: () -> Void = {}
     var cacherUneHeure: () -> Void = {}
+    var ecrireUnMot: () -> Void = {}
+    /// Elle ne montre plus rien : les mots se posent sans bruit, les amis voient « ne pas déranger ».
+    var nePasDeranger: (actif: () -> Bool, basculer: () -> Void) = ({ false }, {})
     var ouvrirFiche: () -> Void = {}
     var ouvrirReglages: () -> Void = {}
     var quitter: () -> Void = {}
@@ -37,8 +40,10 @@ struct PanneauMenu: View {
             entete
             FiletNuit().padding(.vertical, 8)
             VStack(spacing: 2) {
+                ligne("envelope", "Écrire un mot", actions.ecrireUnMot)
                 if avecBascule { ligne("eye", "Afficher / cacher la créature", actions.basculerCreature) }
                 if !avecBascule { ligne("moon.zzz", "Cacher 1 heure", actions.cacherUneHeure) }
+                ligne("bell.slash", "Ne pas déranger", actions.nePasDeranger.basculer, coche: actions.nePasDeranger.actif())
                 ligne("person.text.rectangle", "Ouvrir la fiche", actions.ouvrirFiche)
                 ligne("gearshape", "Réglages…", actions.ouvrirReglages)
             }

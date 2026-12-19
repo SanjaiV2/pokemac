@@ -130,23 +130,3 @@ private struct VueCourrier: View {
         }
     }
 }
-
-/// Un petit dessin en pixels nets.
-struct Pixels: View {
-    let image: CGImage?
-    var echelle = ReglagesVisites.echelleCourrier
-
-    init(_ image: CGImage?, echelle: CGFloat = ReglagesVisites.echelleCourrier) {
-        self.image = image
-        self.echelle = echelle
-    }
-
-    var body: some View {
-        if let image {
-            Image(decorative: image, scale: 1)
-                .interpolation(.none)
-                .resizable()
-                .frame(width: CGFloat(image.width) * echelle, height: CGFloat(image.height) * echelle)
-        }
-    }
-}

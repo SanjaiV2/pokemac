@@ -48,6 +48,13 @@ struct PreferencesUtilisateur: Codable, Equatable, Sendable {
     var volume: Double = ReglagesPreferences.volumeDefaut
     var frequence: FrequenceReactions = .normale
     var heureCoucher: Int = ReglagesPreferences.heureCoucherDefaut
+    // V2 : tout est éteint tant qu'on ne l'a pas choisi (sauf le raccourci, qui ne demande rien).
+    var rappels: Set<RappelSante> = []
+    var ville: VilleMeteo?
+    var telechargements = false
+    var clavier = false
+    var notifications = false
+    var raccourci = RaccourciMot.optionCommandeM
 
     init() {}
 
@@ -60,7 +67,10 @@ struct PreferencesUtilisateur: Codable, Equatable, Sendable {
     }
 
     // Lecture tolérante : un champ manquant ou inconnu (ancienne version) garde sa valeur par défaut.
-    private enum Cles: String, CodingKey { case famillesCoupees, volume, frequence, heureCoucher }
+    private enum Cles: String, CodingKey {
+        case famillesCoupees, volume, frequence, heureCoucher
+        case rappels, ville, telechargements, clavier, notifications, raccourci
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Cles.self)
@@ -71,6 +81,12 @@ struct PreferencesUtilisateur: Codable, Equatable, Sendable {
            let frequence = FrequenceReactions(rawValue: f) { self.frequence = frequence }
         if let h = try? c.decodeIfPresent(Int.self, forKey: .heureCoucher),
            ReglagesPreferences.heuresCoucher.contains(h) { heureCoucher = h }
+        rappels = Set(((try? c.decode([String].self, forKey: .rappels)) ?? []).compactMap(RappelSante.init(rawValue:)))
+        ville = try? c.decode(VilleMeteo.self, forKey: .ville)
+        telechargements = (try? c.decode(Bool.self, forKey: .telechargements)) ?? false
+        clavier = (try? c.decode(Bool.self, forKey: .clavier)) ?? false
+        notifications = (try? c.decode(Bool.self, forKey: .notifications)) ?? false
+        raccourci = (try? c.decode(RaccourciMot.self, forKey: .raccourci)) ?? .optionCommandeM
     }
 
     func encode(to encoder: Encoder) throws {
@@ -79,6 +95,12 @@ struct PreferencesUtilisateur: Codable, Equatable, Sendable {
         try c.encode(volume, forKey: .volume)
         try c.encode(frequence.rawValue, forKey: .frequence)
         try c.encode(heureCoucher, forKey: .heureCoucher)
+        try c.encode(rappels.map(\.rawValue).sorted(), forKey: .rappels)
+        try c.encodeIfPresent(ville, forKey: .ville)
+        try c.encode(telechargements, forKey: .telechargements)
+        try c.encode(clavier, forKey: .clavier)
+        try c.encode(notifications, forKey: .notifications)
+        try c.encode(raccourci, forKey: .raccourci)
     }
 }
 

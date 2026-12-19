@@ -9,6 +9,9 @@ final class CentraleCapteurs {
     private var capteurs: [Capteur] = []
     private var repos = ReposMicroReactions()
     private var activite: NSObjectProtocol?
+    /// Les capteurs en option, éteints par défaut.
+    private lazy var telechargements = CapteurTelechargements { [weak self] in self?.transmettre($0) }
+    private lazy var clavier = CapteurClavier { [weak self] in self?.transmettre($0) }
 
     init(emettre: @escaping Emetteur) {
         self.emettre = emettre
@@ -42,7 +45,14 @@ final class CentraleCapteurs {
         capteurs.forEach { $0.demarrer() }
     }
 
+    /// Allume ou éteint les bonus (sans effet s'ils le sont déjà, ou si la permission manque).
+    func activer(telechargements avecTelechargements: Bool, clavier avecClavier: Bool) {
+        avecTelechargements ? telechargements.demarrer() : telechargements.arreter()
+        avecClavier ? clavier.demarrer() : clavier.arreter()
+    }
+
     func arreter() {
+        activer(telechargements: false, clavier: false)
         capteurs.forEach { $0.arreter() }
         capteurs = []
         if let activite { ProcessInfo.processInfo.endActivity(activite) }

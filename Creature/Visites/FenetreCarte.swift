@@ -145,6 +145,7 @@ struct VueMot: View {
                     Text(message.texte).minimumScaleFactor(0.6).textSelection(.enabled)
                 }
             }
+            .compositingGroup()
             .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
             actions
                 .opacity(barre || ouverte ? 1 : 0)
@@ -352,7 +353,7 @@ struct VueVoyage: View {
                         .accessibilityLabel("Ton compagnon devant \(voyage.destination.nom)")
                 }
                 VStack(spacing: 3) {
-                    Text("Bons baisers de \(voyage.destination.nom) !")
+                    Text("Bons baisers \(voyage.destination.depuis) !")
                         .font(.custom("BradleyHandITCTT-Bold", size: 23))
                     if let croise = voyage.amiCroise {
                         Text("J'y ai croisé \(croise.nom).").font(.custom("BradleyHandITCTT-Bold", size: 17)).opacity(0.75)
@@ -363,6 +364,7 @@ struct VueVoyage: View {
             }
             .padding([.horizontal, .top], 12)
             .background(Color(red: 0.985, green: 0.975, blue: 0.95), in: RoundedRectangle(cornerRadius: 5))
+            .compositingGroup()
             .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
             .rotationEffect(.degrees(la || ouverte ? -2 : 9))
             .scaleEffect(la || ouverte ? 1 : 0.3)

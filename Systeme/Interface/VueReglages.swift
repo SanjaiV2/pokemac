@@ -1,18 +1,26 @@
-// Les réglages (SwiftUI) : deux colonnes dans le style de nuit de l'accueil. À gauche, le son,
-// le rythme, l'heure de coucher et l'ouverture au démarrage ; à droite, une ligne par famille
-// de réactions. Tout s'applique tout de suite, sans bouton « Enregistrer ».
+// Les réglages (SwiftUI), en quatre onglets dans le style de nuit de l'accueil. « Général » : à gauche,
+// le son, le rythme, l'heure de coucher et l'ouverture au démarrage ; à droite, une ligne par famille
+// de réactions. Les trois autres sont dans `VueReglages+Onglets.swift`. Tout s'applique tout de suite, sans bouton « Enregistrer ».
 
 import SwiftUI
+
+enum OngletReglages: String, CaseIterable {
+    case general = "Général"
+    case amis = "Amis"
+    case sante = "Santé et météo"
+    case bonus = "Bonus"
+}
 
 struct VueReglages: View {
     @Bindable var modele: ModeleReglages
     var modeleFiche: ModeleFiche? = nil
     @State private var confirmerEffacer = false
     @State private var confirmerReinitialiser = false
+    @State var onglet = OngletReglages.general
 
-    static let taille = CGSize(width: 700, height: 692)
+    static let taille = CGSize(width: 700, height: 740)
     private var contenu: ContenuFiche? { modeleFiche?.contenu }
-    private var accent: Color {
+    var accent: Color {
         contenu.map { StyleNuit.couleur($0.teinte) } ?? StyleNuit.accent
     }
 
@@ -20,13 +28,12 @@ struct VueReglages: View {
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading, spacing: 18) {
                 entete
-                HStack(alignment: .top, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        sonEtRythme
-                        demarrage
-                    }
-                    .frame(width: 262)
-                    reactions
+                SelecteurNuit(choix: $onglet, options: OngletReglages.allCases.map { ($0, $0.rawValue) }, accent: accent)
+                switch onglet {
+                case .general: general
+                case .amis: amis
+                case .sante: sante
+                case .bonus: bonus
                 }
                 Spacer(minLength: 0)
                 piedDePage
@@ -46,6 +53,17 @@ struct VueReglages: View {
             Button("Réinitialiser") { modele.reinitialiser() }
         } message: {
             Text("Toutes les réactions sont rétablies, le volume revient à 40 %, la fréquence à « Normale » et le coucher à 23 h.")
+        }
+    }
+
+    private var general: some View {
+        HStack(alignment: .top, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
+                sonEtRythme
+                demarrage
+            }
+            .frame(width: 262)
+            reactions
         }
     }
 
@@ -72,7 +90,7 @@ struct VueReglages: View {
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
             RoundedRectangle(cornerRadius: 20).strokeBorder(accent.opacity(0.38), lineWidth: 1)
             HStack(alignment: .bottom, spacing: 8) {
-                PortraitCreature(espece: c.espece, couleur: accent, taille: 156, anime: true)
+                PortraitCreature(espece: c.espece, couleur: accent, taille: 156, anime: true, objets: c.objetsPortes, adulte: c.adulte)
                     .frame(width: 156, height: 104, alignment: .bottom)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(c.nom).font(StyleNuit.police(22, .heavy)).lineLimit(1).minimumScaleFactor(0.6)
@@ -219,7 +237,7 @@ struct VueReglages: View {
     private var piedDePage: some View {
         HStack(alignment: .center, spacing: 16) {
             Label {
-                Text("Tout reste sur ton Mac : aucun nom d'app enregistré, aucune capture d'écran, aucune permission d'accessibilité.")
+                Text("Ce que tu fais reste sur ton Mac : aucun nom d'app enregistré, aucune capture d'écran.")
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "lock.fill")
@@ -242,7 +260,7 @@ struct VueReglages: View {
 
     // MARK: Outils
 
-    private func ligne<Contenu: View>(vertical: CGFloat = 13, @ViewBuilder _ contenu: () -> Contenu) -> some View {
+    func ligne<Contenu: View>(vertical: CGFloat = 13, @ViewBuilder _ contenu: () -> Contenu) -> some View {
         VStack(alignment: .leading, spacing: 9, content: contenu)
             .padding(.horizontal, 14)
             .padding(.vertical, vertical)

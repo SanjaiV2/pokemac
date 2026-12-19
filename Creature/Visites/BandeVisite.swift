@@ -36,7 +36,7 @@ final class BandeVisite {
 
     var estOccupee: Bool { fenetre != nil }
 
-    func jouer(_ ami: Ami, motif: Motif, texte: String, ecran: EcranMonde, attente: TimeInterval,
+    func jouer(_ ami: Ami, motif: Motif, texte: String, ecran: EcranMonde, hote: CGFloat?, attente: TimeInterval,
                surArret: @escaping () -> Void = {}, surClic: @escaping () -> Void, surFin: @escaping (_ sansClic: Bool) -> Void) {
         arreter()
         self.motif = motif
@@ -49,7 +49,7 @@ final class BandeVisite {
         let largeur = ecran.cadre.width
         trajet = motif == .coucou
             ? Trajet(coucouAuBord: 0...largeur, souris: souris)
-            : Trajet(ecran: 0...largeur, souris: souris)
+            : Trajet(ecran: 0...largeur, souris: souris, hote: hote.map { $0 - ecran.cadre.minX })
 
         let zone = CGRect(x: ecran.cadre.minX, y: ecran.hauteurSol, width: largeur, height: ReglagesVisites.hauteurBande)
         let fenetre = FenetreScene(taille: zone.size)
@@ -168,16 +168,16 @@ final class BandeVisite {
         decor.sublayers = nil
         guard let largeur = fenetre?.frame.width else { return }
         let haut = Reglages.tailleCreature + 8 + invitee.tenue.depassement
-        let etiquette = Dessin.calque(image: Dessin.bulle(texte))
+        let etiquette = Dessin.calque(image: Dessin.bulle(texte), exacte: true)
         func caler(_ x: CGFloat, _ calque: CALayer) -> CGFloat {
             min(max(x, calque.bounds.width / 2 + 6), largeur - calque.bounds.width / 2 - 6)
         }
         etiquette.position = CGPoint(x: caler(trajet.arret, etiquette), y: haut + 18)
         apparaitre(etiquette, retard: 0)
         if let statut, !statut.isEmpty {
-            let panneau = Dessin.calque(image: Dessin.pancarte(statut))
+            let panneau = Dessin.calque(image: Dessin.pancarte(statut), exacte: true)
             let cote: CGFloat = trajet.versLaDroite ? -1 : 1
-            panneau.position = CGPoint(x: caler(trajet.arret + cote * (Reglages.tailleCreature * 0.7 + panneau.bounds.width / 2), panneau),
+            panneau.position = CGPoint(x: caler(trajet.arret + cote * (Reglages.tailleCreature * 0.6 + panneau.bounds.width / 2), panneau),
                                        y: panneau.bounds.height / 2)
             apparaitre(panneau, retard: 0.25)
         }

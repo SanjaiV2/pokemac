@@ -50,7 +50,7 @@ struct FeuillePapier<Texte: View>: View {
                 Text(emoji)
                     .font(.system(size: 54))
                     .rotationEffect(.degrees(-8))
-                    .padding(.trailing, papier == .cartePostale ? 34 : 30)
+                    .padding(.trailing, papier == .postIt ? 78 : papier == .cartePostale ? 34 : 30)
                     .padding(.bottom, papier == .cartePostale ? 56 : 26)
                     .accessibilityLabel("Autocollant \(emoji)")
             }
@@ -109,7 +109,7 @@ private struct FondLettre: View {
             .fill(Color(red: 0.985, green: 0.965, blue: 0.92))
             .overlay {
                 Canvas { contexte, taille in
-                    for y in stride(from: 62.0, to: taille.height - 20, by: 29) {
+                    for y in stride(from: 65.0, to: taille.height - 34, by: 35) {
                         contexte.fill(Path(CGRect(x: 20, y: y, width: taille.width - 40, height: 1)),
                                       with: .color(Color(red: 0.36, green: 0.52, blue: 0.80).opacity(0.22)))
                     }

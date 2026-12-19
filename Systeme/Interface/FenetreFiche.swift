@@ -8,8 +8,9 @@ final class FenetreFiche {
     let modele: ModeleFiche
     private var fenetre: NSWindow?
 
-    init(memoire: Memoire?) {
+    init(memoire: Memoire?, social: ServiceSocial) {
         modele = ModeleFiche(memoire: memoire)
+        modele.social = social
     }
 
     /// Ouvre la fiche au-dessus du point (x, y) en coordonnées globales (le haut de la créature),

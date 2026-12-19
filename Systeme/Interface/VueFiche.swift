@@ -1,5 +1,5 @@
-// La fiche de la créature (SwiftUI) : son portrait et son identité en haut, puis trois onglets
-// (personnalité, garde-robe, souvenirs). La couleur de la créature est le seul accent de la fenêtre.
+// La fiche de la créature (SwiftUI) : son portrait et son identité en haut, puis quatre onglets
+// (personnalité, garde-robe, amis, souvenirs). La couleur de la créature est le seul accent de la fenêtre.
 // Les curseurs ne sont jamais montrés en chiffres.
 
 import SwiftUI
@@ -7,12 +7,14 @@ import SwiftUI
 enum OngletFiche: String, CaseIterable {
     case personnalite = "Personnalité"
     case garderobe = "Garde-robe"
+    case amis = "Amis"
     case souvenirs = "Souvenirs"
 
     var icone: String {
         switch self {
         case .personnalite: "heart.text.square"
         case .garderobe: "tshirt"
+        case .amis: "person.2.fill"
         case .souvenirs: "clock.arrow.circlepath"
         }
     }
@@ -21,13 +23,11 @@ enum OngletFiche: String, CaseIterable {
 struct VueFiche: View {
     static let taille = CGSize(width: 520, height: 600)
     let modele: ModeleFiche
-    /// L'onglet montré à l'ouverture (changeable par l'utilisateur ensuite).
-    var onglet = OngletFiche.personnalite
 
     var body: some View {
         Group {
             if let c = modele.contenu {
-                CorpsFiche(contenu: c, modele: modele, onglet: onglet)
+                CorpsFiche(contenu: c, modele: modele)
             } else {
                 vide
             }
@@ -50,14 +50,7 @@ struct VueFiche: View {
 /// Le contenu de la fiche quand il y a une créature.
 struct CorpsFiche: View {
     let contenu: ContenuFiche
-    let modele: ModeleFiche
-    @State private var onglet: OngletFiche
-
-    init(contenu: ContenuFiche, modele: ModeleFiche, onglet: OngletFiche = .personnalite) {
-        self.contenu = contenu
-        self.modele = modele
-        _onglet = State(initialValue: onglet)
-    }
+    @Bindable var modele: ModeleFiche
 
     private var accent: Color { StyleNuit.couleur(contenu.teinte) }
 
@@ -65,18 +58,30 @@ struct CorpsFiche: View {
         VStack(alignment: .leading, spacing: 20) {
             entete
             SelecteurNuit(
-                choix: $onglet,
-                options: OngletFiche.allCases.map { ($0, $0.rawValue) },
+                choix: $modele.onglet,
+                options: onglets.map { ($0, $0.rawValue) },
                 accent: accent,
-                icones: Dictionary(uniqueKeysWithValues: OngletFiche.allCases.map { ($0, $0.icone) }),
-                taille: 12.5
+                icones: Dictionary(uniqueKeysWithValues: onglets.map { ($0, $0.icone) }),
+                taille: 12
             )
             ScrollView(.vertical) {
                 Group {
-                    switch onglet {
+                    switch modele.onglet {
                     case .personnalite: personnalite
                     case .garderobe: garderobe
-                    case .souvenirs: souvenirs
+                    case .amis:
+                        if let social = modele.social {
+                            VueAmis(modele: modele, social: social, accent: accent, nom: contenu.nom)
+                        }
+                    case .souvenirs:
+                        VStack(alignment: .leading, spacing: 18) {
+                            if let social = modele.social {
+                                if !social.voyages.isEmpty { etagere(social.voyages) }
+                                if !social.motsGardes.isEmpty { motsGardes(social) }
+                                if !social.voyages.isEmpty || !social.motsGardes.isEmpty { TitreSection("Son histoire").padding(.bottom, -10) }
+                            }
+                            souvenirs
+                        }
                     }
                 }
                 .padding(.bottom, 4)
@@ -88,11 +93,13 @@ struct CorpsFiche: View {
         .padding(.bottom, 24)
     }
 
+    private var onglets: [OngletFiche] { OngletFiche.allCases.filter { $0 != .amis || modele.social != nil } }
+
     // MARK: En-tête : portrait, nom, étiquettes
 
     private var entete: some View {
         HStack(alignment: .center, spacing: 20) {
-            PortraitCreature(espece: contenu.espece, couleur: accent, taille: 116)
+            PortraitCreature(espece: contenu.espece, couleur: accent, taille: 116, objets: contenu.objetsPortes, adulte: contenu.adulte)
                 .background(
                     RoundedRectangle(cornerRadius: 22)
                         .fill(LinearGradient(colors: [accent.opacity(0.28), accent.opacity(0.05)], startPoint: .top, endPoint: .bottom))
@@ -171,11 +178,10 @@ struct CorpsFiche: View {
 
     private func ligneObjet(_ ligne: ContenuFiche.LigneObjet) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: ligne.gagne ? Self.icone(ligne.objet) : "lock.fill")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(ligne.porte ? StyleNuit.texteSur(accent) : StyleNuit.doux)
-                .frame(width: 36, height: 36)
-                .background(ligne.porte ? accent : StyleNuit.fond.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
+            VignetteObjet(objet: ligne.objet, gagne: ligne.gagne)
+                .frame(width: 46, height: 46)
+                .background(ligne.porte ? accent.opacity(0.35) : ligne.gagne ? StyleNuit.doux.opacity(0.55) : StyleNuit.fond.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ligne.porte ? accent : .clear, lineWidth: 1.5))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(ligne.nom)
@@ -206,6 +212,71 @@ struct CorpsFiche: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
         .accessibilityElement(children: .contain)
+    }
+
+    // MARK: Ses voyages et les mots gardés
+
+    /// Un souvenir par destination visitée ; un clic revoit la dernière carte postale.
+    private func etagere(_ voyages: [Voyage]) -> some View {
+        let visites = Destination.allCases.compactMap { d in voyages.first { $0.destination == d } }
+        return VStack(alignment: .leading, spacing: 8) {
+            TitreSection("Son étagère de voyages")
+            VStack(spacing: 0) {
+                HStack(spacing: 2) {
+                    ForEach(visites, id: \.destination) { voyage in
+                        Button { modele.actions.revoir(voyage) } label: {
+                            Text(voyage.destination.souvenir.emoji).font(.system(size: 28)).frame(width: 54, height: 46, alignment: .bottom)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("\(voyage.destination.souvenir.nom.capitalized(with: nil)), rapporté \(voyage.destination.depuis)")
+                        .accessibilityLabel("Carte postale \(voyage.destination.depuis)")
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(LinearGradient(colors: [Color(red: 0.62, green: 0.42, blue: 0.26), Color(red: 0.44, green: 0.28, blue: 0.17)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .frame(height: 10)
+            }
+            Text("\(visites.count) endroit\(visites.count > 1 ? "s" : "") sur \(Destination.allCases.count). Elle part quand ton Mac dort plus de 8 heures.")
+                .font(StyleNuit.police(11))
+                .foregroundStyle(StyleNuit.doux)
+        }
+    }
+
+    private func motsGardes(_ social: ServiceSocial) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TitreSection("Les mots que tu as gardés")
+            PanneauNuit {
+                ForEach(Array(social.motsGardes.enumerated()), id: \.element.id) { rang, mot in
+                    if rang > 0 { FiletNuit() }
+                    HStack(spacing: 12) {
+                        Button { modele.actions.relire(mot) } label: {
+                            HStack(spacing: 12) {
+                                Pixels(PetitObjet(mot.papier).image).frame(width: 36)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(mot.expediteur.pseudo).font(StyleNuit.police(13.5, .semibold))
+                                    Text(mot.texte.isEmpty ? mot.emoji ?? "" : mot.texte)
+                                        .font(StyleNuit.police(11.5)).foregroundStyle(StyleNuit.doux).lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        Button { social.jeterMot(mot.id) } label: { Image(systemName: "trash").font(.system(size: 12)) }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(StyleNuit.doux)
+                            .help("Jeter ce mot")
+                            .accessibilityLabel("Jeter le mot de \(mot.expediteur.pseudo)")
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                }
+            }
+        }
     }
 
     // MARK: Souvenirs, du plus récent au plus ancien
@@ -248,24 +319,25 @@ struct CorpsFiche: View {
 
     // MARK: Outils
 
-    /// Un symbole par objet, avec un repli si le système ne le connaît pas.
-    private static func icone(_ objet: Objet) -> String {
-        let voulu: String = switch objet {
-        case .bonnetDeNuit: "moon.zzz.fill"
-        case .lunettesDeSoleil: "sunglasses.fill"
-        case .echarpe: "wind"
-        case .badgeAmi: "person.2.fill"
-        case .ballon: "balloon.fill"
-        case .casqueAudio: "headphones"
-        case .couronne: "crown.fill"
-        case .plante: "leaf.fill"
-        case .bonnetDeNoel: "snowflake"
-        case .citrouille: "theatermasks.fill"
-        }
-        return NSImage(systemSymbolName: voulu, accessibilityDescription: nil) != nil ? voulu : "sparkles"
-    }
-
     static func date(_ d: Date) -> String {
         d.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR")))
+    }
+}
+
+/// L'objet tel qu'elle le porte ; une ombre tant qu'il n'est pas gagné.
+private struct VignetteObjet: View {
+    let objet: Objet
+    let gagne: Bool
+
+    var body: some View {
+        if let image = TenueDessinee.vignette(objet) {
+            let echelle = min(36 / CGFloat(image.width), 36 / CGFloat(image.height))
+            Image(decorative: image, scale: 1)
+                .interpolation(.none)
+                .resizable()
+                .frame(width: CGFloat(image.width) * echelle, height: CGFloat(image.height) * echelle)
+                .brightness(gagne ? 0 : -1)
+                .opacity(gagne ? 1 : 0.45)
+        }
     }
 }

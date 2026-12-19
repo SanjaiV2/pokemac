@@ -28,6 +28,16 @@ extension Destination {
         }
     }
 
+    /// « Bons baisers … » : avec le bon petit mot devant.
+    var depuis: String {
+        switch self {
+        case .desert: "du désert"
+        case .ocean: "du fond de l'océan"
+        case .aurore: "des aurores boréales"
+        default: "de \(nom)"
+        }
+    }
+
     /// Le souvenir qu'elle pose sur son étagère.
     var souvenir: (emoji: String, nom: String) {
         switch self {

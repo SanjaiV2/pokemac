@@ -18,6 +18,8 @@ enum ReglagesReseau {
     /// Réseau coupé : on attend de plus en plus longtemps entre deux essais, jusqu'à 2 minutes.
     static let battementMaxEnPanne: TimeInterval = 120
     static let delaiReponse: TimeInterval = 12
+    /// « Je pars », dit en quittant l'app : pas plus longtemps que ça.
+    static let delaiAdieu: TimeInterval = 1
     /// « Sanjai est là » : pas deux fois en 10 minutes pour le même ami (Wi-Fi qui coupe et revient).
     static let reposAmiConnecte: TimeInterval = 600
     /// Plusieurs changements de profil à la suite partent en une seule fois.
@@ -61,6 +63,8 @@ enum ReglagesVisites {
     static let peremptionTocToc: TimeInterval = 60
     /// Elle s'arrête à cette distance de la souris.
     static let distanceSouris: CGFloat = 90
+    /// … et laisse au moins cette place entre elle et ta créature (leurs bulles ne se marchent pas dessus).
+    static let distanceHote: CGFloat = 170
     /// Elle tend la carte ce temps-là avant de la poser sur le Dock.
     static let attenteCarte: TimeInterval = 60
     /// Au retour, elle attend ce temps-là qu'on clique sur elle.
@@ -98,6 +102,8 @@ enum ReglagesVisites {
     static let dureePhrase: TimeInterval = 4
     /// Une question avec des boutons attend plus longtemps une réponse.
     static let dureeQuestion: TimeInterval = 20
+    /// Ta créature reste sur place ce temps-là quand une invitée arrive.
+    static let dureeAccueil: TimeInterval = 14
     /// Un nouvel ami : sa créature vient dire bonjour.
     static let dureeSalut: TimeInterval = 6
     /// Vitesse de sa course quand elle part livrer, et quand elle revient.

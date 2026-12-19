@@ -10,6 +10,9 @@ struct PortraitCreature: View {
     let couleur: Color
     var taille: CGFloat = 120
     var anime = true
+    /// Ce qu'elle porte, et le liseré du stade Adulte.
+    var objets: [Objet] = []
+    var adulte = false
 
     var body: some View {
         if anime {
@@ -41,6 +44,7 @@ struct PortraitCreature: View {
                 .offset(y: -taille * 0.02)
             if let dessin = Self.dessin(espece, pose: pose) ?? Self.dessin(espece, pose: "face") {
                 ZStack {
+                    if adulte { calque(dessin.contour).colorMultiply(couleur) }
                     Image(decorative: dessin.corps, scale: 1)
                         .resizable()
                         .interpolation(.none)
@@ -53,6 +57,9 @@ struct PortraitCreature: View {
                                 .scaledToFit()
                         )
                     }
+                    calque(Pose(rawValue: dessin.pose).flatMap {
+                        TenueDessinee.image(Tenue(objets: objets), espece: espece, pose: $0)
+                    })
                 }
                 .frame(width: taille * 0.9, height: taille * 0.9)
                 .padding(.bottom, taille * 0.05)
@@ -70,6 +77,20 @@ struct PortraitCreature: View {
         }
         .frame(width: taille, height: taille)
         .accessibilityHidden(true)
+    }
+
+    /// Un dessin dans le cadre élargi des habits, posé pile sur la créature (mêmes pixels).
+    @ViewBuilder private func calque(_ image: CGImage?) -> some View {
+        if let image {
+            let pixel = taille * 0.9 / CGFloat(TenueDessinee.grille)
+            let (l, h) = (CGFloat(image.width) * pixel, CGFloat(image.height) * pixel)
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .interpolation(.none)
+                .frame(width: l, height: h)
+                .offset(y: (taille * 0.9 - h) / 2)
+                .frame(width: taille * 0.9, height: taille * 0.9)
+        }
     }
 
     // MARK: Poses propres à chaque espèce
@@ -91,6 +112,8 @@ struct PortraitCreature: View {
     private struct Dessin {
         let corps: CGImage
         let lueur: CGImage?
+        let pose: String
+        let contour: CGImage?
     }
 
     private static var cache: [String: Dessin?] = [:]
@@ -99,7 +122,7 @@ struct PortraitCreature: View {
         let nomEspece = espece.rawValue.prefix(1).uppercased() + espece.rawValue.dropFirst()
         let cle = "\(nomEspece)-\(pose)"
         if let connu = cache[cle] { return connu }
-        let trouve = lire(cle).map { Dessin(corps: $0, lueur: lire("\(cle)-lueur")) }
+        let trouve = lire(cle).map { Dessin(corps: $0, lueur: lire("\(cle)-lueur"), pose: pose, contour: TenueDessinee.contour($0)) }
         cache[cle] = .some(trouve)
         return trouve
     }

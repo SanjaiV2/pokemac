@@ -43,6 +43,7 @@ final class Facteur {
         switch evenement {
         case .amis(let nouveaux):
             amis = nouveaux
+            nouveaux.forEach { bulle.oublier($0.id) }   // sa demande a été acceptée depuis la fiche
             ecriture.suivre(amis: nouveaux)
         case .amiConnecte(let ami):
             guard !silence else { return }
@@ -59,7 +60,7 @@ final class Facteur {
             dire(Phrase(texte: "\(pseudo) veut être ton ami", boutons: [
                 Phrase.Bouton(titre: "Accepter") { [weak self] in self?.demander(.repondreDemandeAmi(id: id, accepter: true)) },
                 Phrase.Bouton(titre: "Plus tard") {},
-            ], duree: ReglagesVisites.dureeQuestion))
+            ], duree: ReglagesVisites.dureeQuestion, sujet: id))
         case .message(let message):
             file.ajouter(.mot(message), a: maintenant)
             avancer()
@@ -96,6 +97,8 @@ final class Facteur {
         case .ouvrirCarte(let message):
             motsGardes.insert(message.id)
             ouvrir(message)
+        case .ouvrirVoyage(let voyage):
+            montrer(voyage) {}
         case .ecrire(let ami):
             ecrire(a: ami)
         }
@@ -109,6 +112,7 @@ final class Facteur {
     func actualiserSilence() {
         let horsScene = !creature.absences.isDisjoint(with: [.pleinEcran, .reunion, .veille, .verrouillage, .sansProfil])
         dock.cacher(horsScene)
+        if creature.estCachee { bulle.taire() }
         let nouveau = nePasDeranger || !creature.absences.subtracting([.livraison, .voyage]).isEmpty
         guard nouveau != silence else { return }
         silence = nouveau
@@ -163,10 +167,13 @@ final class Facteur {
         }
         guard let scene = file.suivante(a: maintenant), let ecran = ecranDeLaSouris else { return }
         let ami = scene.ami
+        // Elle reste à sa place pour la recevoir.
+        let hote = creature.estCachee ? nil : creature.cadreCreature.midX
+        creature.interaction.immobileJusqua = max(creature.interaction.immobileJusqua, maintenant + ReglagesVisites.dureeAccueil)
         switch scene {
         case .mot(let message):
             motEnMain = message
-            bande.jouer(ami, motif: .donner(PetitObjet(message.papier)), texte: "Un mot de \(ami.pseudo)", ecran: ecran,
+            bande.jouer(ami, motif: .donner(PetitObjet(message.papier)), texte: "Un mot de \(ami.pseudo)", ecran: ecran, hote: hote,
                         attente: ReglagesVisites.attenteCarte, surArret: { [weak self] in self?.creature.saluer() },
                         surClic: { [weak self] in
                             self?.motEnMain = nil
@@ -177,12 +184,12 @@ final class Facteur {
                             self?.avancer()
                         })
         case .tocToc:
-            bande.jouer(ami, motif: .coucou, texte: "Toc toc ! C'est \(ami.pseudo)", ecran: ecran,
+            bande.jouer(ami, motif: .coucou, texte: "Toc toc ! C'est \(ami.pseudo)", ecran: ecran, hote: hote,
                         attente: ReglagesVisites.dureeTocToc, surArret: { [weak self] in self?.creature.saluer() },
                         surClic: { [weak self] in self?.ecrire(a: ami.id) },
                         surFin: { [weak self] _ in self?.avancer() })
         case .nouvelAmi:
-            bande.jouer(ami, motif: .saluer, texte: "\(ami.pseudo) est ton ami !", ecran: ecran,
+            bande.jouer(ami, motif: .saluer, texte: "\(ami.pseudo) et toi, vous êtes amis !", ecran: ecran, hote: hote,
                         attente: ReglagesVisites.dureeSalut, surArret: { [weak self] in
                             self?.creature.saluer()
                             self?.creature.apparence.envol("♥", nombre: 5)
@@ -232,11 +239,15 @@ final class Facteur {
 
     private func lireLeVoyage() {
         guard let voyage = dock.pile.voyage else { return }
-        let faces = [creature.profil?.espece, voyage.amiCroise?.espece].compactMap { $0.flatMap(Planche.apercu)?.corps }
-        carte.montrer(voyage, creature: faces) { [weak self] in
+        montrer(voyage) { [weak self] in
             self?.dock.changer { $0.voyage = nil }
             self?.avancer()
         }
+    }
+
+    private func montrer(_ voyage: Voyage, surFermeture: @escaping () -> Void) {
+        let faces = [creature.profil?.espece, voyage.amiCroise?.espece].compactMap { $0.flatMap(Planche.apercu)?.corps }
+        carte.montrer(voyage, creature: faces, surFermeture: surFermeture)
     }
 
     private func lireLeJournal() {
@@ -250,6 +261,7 @@ final class Facteur {
         let ami = message.expediteur
         let garde = motsGardes.contains(message.id)
         dock.changer { $0.retirer(message.id) }
+        ecriture.fermer()   // son brouillon est gardé
         if !garde { demander(.lu(message: message.id)) }
         carte.montrer(message, garde: garde, peutRepondre: amis.contains { $0.id == ami.id }, surAction: { [weak self] action in
             guard let self else { return }
@@ -287,7 +299,7 @@ final class Facteur {
         }
     }
 
-    private func livrer(_ brouillon: Brouillon, a ami: Ami) {
+    func livrer(_ brouillon: Brouillon, a ami: Ami) {
         envoyes[brouillon.id] = (brouillon, ami.pseudo)
         demander(.envoyer(brouillon))
         // Déjà dehors, cachée ou tenue : le mot part quand même, sans la scène.

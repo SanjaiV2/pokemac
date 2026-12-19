@@ -12,6 +12,8 @@ struct Phrase {
     var petitObjet: PetitObjet?
     var boutons: [Bouton] = []
     var duree: TimeInterval = ReglagesVisites.dureePhrase
+    /// De quoi parle cette question : elle disparaît si on y a répondu ailleurs.
+    var sujet: UUID?
 }
 
 /// Une bulle de texte au-dessus de la créature. Une phrase à la fois : les suivantes attendent leur tour.
@@ -19,6 +21,7 @@ struct Phrase {
 final class BullePhrase {
     private var fenetre: NSPanel?
     private var enAttente: [Phrase] = []
+    private var enCours: Phrase?
     private var fin: Task<Void, Never>?
     /// La dernière place demandée (le haut de la tête de la créature).
     private var tete = CGPoint.zero
@@ -27,13 +30,19 @@ final class BullePhrase {
 
     func dire(_ phrase: Phrase) {
         enAttente.append(phrase)
-        if fenetre == nil { suivante() }
+        // Une longue phrase sans question ne fait pas attendre ce qui arrive.
+        if enCours.map({ $0.boutons.isEmpty && $0.duree > ReglagesVisites.dureePhrase * 2 }) ?? true { suivante() }
     }
 
     /// Elle se tait tout de suite, et oublie ce qu'elle allait dire.
     func taire() {
         enAttente = []
         fermer()
+    }
+
+    func oublier(_ sujet: UUID) {
+        enAttente.removeAll { $0.sujet == sujet }
+        if enCours?.sujet == sujet { suivante() }
     }
 
     /// À chaque image : la bulle suit la créature.
@@ -47,11 +56,15 @@ final class BullePhrase {
         fermer()
         guard !enAttente.isEmpty else { return }
         let phrase = enAttente.removeFirst()
-        let vue = VueClicDirect(rootView: VuePhrase(phrase: phrase) { [weak self] action in
+        enCours = phrase
+        let contenu = VuePhrase(phrase: phrase) { [weak self] action in
             self?.suivante()
             action()
-        })
-        let taille = vue.fittingSize
+        }
+        // `fittingSize` compterait le texte replié sur lui-même : on mesure à la largeur voulue.
+        let taille = NSHostingController(rootView: contenu).sizeThatFits(in: CGSize(width: VuePhrase.largeurMax, height: 400))
+        let vue = VueClicDirect(rootView: contenu)
+        vue.sizingOptions = []
         let panneau = FenetreScene(taille: taille)
         vue.frame = CGRect(origin: .zero, size: taille)
         panneau.contentView = vue
@@ -74,6 +87,7 @@ final class BullePhrase {
         fin = nil
         fenetre?.orderOut(nil)
         fenetre = nil
+        enCours = nil
     }
 
     private func placer() {
@@ -94,6 +108,7 @@ final class VueClicDirect<Contenu: View>: NSHostingView<Contenu> {
 }
 
 private struct VuePhrase: View {
+    static let largeurMax: CGFloat = 312
     let phrase: Phrase
     let choisir: (@escaping () -> Void) -> Void
     @State private var la = false
@@ -121,7 +136,6 @@ private struct VuePhrase: View {
         .foregroundStyle(StyleNuit.texte)
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .frame(maxWidth: 300)
         .background(StyleNuit.panneau.opacity(0.97), in: BulleForme())
         .overlay(BulleForme().stroke(Color.white.opacity(0.14), lineWidth: 1))
         .padding(.bottom, BulleForme.pointe)

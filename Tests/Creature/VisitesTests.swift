@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UniformTypeIdentifiers
 
 private func ami(_ pseudo: String) -> Ami {
     Ami(id: UUID(), pseudo: pseudo,
@@ -95,6 +96,32 @@ struct VisitesTests {
         for objet in PetitObjet.allCases {
             #expect(objet.motif.allSatisfy { $0.count == objet.taille.0 }, "\(objet)")
             #expect(objet.motif.joined().allSatisfy { $0 == " " || PetitObjet.teintes[$0] != nil }, "\(objet)")
+        }
+    }
+
+    @Test func elleJugeUnFichierSurSonTypeEtSaTaille() {
+        #expect(FichierDepose(type: .mp3, taille: 4_000_000).reaction == .danse)
+        #expect(FichierDepose(type: .png, taille: 10).reaction == .admire)
+        #expect(FichierDepose(type: .pdf, taille: 10).reaction == .curieuse)
+        #expect(FichierDepose(type: nil, taille: 10).reaction == .curieuse)
+        // Trop lourd : peu importe ce que c'est.
+        #expect(FichierDepose(type: .movie, taille: ReglagesVisites.tailleFichierLourd).reaction == .ecrasee)
+    }
+
+    @Test func lesCartesPostalesParlentBienFrancais() {
+        #expect(Destination.allCases.map(\.depuis) == [
+            "de la forêt", "de la plage", "de la montagne", "de la ville, la nuit",
+            "du désert", "du fond de l'océan", "des aurores boréales", "de la Lune",
+        ])
+    }
+
+    @Test func linviteeLaisseDeLaPlaceALaCreatureDeLaMaison() {
+        for souris in stride(from: CGFloat(0), through: 1512, by: 108) {
+            for hote in stride(from: CGFloat(30), through: 1482, by: 121) {
+                let t = Trajet(ecran: 0...1512, souris: souris, hote: hote)
+                #expect(abs(t.arret - hote) >= ReglagesVisites.distanceHote - 70, "souris \(souris), hôte \(hote)")
+                #expect((100...1412).contains(t.arret))
+            }
         }
     }
 }

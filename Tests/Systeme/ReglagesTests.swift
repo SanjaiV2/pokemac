@@ -64,6 +64,22 @@ struct ReglagesTests {
         #expect(second.preferences.heureCoucher == 0)
     }
 
+    @Test func lesOptionsDeLaV2SontEteintesPuisGardees() {
+        let stockage = stockageNeuf()
+        let neuf = stockage.charger()
+        #expect(neuf.rappels.isEmpty && neuf.ville == nil && !neuf.telechargements && !neuf.clavier && !neuf.notifications)
+
+        let m = modele(stockage)
+        var recues: [PreferencesUtilisateur] = []
+        m.surPreferences = { recues.append($0) }
+        m.preferences.rappels = [.eau, .yeux]
+        m.preferences.ville = VilleMeteo(nom: "Grenoble", latitude: 45.19, longitude: 5.72)
+        m.preferences.clavier = true
+        m.preferences.raccourci = .aucun
+        #expect(recues.count == 4)
+        #expect(stockage.charger() == m.preferences)
+    }
+
     @Test func sauvegardeIlliseableOuValeursInconnuesGardentLesDefauts() throws {
         let stockage = stockageNeuf()
         stockage.defaults.set(Data("pas du json".utf8), forKey: StockagePreferences.cle)

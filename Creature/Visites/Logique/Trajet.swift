@@ -8,8 +8,9 @@ struct Trajet: Equatable, Sendable {
     let arret: CGFloat
     let vitesse: CGFloat
 
-    /// `ecran` : les x visibles ; `demiLargeur` : de quoi être tout à fait hors de l'écran au départ.
-    init(ecran: ClosedRange<CGFloat>, souris: CGFloat, demiLargeur: CGFloat = 50,
+    /// `ecran` : les x visibles ; `demiLargeur` : de quoi être tout à fait hors de l'écran au départ ;
+    /// `hote` : la créature de la maison, à qui elle laisse de la place.
+    init(ecran: ClosedRange<CGFloat>, souris: CGFloat, hote: CGFloat? = nil, demiLargeur: CGFloat = 50,
          ecart: CGFloat = ReglagesVisites.distanceSouris) {
         let parLaGauche = souris - ecran.lowerBound <= ecran.upperBound - souris
         depart = parLaGauche ? ecran.lowerBound - demiLargeur : ecran.upperBound + demiLargeur
@@ -18,7 +19,13 @@ struct Trajet: Equatable, Sendable {
         let voulu = min(max(souris, ecran.lowerBound), ecran.upperBound) + (parLaGauche ? -ecart : ecart)
         // Souris trop près du bord : elle la dépasse et s'arrête de l'autre côté.
         let place = bornes.contains(voulu) ? voulu : souris + (parLaGauche ? ecart : -ecart)
-        arret = min(max(place, bornes.lowerBound), bornes.upperBound)
+        var x = min(max(place, bornes.lowerBound), bornes.upperBound)
+        if let hote, abs(x - hote) < ReglagesVisites.distanceHote {
+            // Du côté d'où elle arrive si ça tient, sinon de l'autre.
+            let devant = hote + (parLaGauche ? -1 : 1) * ReglagesVisites.distanceHote
+            x = bornes.contains(devant) ? devant : hote + (parLaGauche ? 1 : -1) * ReglagesVisites.distanceHote
+        }
+        arret = min(max(x, bornes.lowerBound), bornes.upperBound)
         vitesse = max(ReglagesVisites.vitesseInvitee, abs(arret - depart) / ReglagesVisites.dureeEntreeMax)
     }
 

@@ -106,8 +106,10 @@ enum Dessin {
         return image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
     }
 
-    /// Un calque qui affiche une image à sa taille en points.
-    static func calque(image: CGImage?) -> Calque {
+    /// Un calque qui affiche une image. Sur un écran Retina, `dessiner` rend déjà deux fois plus de pixels que
+    /// demandé : les bulles de la créature sont réglées pour ; `exacte` donne la vraie taille en points.
+    static func calque(image: CGImage?, exacte: Bool = false) -> Calque {
+        let echelle = exacte ? self.echelle * self.echelle : self.echelle
         let calque = Calque()
         calque.contentsScale = echelle
         calque.contents = image
