@@ -25,8 +25,19 @@ struct Tenue: Equatable {
     var objets: [Objet] = []
     var parapluie = false
     var echarpeDeNeige = false
+    /// La sacoche du facteur, quand elle part livrer un mot.
+    var sacoche = false
+    /// Ce qu'elle tient devant elle : une lettre à donner, un verre d'eau…
+    var enMain: PetitObjet?
 
-    var estVide: Bool { objets.allSatisfy { $0 == .plante } && !parapluie && !echarpeDeNeige }
+    /// De combien ça dépasse au-dessus de sa tête (en points) : ses bulles montent d'autant.
+    var depassement: CGFloat {
+        if parapluie { return 26 }
+        let hauts: Set<Objet> = [.bonnetDeNuit, .bonnetDeNoel, .couronne, .citrouille]
+        return objets.contains(where: hauts.contains) ? 16 : 0
+    }
+
+    var estVide: Bool { objets.allSatisfy { $0 == .plante } && !parapluie && !echarpeDeNeige && !sacoche && enMain == nil }
 }
 
 /// Les objets portés, dessinés pixel par pixel sur la même grille que la créature, à la taille de sa tête.
@@ -55,7 +66,30 @@ enum TenueDessinee {
         var objets = Set(tenue.objets)
         if tenue.echarpeDeNeige { objets.insert(.echarpe) }
         for objet in ordre where objets.contains(objet) { toile.ajouter { dessiner(objet, ancre, &$0) } }
+        if tenue.sacoche { toile.ajouter { sacoche(ancre, &$0) } }
+        if let objet = tenue.enMain {
+            let (l, h) = objet.taille
+            toile.ajouter { $0.motif(objet.motif, Int(ancre.cou[0]) - l / 2, max(0, Int(ancre.cou[1]) - 6 - h), PetitObjet.teintes) }
+        }
         if tenue.parapluie { toile.ajouter { parapluie(ancre, &$0) } }
+        return toile.image
+    }
+
+    /// Le liseré du stade Adulte : un pixel tout autour de la silhouette, dans le même cadre que les habits.
+    static func contour(_ corps: CGImage) -> CGImage? {
+        let (l, h) = (corps.width, corps.height)
+        var octets = [UInt8](repeating: 0, count: l * h * 4)
+        guard let contexte = CGContext(data: &octets, width: l, height: h, bitsPerComponent: 8, bytesPerRow: l * 4,
+                                       space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        contexte.draw(corps, in: CGRect(x: 0, y: 0, width: l, height: h))
+        func plein(_ x: Int, _ y: Int) -> Bool { x >= 0 && x < l && y >= 0 && y < h && octets[((h - 1 - y) * l + x) * 4 + 3] > 0 }
+        var toile = Toile(largeur: grille + 2 * margeCotes, hauteur: grille + margeHaut, decalage: margeCotes)
+        toile.ajouter(contour: nil) { calque in
+            for y in 0...h { for x in -1...l where !plein(x, y) {
+                if plein(x - 1, y) || plein(x + 1, y) || plein(x, y - 1) || plein(x, y + 1) { calque.point(x, y, blanc) }
+            } }
+        }
         return toile.image
     }
 
@@ -223,6 +257,18 @@ enum TenueDessinee {
         t.point(centre, bas + 10, or); t.point(centre, bas + 11, or)
     }
 
+    /// La sacoche en bandoulière : une sangle en travers du ventre, le sac sur le côté, une lettre qui dépasse.
+    private static func sacoche(_ a: AncrePose, _ t: inout Calque2D) {
+        let cuir = Teinte(0x9A5B34), cuirSombre = Teinte(0x74401F)
+        let x = Int(a.cou[0].rounded()), y = Int(a.cou[1].rounded()), demi = max(4, Int(a.cou[2]))
+        for i in 0...10 { t.point(x - demi + i * demi * 2 / 10, y - 1 - i, cuirSombre) }
+        let sac = (x: x + demi - 3, y: max(1, y - 19))
+        for dx in 0..<10 { for dy in 0..<8 where !(dy == 0 && (dx == 0 || dx == 9)) { t.point(sac.x + dx, sac.y + dy, dy > 4 || dx == 9 ? cuirSombre : cuir) } }
+        for dx in 2..<8 { t.point(sac.x + dx, sac.y + 8, creme); t.point(sac.x + dx, sac.y + 9, creme) }
+        t.point(sac.x + 5, sac.y + 9, rouge)
+        t.point(sac.x + 4, sac.y + 4, or); t.point(sac.x + 5, sac.y + 4, or)
+    }
+
     /// Elle pousse avec les jours passés ensemble : une pousse, puis des feuilles, puis une fleur.
     private static func plante(_ taille: Int, _ t: inout Calque2D) {
         for i in 0..<8 { for c in -(4 + i / 3)...(4 + i / 3) { t.point(28 + c, i, i > 5 ? orangeSombre : c > 2 ? orangeSombre : orange) } }
@@ -241,6 +287,148 @@ enum TenueDessinee {
         } else {
             for c in -2...2 { t.point(28 + c, y + abs(c) / 2, vert); t.point(28 + c, y + 1 + abs(c) / 2, vert) }
         }
+    }
+}
+
+// MARK: - Les petits objets du courrier
+
+/// Les petits dessins du courrier et des rappels : tenus par elle, posés sur le Dock ou montrés dans un bouton.
+enum PetitObjet: String, CaseIterable, Sendable {
+    case lettre, postIt, cartePostale, avion, bouteille, journal, verre, main
+
+    init(_ papier: Papier) {
+        self = switch papier {
+        case .lettre: .lettre
+        case .postIt: .postIt
+        case .cartePostale: .cartePostale
+        case .avion: .avion
+        case .bouteille: .bouteille
+        }
+    }
+
+    static let teintes: [Character: Teinte] = [
+        "c": Teinte(0xF6EFE0), "C": Teinte(0xD8CBB0), "r": Teinte(0xD9364A), "R": Teinte(0xA3203A), "j": Teinte(0xFFE07A),
+        "J": Teinte(0xE3B84A), "b": Teinte(0x7FC4F2), "B": Teinte(0x4A8FD0), "v": Teinte(0x4FAE5B), "V": Teinte(0x2F7F45),
+        "w": Teinte(0xFFFFFF), "n": Teinte(0x35408F), "m": Teinte(0xA9713F), "g": Teinte(0x8A8FA8), "o": Teinte(0xF28A2E),
+        "p": Teinte(0xFFC9A3), "P": Teinte(0xE79A72),
+    ]
+
+    var taille: (Int, Int) { (motif.first?.count ?? 0, motif.count) }
+
+    var motif: [String] {
+        switch self {
+        case .lettre: [
+            "CccccccccccccccC",
+            "cCccccccccccccCc",
+            "ccCccccccccccCcc",
+            "cccCccccccccCccc",
+            "ccccCccrrccCcccc",
+            "cccccCrrrrCccccc",
+            "ccccCcrrRrcCcccc",
+            "cccCcccrrcccCccc",
+            "ccCccccccccccCcc",
+            "cCccccccccccccCc",
+            "CCCCCCCCCCCCCCCC"]
+        case .postIt: [
+            "JJJJJJJJJJJJ",
+            "jjjjjjjjjjjj",
+            "jnnnnnnnnjjj",
+            "jjjjjjjjjjjj",
+            "jnnnnnjjjjjj",
+            "jjjjjjjjjjjj",
+            "jnnnnnnnjjjj",
+            "jjjjjjjjjjjj",
+            "jjjjjjjjjjJJ",
+            "jjjjjjjjjJw ",
+            "jjjjjjjjjw  "]
+        case .cartePostale: [
+            "wwwwwwwwwwwwwwwwww",
+            "wbbbbbbbbbbbbbbbbw",
+            "wbbbbbbbbbbbbjjbbw",
+            "wbwwwbbbbbbbjjjjbw",
+            "wbbbbbbbbbbbjjjjbw",
+            "wbbbbbvbbbbbbjjbbw",
+            "wbbbbvvvbbbvbbbbbw",
+            "wBBBvvvvvBvvvBBBBw",
+            "wBBBBBBBBBBBBBBBBw",
+            "wccccccccccccccccw",
+            "wcccccccccccccCccw",
+            "wwwwwwwwwwwwwwwwww"]
+        case .avion: [
+            "               w",
+            "            wwwC",
+            "         wwwwwC ",
+            "      wwwwwwCC  ",
+            "   wwwwwwwCwwC  ",
+            "wwwwwwwwCCwwC   ",
+            "  CCwwCCwwwwC   ",
+            "    CCCwwwwC    ",
+            "    Cg CwwwC    ",
+            "    g    CwC    ",
+            "          C     "]
+        case .bouteille: [
+            "   mm   ",
+            "   mm   ",
+            "  bwbb  ",
+            "  bwbb  ",
+            " bbwbbb ",
+            "bbwbbbbb",
+            "bwccccbb",
+            "bwcrrcbb",
+            "bbccccbb",
+            "bbcrrcbb",
+            "bbccccbB",
+            "bbbbbbBB",
+            " bBBBBB "]
+        case .journal: [
+            "cccccccccccccccc",
+            "cnnnnnnnnnnnnnnc",
+            "cnnnnnnnnnnnnnnc",
+            "cccccccccccccccc",
+            "cbbbbbbcgggggggc",
+            "cbbvbbbccccccccc",
+            "cbvvvbbcgggggggc",
+            "cvvvvvbccccccccc",
+            "cccccccccgggggcc",
+            "cggggggcccccccCC",
+            "ccccccccgggggcC ",
+            "CCCCCCCCCCCCCC  "]
+        case .verre: [
+            "g       g",
+            "g       g",
+            "gwbbbbbbg",
+            "gwbBbbbbg",
+            "gwbbbbBbg",
+            "gwbbbbbbg",
+            "gwbBbbbbg",
+            " gbbbbbg ",
+            " ggggggg "]
+        case .main: [
+            "   pp pp   ",
+            "   pp pp pp",
+            "   pp pp pp",
+            "   pppppPpp",
+            "pp ppppppPp",
+            "pppppppppPp",
+            " ppppppppP ",
+            "  pppppppP ",
+            "   pppppP  ",
+            "   bbbbbB  ",
+            "   bbbbbB  "]
+        }
+    }
+
+    private static var cache: [PetitObjet: CGImage] = [:]
+
+    /// Le dessin seul, avec son contour, rogné.
+    var image: CGImage? {
+        if let connue = Self.cache[self] { return connue }
+        let (l, h) = taille
+        var toile = Toile(largeur: l + 2, hauteur: h + 2, decalage: 1)
+        toile.ajouter { $0.motif(motif, 0, 1, Self.teintes) }
+        let image = toile.image
+        Self.cache[self] = image
+        return image
     }
 }
 

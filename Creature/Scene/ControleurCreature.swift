@@ -55,6 +55,21 @@ final class ControleurCreature {
     /// Effets laissés à un endroit de l'écran (éclair, éclats, plumes) : la zone de jeu bouge, eux restent.
     var effetsFixes: [(calque: CALayer, global: CGPoint)] = []
 
+    // MARK: Les amis (V2)
+    /// Les visites, le courrier et les cartes.
+    private(set) lazy var facteur = Facteur(creature: self)
+    /// A → B : ce que l'utilisateur fait avec ses amis.
+    var surDemandeSociale: ((DemandeSociale) -> Void)? {
+        didSet { facteur.demander = surDemandeSociale ?? { _ in } }
+    }
+    /// Sa course vers le bord de l'écran (ou son retour) quand elle livre un mot.
+    var passage: Passage?
+    /// Une petite scène sur place (s'étirer, danser sur un fichier…).
+    var scene: (poses: [Pose], jusqua: TimeInterval)?
+    /// Un fichier est en train d'être déplacé : vrai quand il est au-dessus d'elle.
+    var fichierEnVol: Bool?
+    var dernierGlisser = NSPasteboard(name: .drag).changeCount
+
     private var derniereImage: TimeInterval?
     private var embarqueeJusqua: TimeInterval = 0
     private var derniereLectureRapide: TimeInterval = 0
@@ -73,15 +88,22 @@ final class ControleurCreature {
         fenetres.calque.addSublayer(apparence.racine)
         fenetres.surImage = { [weak self] temps in self?.image(temps) }
         fenetres.surSouris = { [weak self] evenement in self?.souris(evenement) }
-        fenetres.surChangementEcrans = { [weak self] in self?.monde.lire(forcer: true) }
-        monde.surMiseAJour = { [weak self] _ in self?.dessinerPlateformes() }
+        fenetres.surFichier = { [weak self] fichier in self?.recevoir(fichier) }
+        fenetres.surChangementEcrans = { [weak self] in
+            self?.monde.lire(forcer: true)
+            self?.facteur.dock.replacer()
+        }
+        monde.surMiseAJour = { [weak self] _ in
+            self?.dessinerPlateformes()
+            self?.facteur.dock.replacer()
+        }
         monde.demarrer()
         apparaitre()
         fenetres.demarrer()
     }
 
     /// Le profil choisi à l'accueil (provisoire : le modèle sera celui de B).
-    private(set) var profil: ProfilCreature?
+    var profil: ProfilCreature?
 
     func appliquer(_ profil: ProfilCreature) {
         self.profil = profil
@@ -96,6 +118,9 @@ final class ControleurCreature {
         debutAttente = nil
         let (r, v, b) = profil.couleur.teinte.rvb
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
+        apparence.tenue.objets = profil.objetsPortes
+        apparence.adulte = profil.estAdulte
+        planter(profil)
     }
 
     /// Une bulle au-dessus de sa tête (symbole).
@@ -172,6 +197,8 @@ final class ControleurCreature {
 
         if suivreChuteEvitee(t: t) {
             // Il se concentre, a disparu ou rattrape ses lunettes : la physique attend.
+        } else if suivrePassage(t: t) {
+            // Elle court vers le bord de l'écran (ou en revient).
         } else if resterCachee(t: t) {
             // Suspendue sous la barre de menu ou l'encoche : bras levés.
             apparence.montrerBras(cachette?.plateforme == nil)
@@ -195,6 +222,7 @@ final class ControleurCreature {
 
         if chuteEvitee != nil { placerPendantChuteEvitee(t: t) } else { placer() }
         animer()
+        facteur.suivre()
         // 30 images/s quand elle marche tranquillement, dort, ou que le Mac est sur batterie.
         let rapide = (!physique.estAuSol || interaction.enCourse) && cerveau.branche && cerveau.sommeil < .dort
         fenetres.changerImagesParSeconde(rapide ? Reglages.imagesParSeconde : Reglages.imagesParSecondeCalme)

@@ -55,6 +55,10 @@ enum ReglagesReseau {
 enum ReglagesVisites {
     /// Vitesse d'une créature invitée qui traverse l'écran (points par seconde).
     static let vitesseInvitee: CGFloat = 130
+    /// Jamais plus long pour entrer, même sur un très grand écran : elle accélère.
+    static let dureeEntreeMax: TimeInterval = 6
+    /// Un toc-toc qui a attendu plus longtemps que ça n'est plus joué.
+    static let peremptionTocToc: TimeInterval = 60
     /// Elle s'arrête à cette distance de la souris.
     static let distanceSouris: CGFloat = 90
     /// Elle tend la carte ce temps-là avant de la poser sur le Dock.
@@ -86,5 +90,23 @@ enum ReglagesVisites {
     static let dureeFichierTenu: TimeInterval = 5
     static let dureeDanseFichier: TimeInterval = 8
     static let tailleFichierLourd = 500_000_000
+    /// Images par seconde des scènes de visite (marche, entrée, sortie).
+    static let imagesParSeconde: Double = 30
+    /// Hauteur de la bande, au ras du Dock, où marchent les invitées.
+    static let hauteurBande: CGFloat = 170
+    /// Une phrase au-dessus d'elle reste affichée.
+    static let dureePhrase: TimeInterval = 4
+    /// Une question avec des boutons attend plus longtemps une réponse.
+    static let dureeQuestion: TimeInterval = 20
+    /// Un nouvel ami : sa créature vient dire bonjour.
+    static let dureeSalut: TimeInterval = 6
+    /// Vitesse de sa course quand elle part livrer, et quand elle revient.
+    static let vitesseCourse: CGFloat = 190
+    /// Sans nouvelle de son voyage (réseau coupé), elle rentre quand même.
+    static let voyageSansNouvelle: TimeInterval = 45
+    /// Sa plante pousse aux jours actifs 30, 60 et 100.
+    static let joursPlante = [30, 60, 100]
+    /// Taille des petits objets posés sur le Dock (1 = taille de ses pixels).
+    static let echelleCourrier: CGFloat = 1.5
     static let margeDepot: CGFloat = 30
 }

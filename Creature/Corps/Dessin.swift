@@ -71,6 +71,32 @@ enum Dessin {
         return image
     }
 
+    /// Une petite pancarte de bois plantée au sol, avec un texte (le statut d'un ami).
+    static func pancarte(_ texte: String) -> CGImage? {
+        let cle = "p|\(texte)"
+        if let image = cache[cle] { return image }
+        let police = NSFont.systemFont(ofSize: 11, weight: .semibold)
+        let arrondie = police.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 11) } ?? police
+        let chaine = NSAttributedString(string: texte, attributes: [
+            .font: arrondie, .foregroundColor: NSColor(red: 0.23, green: 0.13, blue: 0.09, alpha: 1),
+        ])
+        let taille = chaine.size()
+        let cadre = CGSize(width: ceil(taille.width) + 18, height: 40)
+        let image = dessiner(taille: cadre) { rect in
+            NSColor(red: 0.45, green: 0.27, blue: 0.16, alpha: 1).setFill()
+            NSBezierPath(rect: CGRect(x: rect.midX - 2.5, y: 0, width: 5, height: 20)).fill()
+            let planche = NSBezierPath(roundedRect: CGRect(x: 1, y: 15, width: rect.width - 2, height: 23), xRadius: 4, yRadius: 4)
+            NSColor(red: 0.89, green: 0.70, blue: 0.46, alpha: 1).setFill()
+            planche.fill()
+            NSColor(red: 0.45, green: 0.27, blue: 0.16, alpha: 1).setStroke()
+            planche.lineWidth = 1.5
+            planche.stroke()
+            chaine.draw(at: CGPoint(x: (rect.width - taille.width) / 2, y: 15 + (23 - taille.height) / 2))
+        }
+        cache[cle] = image
+        return image
+    }
+
     private static func dessiner(taille: CGSize, _ dessin: @escaping (CGRect) -> Void) -> CGImage? {
         let image = NSImage(size: taille, flipped: false) { rect in
             dessin(rect)

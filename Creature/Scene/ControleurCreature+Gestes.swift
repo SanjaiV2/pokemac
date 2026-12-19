@@ -23,10 +23,11 @@ extension ControleurCreature {
         }
 
         // Pendant la téléportation ou le respawn, elle est (en partie) invisible : on ne peut pas l'attraper.
-        let attrapable = chuteEvitee == nil ? cadreCreature : .null
-        let detectes = gestes.observer(souris: souris, boutonAppuye: bouton, creature: attrapable,
+        let attrapable = chuteEvitee == nil && passage == nil ? cadreCreature : .null
+        let fichier = suivreGlisser(souris: souris, bouton: bouton)
+        let detectes = fichier ? [] : gestes.observer(souris: souris, boutonAppuye: bouton, creature: attrapable,
                                        enLAir: physique.mode == .enLAir, temps: t)
-        fenetres.capter(gestes.capte)
+        if !fichier { fenetres.capter(gestes.capte) }
         detectes.forEach { traiter($0, souris: souris, t: t) }
 
         let boudeuse = cerveau.boude(a: t)
@@ -67,7 +68,9 @@ extension ControleurCreature {
             comportement.destinationX = x + (souris.x < x ? 1 : -1) * Reglages.distanceSePousser
 
         case .clic:
-            if let reaction = cerveau.interaction(.clic, a: t) {
+            if facteur.clicSurElle() {
+                apparence.sursaut()
+            } else if let reaction = cerveau.interaction(.clic, a: t) {
                 jouer(reaction)
             } else if boude {
                 apparence.trembler()

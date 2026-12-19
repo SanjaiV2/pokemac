@@ -119,6 +119,12 @@ struct Cerveau: Sendable {
         }
     }
 
+    /// Un ami arrive, un mot est livré : elle est toute contente pendant un moment.
+    mutating func exciter(a t: TimeInterval) {
+        excitationJusqua = t + Reglages.dureeExcitation
+        actualiserHumeur(a: t)
+    }
+
     /// Réglages de B : famille « heure » coupée, ou plus aucun créneau à la nouvelle heure de coucher.
     /// Elle oublie le créneau en cours (sinon « au lit ? » continuerait toute la journée).
     mutating func oublierCreneau() {

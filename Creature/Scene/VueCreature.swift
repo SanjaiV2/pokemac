@@ -15,6 +15,8 @@ enum EvenementSouris {
 final class VueCreature: NSView {
     var surImage: ((TimeInterval) -> Void)?
     var surSouris: ((EvenementSouris) -> Void)?
+    var surFichier: ((FichierDepose) -> Void)?
+    var accepteDepot = false
     private var horloge: CADisplayLink?
     private var imagesParSeconde = 0
     private lazy var relais = RelaisHorloge { [weak self] lien in self?.surImage?(lien.timestamp) }
@@ -23,6 +25,7 @@ final class VueCreature: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.backgroundColor = .clear
+        registerForDraggedTypes([.fileURL])
     }
 
     required init?(coder: NSCoder) {
@@ -52,6 +55,15 @@ final class VueCreature: NSView {
 
     // Le premier clic agit directement, sans d'abord « activer » la fenêtre.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    // Fichier glissé sur elle : on ne regarde que son type et sa taille.
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { accepteDepot ? .generic : [] }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { accepteDepot ? .generic : [] }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard accepteDepot, let url = NSURL(from: sender.draggingPasteboard) as URL? else { return false }
+        surFichier?(FichierDepose(url))
+        return true
+    }
 
     override func mouseDown(with event: NSEvent) { surSouris?(.appui(nombreDeClics: event.clickCount)) }
     override func mouseDragged(with event: NSEvent) { surSouris?(.glisse) }

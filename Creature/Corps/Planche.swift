@@ -6,6 +6,7 @@ import QuartzCore
 /// pour chaque pose, le corps, la lueur (blanc là où ça brille) et le centre des yeux
 /// (en pixels de grille, origine en bas à gauche). Fichiers écrits par `nettoyer-images`.
 struct Planche {
+    let espece: Espece
     let corps: [Pose: CGImage]
     let lueur: [Pose: CGImage]
     let yeux: [Pose: [CGPoint]]
@@ -28,7 +29,7 @@ struct Planche {
         guard !corps.isEmpty else { return nil }
         let objet = lireImage("\(nom)-lunettes").flatMap(rognee).map { ObjetQuiTombe(image: $0, style: .teleportation, hauteur: Reglages.hauteurLunettes) }
             ?? lireImage("\(nom)-manette").flatMap(rognee).map { ObjetQuiTombe(image: $0, style: .respawn, hauteur: Reglages.hauteurManette) }
-        return Planche(corps: corps, lueur: lueur, yeux: yeux(nom), objet: objet, plume: lireImage("\(nom)-plume").flatMap(rognee))
+        return Planche(espece: espece, corps: corps, lueur: lueur, yeux: yeux(nom), objet: objet, plume: lireImage("\(nom)-plume").flatMap(rognee))
     }
 
     /// Le dessin d'un objet d'activité (`Objet-<nom>.png` et sa lueur), nil s'il n'est pas dessiné.
@@ -149,6 +150,11 @@ final class CalquesPlanche {
     private let lueur = Calque()
     private let masqueLueur = Calque()
     private let pupilles = [Calque(), Calque()]
+    /// Les objets portés, dessinés à la taille de sa tête : ils suivent chaque pose.
+    private let habits = Calque()
+    /// Stade Adulte : un liseré de sa teinte autour du dessin.
+    private let lisere = Calque()
+    private let masqueLisere = Calque()
     private let planche: Planche
     private let disponibles: Set<Pose>
     /// Taille d'un pixel de la grille, en points.
@@ -156,6 +162,9 @@ final class CalquesPlanche {
     private var poseActuelle: Pose?
     private var retournee = false
     private var regard = CGPoint.zero
+    private var contours: [Pose: CGImage] = [:]
+    var tenue = Tenue() { didSet { if tenue != oldValue { habiller() } } }
+    var adulte = false { didSet { if adulte != oldValue { habiller() } } }
 
     init(planche: Planche, taille: CGFloat) {
         self.planche = planche
@@ -171,6 +180,17 @@ final class CalquesPlanche {
         dessin.position = CGPoint(x: taille / 2, y: 0)
         miroir.frame = cadre
         dessin.addSublayer(miroir)
+
+        // Le cadre élargi des habits : la même grille, avec une marge pour ce qui dépasse.
+        let large = CGRect(x: -CGFloat(TenueDessinee.margeCotes) * pixel, y: 0,
+                           width: CGFloat(TenueDessinee.grille + 2 * TenueDessinee.margeCotes) * pixel,
+                           height: CGFloat(TenueDessinee.grille + TenueDessinee.margeHaut) * pixel)
+        masqueLisere.frame = CGRect(origin: .zero, size: large.size)
+        masqueLisere.magnificationFilter = .nearest
+        lisere.frame = large
+        lisere.mask = masqueLisere
+        lisere.isHidden = true
+        miroir.addSublayer(lisere)
 
         // `.nearest` : chaque pixel de la grille reste un carré net quand l'image est agrandie.
         image.frame = cadre
@@ -190,6 +210,19 @@ final class CalquesPlanche {
             pupille.isHidden = true
             miroir.addSublayer(pupille)
         }
+        habits.frame = large
+        habits.magnificationFilter = .nearest
+        miroir.addSublayer(habits)
+    }
+
+    /// Les habits et le liseré de la pose affichée.
+    private func habiller() {
+        guard let pose = poseActuelle else { return }
+        habits.contents = TenueDessinee.image(tenue, espece: planche.espece, pose: pose)
+        lisere.isHidden = !adulte
+        guard adulte else { return }
+        if contours[pose] == nil { contours[pose] = planche.corps[pose].flatMap(TenueDessinee.contour) }
+        masqueLisere.contents = contours[pose]
     }
 
     /// Change d'image seulement si la pose ou le sens change (sinon rien à faire).
@@ -201,6 +234,7 @@ final class CalquesPlanche {
             poseActuelle = pose
             image.contents = planche.corps[pose]
             masqueLueur.contents = planche.lueur[pose]
+            habiller()
         }
         retournee = retourner
         miroir.transform = retourner ? CATransform3DMakeScale(-1, 1, 1) : CATransform3DIdentity
@@ -252,7 +286,7 @@ final class CalquesPlanche {
     }
 
     func teindre(_ teinte: CGColor, animer: Bool) {
-        for calque in [lueur] + pupilles {
+        for calque in [lueur, lisere] + pupilles {
             if animer {
                 let transition = CABasicAnimation(keyPath: "backgroundColor")
                 transition.fromValue = calque.backgroundColor
