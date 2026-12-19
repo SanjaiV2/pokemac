@@ -78,6 +78,11 @@ struct ContenuFiche: Equatable {
         case .echarpe: "Écharpe"
         case .badgeAmi: "Badge d'ami"
         case .ballon: "Ballon"
+        case .casqueAudio: "Casque audio"
+        case .couronne: "Couronne"
+        case .plante: "Plante en pot"
+        case .bonnetDeNoel: "Bonnet de Noël"
+        case .citrouille: "Citrouille"
         }
     }
 
@@ -88,8 +93,13 @@ struct ContenuFiche: Equatable {
         case .bonnetDeNuit: return "Utiliser le Mac après minuit, \(r.nuitsPourBonnet) nuits différentes"
         case .lunettesDeSoleil: return "Utiliser le Mac avant 7 h, \(r.matinsPourLunettes) matins différents"
         case .echarpe: return "\(r.joursDAffileePourEcharpe) jours actifs d'affilée"
-        case .badgeAmi: return "Se faire un premier ami (bientôt)"
-        case .ballon: return "Recevoir 10 messages d'amis (bientôt)"
+        case .badgeAmi: return "Se faire un premier ami"
+        case .ballon: return "Recevoir \(r.motsPourBallon) mots d'amis"
+        case .casqueAudio: return "\(Int(r.musiquePourCasque / 3600)) heures de musique au premier plan"
+        case .couronne: return "\(r.joursPourCouronne) jours actifs"
+        case .plante: return "\(r.joursPourPlante) jours actifs"
+        case .bonnetDeNoel: return "Être là entre le 15 et le 31 décembre"
+        case .citrouille: return "Être là entre le 25 et le 31 octobre"
         }
     }
 }

@@ -25,6 +25,8 @@ final class Memoire {
     /// Un seul abonné : `App/` le branche et fait suivre à qui en a besoin (la fiche aujourd'hui ;
     /// A pourra s'en servir pour la cérémonie de stade et l'affichage des objets).
     var surChangement: ((ProfilCreature) -> Void)?
+    /// Premier ami et mots reçus, comptés par `Reseau/` : ils débloquent le badge d'ami et le ballon.
+    var faitsSociaux: () -> (aEuUnAmi: Bool, motsRecus: Int) = { (false, 0) }
 
     /// - Parameters:
     ///   - url: fichier de la base (nil = emplacement par défaut, dans le conteneur de l'app).
@@ -217,6 +219,16 @@ final class Memoire {
         }
     }
 
+    /// De quoi écrire le récap de la semaine : jours actifs, nuits après minuit, caresses.
+    func semaine() -> (joursActifs: Int, nuits: Int, caresses: Int) {
+        let aujourdhui = calendrier.startOfDay(for: horloge())
+        let jours = (0..<7).compactMap { calendrier.date(byAdding: .day, value: -$0, to: aujourdhui) }
+            .compactMap(journeeExistante)
+        return (jours.filter(\.compteeActive).count,
+                jours.filter { ($0.secondesNuit ?? 0) >= ReglagesEvolution.usageMinPlage }.count,
+                jours.reduce(0) { $0 + ($1.caresses ?? 0) })
+    }
+
     // MARK: - Interne
 
     private var profilStocke: ProfilStocke? {
@@ -248,7 +260,7 @@ final class Memoire {
 
     /// Stade et objets : mis à jour dès que leur condition est remplie, avec un souvenir,
     /// puis enregistrés. Rien ne change (et rien n'est écrit) si aucune condition nouvelle n'est remplie.
-    private func progresser() {
+    func progresser() {
         guard var p = profil else { return }
         let avant = p
         let stade = Progression.stade(joursActifs: p.joursActifs, actuel: p.stade)
@@ -256,7 +268,10 @@ final class Memoire {
             p.stade = stade
             noter("\(p.nom) est maintenant \(Progression.nom(stade)) !", dans: &p)
         }
-        let merites = Progression.objetsMerites(joursVecus(depuis: p.anniversaire), calendrier: calendrier)
+        let sociaux = faitsSociaux()
+        let faits = FaitsVecus(joursActifs: p.joursActifs, aEuUnAmi: sociaux.aEuUnAmi,
+                               motsRecus: sociaux.motsRecus, aujourdhui: horloge())
+        let merites = Progression.objetsMerites(joursVecus(depuis: p.anniversaire), faits: faits, calendrier: calendrier)
         for objet in merites where !p.objetsGagnes.contains(objet) {
             p.objetsGagnes.append(objet)
             Progression.enfilerSiPlaceLibre(objet, dans: &p)
@@ -273,7 +288,8 @@ final class Memoire {
         let journees = (try? contexte.fetch(requete)) ?? []
         return journees.map {
             JourVecu(jour: $0.jour, actif: $0.compteeActive,
-                     secondesNuit: $0.secondesNuit ?? 0, secondesMatinTot: $0.secondesMatinTot ?? 0)
+                     secondesNuit: $0.secondesNuit ?? 0, secondesMatinTot: $0.secondesMatinTot ?? 0,
+                     secondesMusique: $0.secondesParCategorie[CategorieApp.musique.rawValue] ?? 0)
         }
     }
 

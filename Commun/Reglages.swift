@@ -302,8 +302,8 @@ enum ReglagesEvolution {
     ]
 
     // MARK: Stades (elle ne régresse jamais)
-    /// Jours actifs pour atteindre un stade. V1 : Jeune seulement (Adulte 30 et Ancienne 180 arrivent en V2-V3).
-    static let joursActifsParStade: [Stade: Int] = [.jeune: 7]
+    /// Jours actifs pour atteindre un stade (Ancienne, 180 jours, arrive en V3).
+    static let joursActifsParStade: [Stade: Int] = [.jeune: 7, .adulte: 30]
 
     // MARK: Objets (gagnés en vivant, pas en payant)
     /// Bonnet de nuit : Mac utilisé après minuit, 3 nuits différentes.
@@ -317,10 +317,20 @@ enum ReglagesEvolution {
     static let heuresMatinTot = 5..<7
     /// Temps d'usage réel (hors inactivité) qu'il faut dans la plage pour qu'une nuit ou un matin compte.
     static let usageMinPlage: TimeInterval = 5 * 60
-    // Badge d'ami (1er ami) et ballon (10 messages) : conditions de la V2, jamais débloqués en V1.
+    /// Ballon : 10 mots reçus. Casque : 10 heures de musique au premier plan (sur 90 jours gardés).
+    static let motsPourBallon = 10
+    static let musiquePourCasque: TimeInterval = 10 * 3600
+    /// Plante en pot (elle pousse ensuite avec les jours) et couronne : jours actifs.
+    static let joursPourPlante = 30
+    static let joursPourCouronne = 100
+    /// Objets de saison : il suffit d'être là ces jours-là.
+    static let saisons: [Objet: (mois: Int, jours: ClosedRange<Int>)] = [
+        .bonnetDeNoel: (12, 15...31),
+        .citrouille: (10, 25...31),
+    ]
 
     /// Ce qu'elle peut porter : 1 objet de tête + des accessoires (1, puis 2 dès le stade Adulte).
-    static let objetsDeTete: Set<Objet> = [.bonnetDeNuit]
+    static let objetsDeTete: Set<Objet> = [.bonnetDeNuit, .casqueAudio, .couronne, .bonnetDeNoel, .citrouille]
     static let objetsDeTeteMax = 1
     static let accessoiresMax: [Stade: Int] = [.bebe: 1, .jeune: 1, .adulte: 2, .ancienne: 2]
 }

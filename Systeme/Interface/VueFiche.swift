@@ -256,6 +256,11 @@ struct CorpsFiche: View {
         case .echarpe: "wind"
         case .badgeAmi: "person.2.fill"
         case .ballon: "balloon.fill"
+        case .casqueAudio: "headphones"
+        case .couronne: "crown.fill"
+        case .plante: "leaf.fill"
+        case .bonnetDeNoel: "snowflake"
+        case .citrouille: "theatermasks.fill"
         }
         return NSImage(systemSymbolName: voulu, accessibilityDescription: nil) != nil ? voulu : "sparkles"
     }

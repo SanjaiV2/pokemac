@@ -40,7 +40,8 @@ codesign --force --sign - --entitlements "$droits" --generate-entitlement-der "$
 echo "→ Vérification de l'app…"
 codesign --verify --deep --strict "$app"
 droits="$(codesign -d --entitlements - --xml "$app" 2>/dev/null)"
-for droit in com.apple.security.app-sandbox com.apple.security.device.camera; do
+for droit in com.apple.security.app-sandbox com.apple.security.device.camera \
+             com.apple.security.network.client com.apple.security.files.downloads.read-only; do
     [[ "$droits" == *"$droit"* ]] || { echo "✗ Droit manquant : $droit" >&2; exit 1; }
 done
 [[ "$droits" != *get-task-allow* ]] || { echo "✗ Droit de débogage présent dans l'app." >&2; exit 1; }
