@@ -4,7 +4,13 @@
 
 Le but : envoyer un mot à un ami, et c'est la créature qui l'apporte. Les visites en direct restent pour la V3.
 
-Ce plan vaut accord quand B a approuvé la pull request. Avant ça, personne ne code la V2.
+> **Mise à jour du 19 décembre 2026.** A a codé toute la V2, parties de B comprises, sur la branche `v2`. Rien n'est fusionné : B relit d'abord. Le partage ci-dessous reste comme historique. Ce qui a changé par rapport au plan :
+>
+> - les chiffres de la V2 sont dans `Commun/ReglagesV2.swift` ; `Reglages.swift` n'est pas coupé en trois, et la liste du journal n'est pas coupée en deux ;
+> - les liens d'invitation commencent par `pokemac://` ;
+> - pas de paquet `supabase-swift` : `URLSession` suffit ;
+> - un code de secours à usage unique remplace l'e-mail ;
+> - le contrat à jour est `Commun/ContratV2.swift`, pas la section 7.
 
 ## 1. À décider avant de commencer
 
