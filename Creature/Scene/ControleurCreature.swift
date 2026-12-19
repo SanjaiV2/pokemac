@@ -71,6 +71,7 @@ final class ControleurCreature {
     var dernierGlisser = NSPasteboard(name: .drag).changeCount
 
     private var derniereImage: TimeInterval?
+    private var imagesParSeconde = Reglages.imagesParSeconde
     private var embarqueeJusqua: TimeInterval = 0
     private var derniereLectureRapide: TimeInterval = 0
 
@@ -174,7 +175,7 @@ final class ControleurCreature {
     // MARK: - Une image
 
     private func image(_ temps: TimeInterval) {
-        let dt = min(temps - (derniereImage ?? temps), 1.0 / 20)
+        let dt = min(temps - (derniereImage ?? temps), Cadence.etapeMax(images: imagesParSeconde))
         derniereImage = temps
         guard dt > 0 else { return }
         let t = maintenant
@@ -223,9 +224,20 @@ final class ControleurCreature {
         if chuteEvitee != nil { placerPendantChuteEvitee(t: t) } else { placer() }
         animer()
         facteur.suivre()
-        // 30 images/s quand elle marche tranquillement, dort, ou que le Mac est sur batterie.
-        let rapide = (!physique.estAuSol || interaction.enCourse) && cerveau.branche && cerveau.sommeil < .dort
-        fenetres.changerImagesParSeconde(rapide ? Reglages.imagesParSeconde : Reglages.imagesParSecondeCalme)
+        choisirCadence(t: t)
+    }
+
+    /// 60 images/s quand elle saute ou court, 30 quand elle marche, bien moins quand rien ne bouge.
+    private func choisirCadence(t: TimeInterval) {
+        let souris = NSEvent.mouseLocation
+        let enScene = passage != nil || chuteEvitee != nil || scene != nil || t < embarqueeJusqua
+        imagesParSeconde = Cadence.images(
+            saute: (!physique.estAuSol || interaction.enCourse) && cerveau.branche,
+            bouge: !physique.estAuSol || physique.enMarche || interaction.enCourse || enScene,
+            sourisProche: NSEvent.pressedMouseButtons != 0
+                || hypot(souris.x - physique.position.x, souris.y - physique.position.y) < Reglages.distanceSourisProche,
+            dort: cerveau.sommeil == .dort)
+        fenetres.changerImagesParSeconde(imagesParSeconde)
     }
 
     func jouer(_ signal: SignalCorps) {

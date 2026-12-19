@@ -129,9 +129,13 @@ final class ServiceSocial {
     }
 
     private var prochainBattement: TimeInterval {
+        Self.prochainBattement(echecs: echecs, presence: presence.presence, amis: amis)
+    }
+
+    static func prochainBattement(echecs: Int, presence: Presence, amis: [Ami]) -> TimeInterval {
         if echecs > 0 { return min(ReglagesReseau.battementCalme * pow(2, Double(echecs - 1)), ReglagesReseau.battementMaxEnPanne) }
-        let amiLa = presence.presence == .enLigne && amis.contains(where: \.estLa)
-        return amiLa ? ReglagesReseau.battementProche : ReglagesReseau.battementCalme
+        guard amis.contains(where: { $0.presence != .horsLigne }) else { return ReglagesReseau.battementSeul }
+        return presence == .enLigne && amis.contains(where: \.estLa) ? ReglagesReseau.battementProche : ReglagesReseau.battementCalme
     }
 
     private func battreMaintenant() {

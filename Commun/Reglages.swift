@@ -10,6 +10,11 @@ enum Reglages {
     static let imagesParSeconde = 60
     /// Images par seconde quand elle marche tranquillement ou reste sur place.
     static let imagesParSecondeCalme = 30
+    /// Immobile et loin de la souris, puis endormie (la respiration et les effets, joués par macOS, restent fluides).
+    static let imagesParSecondeRepos = 15
+    static let imagesParSecondeSommeil = 10
+    /// La souris à moins de cette distance (en points) : on repasse à 30 images pour réagir tout de suite.
+    static let distanceSourisProche: CGFloat = 220
     /// Images d'animation par seconde : la marche en 4 temps (marche1, marche3, marche2, marche4).
     static let imagesDeMarcheParSeconde: Double = 8
     /// Images d'animation tenues par chaque pose quand elle gigote en tombant ou grimpe (tombe ↔ tombe2, dos ↔ dos2).
@@ -54,6 +59,9 @@ enum Reglages {
     // MARK: Carte du monde
     /// Lectures de la position des fenêtres par seconde (15 coûtait 1 % de CPU, d'où 8).
     static let lecturesFenetresParSeconde: Double = 8
+    /// Aucune fenêtre n'a bougé depuis ce temps : on ne regarde plus que 3 fois par seconde.
+    static let delaiFenetresCalmes: TimeInterval = 3
+    static let lecturesFenetresCalmes: Double = 3
     /// Lectures par seconde quand un bouton de la souris est enfoncé (on déplace peut-être une fenêtre).
     static let lecturesFenetresRapides: Double = 30
     /// Zone interdite en haut à gauche de chaque fenêtre (boutons rouge, jaune, vert).
@@ -337,6 +345,8 @@ enum ReglagesEvolution {
 
 /// La fiche de la créature (tâche B6 de B, `Systeme/Interface/`).
 enum ReglagesFiche {
+    /// Durée de chaque pose du portrait animé (fiche, menu, réglages).
+    static let dureePosePortrait: TimeInterval = 0.38
     /// Taille de la fenêtre de la fiche, en points.
     static let largeur: CGFloat = 420
     static let hauteur: CGFloat = 600

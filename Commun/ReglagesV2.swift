@@ -12,7 +12,9 @@ enum ReglagesPartages {
 
 /// Réseau (B, `Reseau/`).
 enum ReglagesReseau {
-    /// Signal de vie : toutes les 15 s, ou 5 s quand un ami est là (un mot arrive alors en 5 s au plus).
+    /// Signal de vie : toutes les 5 s quand un ami est là (un mot arrive alors en 5 s au plus), 15 s si l'un de vous
+    /// est occupé, 30 s si personne n'est en ligne (sous les 45 s après lesquelles le serveur nous croit partis).
+    static let battementSeul: TimeInterval = 30
     static let battementCalme: TimeInterval = 15
     static let battementProche: TimeInterval = 5
     /// Réseau coupé : on attend de plus en plus longtemps entre deux essais, jusqu'à 2 minutes.

@@ -163,7 +163,15 @@ final class CalquesPlanche {
     private var retournee = false
     private var regard = CGPoint.zero
     private var contours: [Pose: CGImage] = [:]
-    var tenue = Tenue() { didSet { if tenue != oldValue { habiller() } } }
+    /// Les habits déjà dessinés de la tenue actuelle (elle change de pose plusieurs fois par seconde).
+    private var habitsParPose: [Pose: CGImage?] = [:]
+    var tenue = Tenue() {
+        didSet {
+            guard tenue != oldValue else { return }
+            habitsParPose = [:]
+            habiller()
+        }
+    }
     var adulte = false { didSet { if adulte != oldValue { habiller() } } }
 
     init(planche: Planche, taille: CGFloat) {
@@ -218,7 +226,9 @@ final class CalquesPlanche {
     /// Les habits et le liseré de la pose affichée.
     private func habiller() {
         guard let pose = poseActuelle else { return }
-        habits.contents = TenueDessinee.image(tenue, espece: planche.espece, pose: pose)
+        let image = habitsParPose[pose] ?? TenueDessinee.image(tenue, espece: planche.espece, pose: pose)
+        habitsParPose[pose] = .some(image)
+        habits.contents = image
         lisere.isHidden = !adulte
         guard adulte else { return }
         if contours[pose] == nil { contours[pose] = planche.corps[pose].flatMap(TenueDessinee.contour) }

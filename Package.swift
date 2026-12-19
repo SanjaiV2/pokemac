@@ -43,6 +43,7 @@ let package = Package(
                 "Creature/Corps/Planche.swift",
                 "Creature/Corps/Dessin.swift",
                 "Creature/Corps/TenueDessinee.swift",
+                "Creature/Scene/Cadence.swift",
                 "Creature/Scene/DetecteurGestes.swift",
                 "Creature/Cerveau",
                 "Creature/Accueil/ProfilCreature.swift",
