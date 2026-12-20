@@ -197,3 +197,49 @@ struct MarcheInviteeTests {
         #expect(etats == ["marche", "repos"])
     }
 }
+
+struct ActiviteCommuneTests {
+    @Test func chaqueInteractionALeSien() {
+        #expect(ActiviteCommune.allCases.count == 9)
+        for i in ActiviteCommune.allCases {
+            #expect(ActiviteCommune(anim: i.rawValue) == i)
+            #expect(i.duree > 0 && !i.poses.isEmpty && !i.emoji.isEmpty && !i.titre.isEmpty)
+        }
+        #expect(ActiviteCommune(anim: "marche") == nil && ActiviteCommune(anim: "repos") == nil)
+        // Ce qui voyage doit passer le contrôle du serveur : lettres et chiffres, 20 au plus.
+        #expect(ActiviteCommune.allCases.allSatisfy { $0.rawValue.count <= 20 && $0.rawValue.allSatisfy { $0.isLetter || $0.isNumber } })
+    }
+
+    @Test func laDureeDeLEnonce() {
+        #expect(ActiviteCommune.coucou.duree == 2 && ActiviteCommune.calin.duree == 3 && ActiviteCommune.danse.duree == 10 && ActiviteCommune.cadeau.duree == 3)
+    }
+
+    @Test func elleVaALHotePuisFaitSonCalin() {
+        var hasard = SystemRandomNumberGenerator()
+        var marche = MarcheInvitee(depart: 0.2, maintenant: 0)
+        marche.jouer(.calin, maintenant: 0, hote: 0.6)
+        var t = 0.0, vue: Set<String> = []
+        while t < 2.9 {
+            t += 0.05
+            marche.avancer(dt: 0.05, maintenant: t, vitesse: 0.5, hote: 0.6, ecart: 0.1, hasard: &hasard)
+            vue.insert(marche.etat.anim)
+        }
+        #expect(vue.contains("calin"))
+        #expect(abs(marche.x - 0.555) < 0.01)
+        // Elle reste là tant que ça dure, puis elle reprend sa promenade.
+        for _ in 0..<40 { t += 0.05; marche.avancer(dt: 0.05, maintenant: t, vitesse: 0.5, hote: 0.6, ecart: 0.1, hasard: &hasard) }
+        #expect(marche.interaction == nil)
+    }
+
+    @Test func laDanseResteSurPlace() {
+        var hasard = SystemRandomNumberGenerator()
+        var marche = MarcheInvitee(depart: 0.3, maintenant: 0)
+        marche.jouer(.danse, maintenant: 0, hote: 0.6)
+        var t = 0.0
+        while t < 9 {
+            t += 0.05
+            marche.avancer(dt: 0.05, maintenant: t, vitesse: 0.5, hote: 0.6, ecart: 0.1, hasard: &hasard)
+            #expect(marche.x == 0.3 && marche.etat.anim == "danse")
+        }
+    }
+}

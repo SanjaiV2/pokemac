@@ -13,6 +13,7 @@ final class ScenePartagee {
         var cible: Double
         var sens = 1
         var marche = false
+        var activite: ActiviteCommune?
 
         init(creature: CreatureAmie, depart: Double, etiquette: String?) {
             apparence.habiller(Planche.charger(espece: creature.espece))
@@ -33,8 +34,8 @@ final class ScenePartagee {
     private var largeur: CGFloat = 1
     private var cachee = false
 
-    /// Un clic sur ma propre créature (la visiteuse) : « Rentrer ».
-    var surClicMoi: () -> Void = {}
+    /// Un clic sur l'une des deux créatures : le menu des interactions.
+    var surClic: () -> Void = {}
 
     var estLa: Bool { fenetre != nil }
 
@@ -45,7 +46,7 @@ final class ScenePartagee {
         let zone = CGRect(x: ecran.cadre.minX, y: ecran.hauteurSol, width: largeur, height: ReglagesVisites.hauteurBande)
         let fenetre = FenetreScene(taille: zone.size)
         let vue = VueScene(frame: CGRect(origin: .zero, size: zone.size))
-        vue.surClic = { [weak self] in self?.surClicMoi() }
+        vue.surClic = { [weak self] in self?.surClic() }
         fenetre.contentView = vue
         fenetre.setFrameOrigin(zone.origin)
         self.fenetre = fenetre
@@ -97,6 +98,34 @@ final class ScenePartagee {
         fantome.cible = etat.x
         fantome.sens = etat.sens >= 0 ? 1 : -1
         fantome.marche = etat.anim == "marche"
+        let activite = ActiviteCommune(anim: etat.anim)
+        if activite != fantome.activite, let activite {
+            fantome.apparence.envol(activite.emoji, nombre: activite == .calin ? 5 : 3)
+            if activite == .selfie { flasher() }
+        }
+        fantome.activite = activite
+    }
+
+    /// Le flash du selfie : toute la bande s'éclaire un instant.
+    func flasher() {
+        guard let calque = fenetre?.contentView?.layer, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        let flash = CALayer()
+        flash.frame = calque.bounds
+        flash.backgroundColor = NSColor.white.withAlphaComponent(0.55).cgColor
+        calque.addSublayer(flash)
+        let fondu = CABasicAnimation(keyPath: "opacity")
+        fondu.fromValue = 1
+        fondu.toValue = 0
+        fondu.duration = 0.5
+        fondu.delegate = FinFlash(flash)
+        flash.opacity = 0
+        flash.add(fondu, forKey: "flash")
+    }
+
+    private final class FinFlash: NSObject, CAAnimationDelegate {
+        let calque: CALayer
+        init(_ calque: CALayer) { self.calque = calque }
+        func animationDidStop(_ anim: CAAnimation, finished flag: Bool) { calque.removeFromSuperlayer() }
     }
 
     private func image() {
@@ -105,12 +134,13 @@ final class ScenePartagee {
         let dt = min(t - derniereImage, 0.1)
         derniereImage = t
         for f in [ami, moi].compactMap(\.self) { avancer(f, dt: dt, t: t) }
-        // Seule ma propre créature reçoit les clics.
-        guard let moi else { return }
+        // Elle ne capte la souris que sur l'une des deux créatures.
         let souris = NSEvent.mouseLocation
         let cote = Reglages.tailleCreature
-        let corps = CGRect(x: fenetre.frame.minX + CGFloat(moi.x) * largeur - cote / 2, y: fenetre.frame.minY, width: cote, height: cote * 1.3)
-        let capte = corps.insetBy(dx: -6, dy: 0).contains(souris)
+        let capte = [ami, moi].compactMap(\.self).contains { f in
+            CGRect(x: fenetre.frame.minX + CGFloat(f.x) * largeur - cote / 2, y: fenetre.frame.minY, width: cote, height: cote * 1.3)
+                .insetBy(dx: -6, dy: 0).contains(souris)
+        }
         if fenetre.ignoresMouseEvents == capte { fenetre.ignoresMouseEvents = !capte }
     }
 
@@ -123,8 +153,13 @@ final class ScenePartagee {
         f.apparence.position = CGPoint(x: px, y: 0)
         f.apparence.marcher(enChemin)
         let pas = Int(t * Reglages.imagesDeMarcheParSeconde)
-        f.apparence.montrer(enChemin ? [Pose.marche1, .marche3, .marche2, .marche4][pas % 4] : .face, versLaDroite: f.sens > 0)
-        f.apparence.vivre(t: t, auRepos: !enChemin)
+        if !enChemin, let activite = f.activite {
+            // Ensemble : les poses qu'elle a déjà, une image sur trois.
+            f.apparence.montrer(activite.poses[Int(t * 3) % activite.poses.count], versLaDroite: f.sens > 0)
+        } else {
+            f.apparence.montrer(enChemin ? [Pose.marche1, .marche3, .marche2, .marche4][pas % 4] : .face, versLaDroite: f.sens > 0)
+        }
+        f.apparence.vivre(t: t, auRepos: !enChemin && f.activite == nil)
         if let e = f.etiquette {
             let haut = Reglages.tailleCreature + 8 + f.apparence.tenue.depassement
             let demi = e.bounds.width / 2 + 6

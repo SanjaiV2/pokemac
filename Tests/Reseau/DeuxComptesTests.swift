@@ -152,6 +152,12 @@ struct DeuxComptesTests {
         try await b.attendre("sa créature") { $0 == .etatVisite(EtatVisite(x: 0.25, sens: -1, anim: "marche")) }
         try await a.attendre("la créature de l'ami") { $0 == .etatVisite(EtatVisite(x: 0.75, sens: 1, anim: "repos")) }
 
+        // Une interaction passe de l'un à l'autre comme un simple mot d'animation
+        for activite in ActiviteCommune.allCases {
+            a.service.recevoir(.monEtat(EtatVisite(x: 0.5, sens: 1, anim: activite.rawValue)))
+            try await b.attendre(activite.titre) { $0 == .etatVisite(EtatVisite(x: 0.5, sens: 1, anim: activite.rawValue)) }
+        }
+
         // Elle rentre : l'autre le sait
         a.service.recevoir(.rentrer)
         try await a.attendre("fin chez elle") { if case .visiteFinie(_, .rentre) = $0 { true } else { false } }

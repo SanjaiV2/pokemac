@@ -69,6 +69,9 @@ private struct VuePanneauDebug: View {
                     social("Lui : à gauche", .etatVisite(EtatVisite(x: 0.2, sens: -1, anim: "marche")))
                     social("Lui : au milieu", .etatVisite(EtatVisite(x: 0.5, sens: 1, anim: "repos")))
                     social("Lui : à droite", .etatVisite(EtatVisite(x: 0.85, sens: 1, anim: "marche")))
+                    ForEach(ActiviteCommune.allCases, id: \.self) { a in
+                        social("Lui : \(a.titre)", .etatVisite(EtatVisite(x: 0.5, sens: 1, anim: a.rawValue)))
+                    }
                     social("Refusée", .visiteFinie(FauxAmis.visite, .refusee))
                     social("Fin : rentré", .visiteFinie(FauxAmis.visite, .rentre))
                     social("Fin : parti", .visiteFinie(FauxAmis.visite, .horsLigne))

@@ -82,6 +82,8 @@ Chaque ligne a un choix par défaut. Sans remarque de Sanjai, on prend le défau
 
 **Rendez-vous 2 :** vous essayez les 10 interactions à deux.
 
+> **État au 21/12/2026 : la vague 2 est écrite et testée en local** : 9 interactions sur 10 (l'Imitation est laissée de côté : elle demande des poses miroir qu'on n'a pas). Menu classique au clic sur une créature de la bande.
+
 ### Vague 3 : ce qui reste après la visite
 
 | Tâche | Contenu |

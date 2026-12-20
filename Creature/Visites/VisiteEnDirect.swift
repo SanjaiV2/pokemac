@@ -20,6 +20,10 @@ final class VisiteEnDirect {
     private var minuteur: Timer?
     private var derniereImage: TimeInterval = 0
     private var dernierEnvoi: TimeInterval = 0
+    /// Ce que fait mon hôte en ce moment, et ce que fait l'ami (pour ne le rejouer qu'une fois).
+    private var activiteHote: (activite: ActiviteCommune, fin: TimeInterval)?
+    private var activiteAmi: ActiviteCommune?
+    private var actions: [BlocMenu] = []
 
     var estEnCours: Bool { visite != nil }
 
@@ -37,7 +41,9 @@ final class VisiteEnDirect {
         self.ecran = ecran
         creature.enVisite = true
         etatAmi = nil
-        scene.surClicMoi = { [weak self] in self?.rentrer() }
+        scene.surClic = { [weak self] in self?.menu() }
+        activiteHote = nil
+        activiteAmi = nil
         switch nouvelle.role {
         case .visiteur:
             marche = MarcheInvitee(depart: -0.05, maintenant: CACurrentMediaTime())
@@ -62,6 +68,57 @@ final class VisiteEnDirect {
     func recevoir(etat: EtatVisite) {
         etatAmi = etat
         scene.viser(ami: etat)
+        // L'ami commence quelque chose : on le fait avec lui.
+        let activite = ActiviteCommune(anim: etat.anim)
+        defer { activiteAmi = activite }
+        guard let activite, activite != activiteAmi, activite.reciproque, let visite else { return }
+        switch visite.role {
+        case .visiteur:
+            if marche.interaction == nil { marche.jouer(activite, maintenant: CACurrentMediaTime(), hote: etatAmi?.x) }
+        case .hote:
+            if activiteHote == nil { jouerChezMoi(activite) }
+        }
+    }
+
+    // MARK: - Les interactions
+
+    /// Le menu au clic sur l'une des créatures : les neuf choses à faire ensemble, et « Rentrer ».
+    private func menu() {
+        guard visite != nil else { return }
+        let menu = NSMenu()
+        actions = []
+        for activite in ActiviteCommune.allCases {
+            let bloc = BlocMenu { [weak self] in self?.lancer(activite) }
+            actions.append(bloc)
+            let item = NSMenuItem(title: "\(activite.emoji)  \(activite.titre)", action: #selector(BlocMenu.lancer), keyEquivalent: "")
+            item.target = bloc
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let rentrer = BlocMenu { [weak self] in self?.rentrer() }
+        actions.append(rentrer)
+        let item = NSMenuItem(title: "🏠  Rentrer à la maison", action: #selector(BlocMenu.lancer), keyEquivalent: "")
+        item.target = rentrer
+        menu.addItem(item)
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    /// Je lance quelque chose : mon état le dit pendant toute sa durée, et l'ami le joue de son côté.
+    func lancer(_ activite: ActiviteCommune) {
+        guard let visite else { return }
+        let t = CACurrentMediaTime()
+        switch visite.role {
+        case .visiteur: marche.jouer(activite, maintenant: t, hote: etatAmi?.x)
+        case .hote: jouerChezMoi(activite)
+        }
+        if activite == .selfie { scene.flasher() }
+    }
+
+    /// La vraie créature de la maison joue la scène (et l'état envoyé le dit).
+    private func jouerChezMoi(_ activite: ActiviteCommune) {
+        activiteHote = (activite, CACurrentMediaTime() + activite.duree)
+        creature.jouerScene(activite.poses, duree: activite.duree)
+        creature.apparence.envol(activite.emoji, nombre: activite == .calin ? 5 : 3)
     }
 
     func finie(_ ancienne: Visite, _ raison: FinVisite) {
@@ -124,12 +181,20 @@ final class VisiteEnDirect {
             scene.placer(moi: etat)
         case .hote:
             let x = (creature.physique.position.x - ecran.cadre.minX) / max(ecran.cadre.width, 1)
+            if let a = activiteHote, t >= a.fin { activiteHote = nil }
             etat = EtatVisite(x: Double(min(max(x, 0), 1)), sens: creature.physique.direction >= 0 ? 1 : -1,
-                              anim: creature.physique.enMarche ? "marche" : "repos")
+                              anim: creature.physique.enMarche ? "marche" : (activiteHote?.activite.rawValue ?? "repos"))
         }
         // Le réseau n'a besoin que d'une position toutes les 0,4 s.
         guard t - dernierEnvoi >= ReglagesReseau.intervalleVisite else { return }
         dernierEnvoi = t
         demander(.monEtat(etat))
     }
+}
+
+/// Une action de menu qui appelle un bloc.
+final class BlocMenu: NSObject {
+    private let bloc: () -> Void
+    init(_ bloc: @escaping () -> Void) { self.bloc = bloc }
+    @objc func lancer() { bloc() }
 }
