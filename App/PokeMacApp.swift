@@ -32,6 +32,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     /// Les réglages de l'utilisateur (B), gardés d'un lancement à l'autre.
     private let reglages = ModeleReglages()
     private lazy var fenetreReglages = FenetreReglages(modele: reglages, modeleFiche: fiche.modele)
+    /// La fenêtre « Amis » (B) : la liste, les demandes, le compte.
+    private lazy var fenetreAmis = FenetreAmis(modele: reglages, modeleFiche: fiche.modele, social: social)
     /// Les capteurs de B : leurs événements vont au cerveau de la créature (sauf les familles de
     /// réactions coupées dans les réglages) et à la mémoire (toujours, pour des statistiques justes).
     private lazy var capteurs = CentraleCapteurs { [weak self] evenement in
@@ -54,8 +56,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         },
         ecrireUnMot: { [weak self] in self?.ecrireUnMot() },
         courrier: ({ [weak self] in self?.creature.facteur.etat.aLire ?? 0 }, { [weak self] in self?.creature.recevoir(.lireCourrier) }),
-        demandes: ({ [weak self] in self?.social.demandes.count ?? 0 }, { [weak self] in self?.ouvrirFiche(.amis) }),
-        nePasDeranger: ({ [weak self] in self?.social.nePasDeranger ?? false }, { [weak self] in self?.basculerSilence() }),
+        demandes: ({ [weak self] in self?.social.demandes.count ?? 0 }, { [weak self] in self?.ouvrirAmis() }),
+        ouvrirAmis: { [weak self] in self?.ouvrirAmis() },
         ouvrirFiche: { [weak self] in self?.ouvrirFiche() },
         ouvrirReglages: { [weak self] in self?.fenetreReglages.ouvrir() },
         quitter: { DelegueApp.quitter() },
@@ -154,7 +156,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         }
         creature.surDemandeSociale = { [weak self] demande in self?.social.recevoir(demande) }
         social.surFaits = { [weak self] in self?.memoire?.progresser() }
-        social.ouvrirAmis = { [weak self] in self?.ouvrirFiche(.amis) }
+        social.ouvrirAmis = { [weak self] in self?.ouvrirAmis() }
         social.ouvrirRecap = { [weak self] in
             guard let self, let creature = self.fiche.modele.contenu else { return }
             self.journal.ouvrir(self.social.recap(semaine: self.memoire?.semaine() ?? (0, 0, 0)), creature: creature)
@@ -163,7 +165,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
             ecrire: { [weak self] ami in self?.creature.recevoir(.ecrire(a: ami)) },
             relire: { [weak self] mot in self?.creature.recevoir(.ouvrirCarte(mot)) },
             revoir: { [weak self] voyage in self?.creature.recevoir(.ouvrirVoyage(voyage)) },
-            ouvrirAmis: { [weak self] in self?.ouvrirFiche(.amis) },
+            ouvrirAmis: { [weak self] in self?.ouvrirAmis() },
             remplacer: { [weak self] profil in self?.memoire?.enregistrer(profil) }
         )
         NotificationsMac.brancher { [weak self] in self?.creature.recevoir(.lireCourrier) }
@@ -182,7 +184,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     }
 
     private func notifier(_ evenement: EvenementSocial) {
-        guard reglages.preferences.notifications, creature.estCachee, !social.nePasDeranger else { return }
+        guard reglages.preferences.notifications, creature.estCachee else { return }
         switch evenement {
         case .message(let mot): NotificationsMac.annoncer([mot])
         case .boiteAuxLettres(let mots): NotificationsMac.annoncer(mots)
@@ -195,14 +197,13 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         creature.recevoir(.ecrire(a: nil))
     }
 
-    private func basculerSilence() {
-        social.nePasDeranger.toggle()
-        creature.recevoir(.nePasDeranger(actif: social.nePasDeranger))
+    private func ouvrirAmis() {
+        guard nee else { return }
+        fenetreAmis.ouvrir()
     }
 
-    private func ouvrirFiche(_ onglet: OngletFiche? = nil) {
+    private func ouvrirFiche() {
         guard nee else { return }
-        if let onglet { fiche.modele.onglet = onglet }
         let cadre = creature.cadreCreature
         fiche.ouvrir(x: cadre.midX, y: cadre.maxY)
     }
@@ -211,7 +212,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let jeton = urls.lazy.compactMap(ServiceSocial.jeton).first else { return }
         fiche.modele.invitation = jeton
-        ouvrirFiche(.amis)
+        ouvrirAmis()
     }
 
     /// Les amis la voient partir tout de suite, sans jamais retarder la fermeture.

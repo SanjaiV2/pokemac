@@ -7,14 +7,12 @@ import SwiftUI
 enum OngletFiche: String, CaseIterable {
     case personnalite = "Personnalité"
     case garderobe = "Garde-robe"
-    case amis = "Amis"
     case souvenirs = "Souvenirs"
 
     var icone: String {
         switch self {
         case .personnalite: "heart.text.square"
         case .garderobe: "tshirt"
-        case .amis: "person.2.fill"
         case .souvenirs: "clock.arrow.circlepath"
         }
     }
@@ -63,7 +61,6 @@ struct CorpsFiche: View {
                 options: onglets.map { ($0, $0.rawValue) },
                 accent: accent,
                 icones: Dictionary(uniqueKeysWithValues: onglets.map { ($0, $0.icone) }),
-                pastilles: (modele.social?.demandes.count ?? 0) > 0 ? [.amis: modele.social?.demandes.count ?? 0] : [:],
                 taille: 12
             )
             ScrollView(.vertical) {
@@ -71,10 +68,6 @@ struct CorpsFiche: View {
                     switch modele.onglet {
                     case .personnalite: personnalite
                     case .garderobe: garderobe
-                    case .amis:
-                        if let social = modele.social {
-                            VueAmis(modele: modele, social: social, accent: accent, nom: contenu.nom)
-                        }
                     case .souvenirs:
                         VStack(alignment: .leading, spacing: 18) {
                             if let social = modele.social {
@@ -124,7 +117,7 @@ struct CorpsFiche: View {
         }
     }
 
-    private var onglets: [OngletFiche] { OngletFiche.allCases.filter { $0 != .amis || modele.social != nil } }
+    private var onglets: [OngletFiche] { OngletFiche.allCases }
 
     // MARK: En-tête : portrait, nom, étiquettes
 
