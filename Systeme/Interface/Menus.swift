@@ -15,6 +15,8 @@ struct ActionsMenu {
     var courrier: (nombre: () -> Int, lire: () -> Void) = ({ 0 }, {})
     var demandes: (nombre: () -> Int, ouvrir: () -> Void) = ({ 0 }, {})
     var ouvrirAmis: () -> Void = {}
+    /// V3 : une visite est en cours (la ligne « Rentrer à la maison » n'existe que pendant).
+    var visite: (enCours: () -> Bool, rentrer: () -> Void) = ({ false }, {})
     var ouvrirFiche: () -> Void = {}
     var ouvrirReglages: () -> Void = {}
     var quitter: () -> Void = {}
@@ -48,6 +50,7 @@ struct PanneauMenu: View {
                     ligne("person.badge.plus", demandes == 1 ? "Voir ta demande d'ami" : "Voir tes \(demandes) demandes d'amis",
                           actions.demandes.ouvrir, attend: true)
                 }
+                if actions.visite.enCours() { ligne("house", "Rentrer à la maison", actions.visite.rentrer, attend: true) }
                 ligne("envelope", "Écrire un mot", actions.ecrireUnMot)
                 ligne("person.2", "Amis", actions.ouvrirAmis)
                 if avecBascule { ligne("eye", "Afficher / cacher la créature", actions.basculerCreature) }

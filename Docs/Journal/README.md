@@ -55,3 +55,5 @@
 - [2026-12-20 · B · Étape 0 de la V3](2026-12-20-B-etape-0-v3.md)
 - [2026-12-21 · B · V3-1 : le serveur des visites](2026-12-21-B-serveur-visites.md)
 - [2026-12-21 · B · V3-2 : le réseau des visites](2026-12-21-B-reseau-visites.md)
+- [2026-12-21 · B · V3-3 : la créature en visite](2026-12-21-B-visite-creature.md)
+- [2026-12-21 · B · V3-4 : l'interface des visites](2026-12-21-B-visite-interface.md)

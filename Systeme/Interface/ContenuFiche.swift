@@ -112,6 +112,8 @@ struct ContenuFiche: Equatable {
 /// Ce que la fiche fait faire à la créature (branché dans `App/`).
 struct ActionsAmis {
     var ecrire: (UUID) -> Void = { _ in }
+    /// V3 : demander à aller chez cet ami (visite en direct).
+    var allerVoir: (UUID) -> Void = { _ in }
     var relire: (Message) -> Void = { _ in }
     var revoir: (Voyage) -> Void = { _ in }
     /// Ouvre la fenêtre « Amis ».

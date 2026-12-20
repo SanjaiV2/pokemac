@@ -73,7 +73,8 @@ final class Facteur {
     }
 
     /// Menu « Aller voir » : elle demande à l'ami si elle peut venir, et attend sa réponse.
-    func allerVoir(_ ami: Ami) {
+    func allerVoir(_ id: UUID) {
+        guard let ami = amis.first(where: { $0.id == id }) else { return }
         guard !visiteEnDirect.estEnCours else { return dire(Phrase(texte: "Tu es déjà en visite")) }
         guard !silence, !creature.estCachee else { return }
         demander(.allerVoir(ami: ami.id))

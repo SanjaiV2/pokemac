@@ -58,6 +58,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         courrier: ({ [weak self] in self?.creature.facteur.etat.aLire ?? 0 }, { [weak self] in self?.creature.recevoir(.lireCourrier) }),
         demandes: ({ [weak self] in self?.social.demandes.count ?? 0 }, { [weak self] in self?.ouvrirAmis() }),
         ouvrirAmis: { [weak self] in self?.ouvrirAmis() },
+        visite: ({ [weak self] in self?.creature.facteur.enVisite ?? false }, { [weak self] in self?.creature.facteur.rentrerDeVisite() }),
         ouvrirFiche: { [weak self] in self?.ouvrirFiche() },
         ouvrirReglages: { [weak self] in self?.fenetreReglages.ouvrir() },
         quitter: { DelegueApp.quitter() },
@@ -163,6 +164,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         }
         fiche.modele.actions = ActionsAmis(
             ecrire: { [weak self] ami in self?.creature.recevoir(.ecrire(a: ami)) },
+            allerVoir: { [weak self] ami in self?.creature.facteur.allerVoir(ami) },
             relire: { [weak self] mot in self?.creature.recevoir(.ouvrirCarte(mot)) },
             revoir: { [weak self] voyage in self?.creature.recevoir(.ouvrirVoyage(voyage)) },
             ouvrirAmis: { [weak self] in self?.ouvrirAmis() },

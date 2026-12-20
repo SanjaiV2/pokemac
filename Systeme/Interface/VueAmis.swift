@@ -251,6 +251,11 @@ struct VueAmis: View {
                 .disabled(enCours)
                 .help("\(nom) va lui faire coucou")
             }
+            if ami.presence == .enLigne, !social.enPanne {
+                Button("Aller voir") { modele.actions.allerVoir(ami.id) }
+                    .buttonStyle(BoutonNuit())
+                    .help("\(nom) va chez \(ami.pseudo) : il doit accepter qu'elle entre")
+            }
             Button("Écrire") { modele.actions.ecrire(ami.id) }
                 .buttonStyle(BoutonNuit(ton: .accent(accent)))
             Menu {

@@ -62,6 +62,17 @@ private struct VuePanneauDebug: View {
                     social("Réaction ❤️", .reaction(.coeur, de: FauxAmis.tous[0]))
                     social("Écrire", .ecrire(a: nil))
                 }
+                section("Visites en direct (faux réseau)") {
+                    social("Il veut venir chez toi", .demandeVisite(id: FauxAmis.visite.id, de: FauxAmis.tous[0]))
+                    social("Il est chez toi", .visiteCommence(FauxAmis.visite))
+                    social("Tu vas chez lui", .visiteCommence(Visite(id: FauxAmis.visite.id, ami: FauxAmis.tous[0], role: .visiteur)))
+                    social("Lui : à gauche", .etatVisite(EtatVisite(x: 0.2, sens: -1, anim: "marche")))
+                    social("Lui : au milieu", .etatVisite(EtatVisite(x: 0.5, sens: 1, anim: "repos")))
+                    social("Lui : à droite", .etatVisite(EtatVisite(x: 0.85, sens: 1, anim: "marche")))
+                    social("Refusée", .visiteFinie(FauxAmis.visite, .refusee))
+                    social("Fin : rentré", .visiteFinie(FauxAmis.visite, .rentre))
+                    social("Fin : parti", .visiteFinie(FauxAmis.visite, .horsLigne))
+                }
                 section("Voyages, santé, météo") {
                     social("Départ", .departVoyage)
                     ForEach(Destination.allCases, id: \.self) { d in
@@ -152,6 +163,8 @@ enum FauxAmis {
                                    stade: .jeune, objetsPortes: [.lunettesDeSoleil]),
             presence: .absent, statut: nil, vuLe: Date()),
     ]
+
+    static let visite = Visite(id: UUID(uuidString: "00000000-0000-0000-0000-0000000000a1")!, ami: tous[0], role: .hote)
 
     static func mot(_ papier: Papier) -> Message {
         Message(id: UUID(), expediteur: tous[0], texte: "Coucou ! On se fait une partie ce soir ? J'apporte les pizzas, toi tu choisis le jeu.",
