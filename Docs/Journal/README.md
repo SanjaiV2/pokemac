@@ -53,3 +53,4 @@
 - [2026-12-20 · B · Refonte des menus : fenêtre Amis](2026-12-20-B-refont-menu.md)
 - [2026-12-20 · B · Le build Release ne plante plus](2026-12-20-B-fix-release.md)
 - [2026-12-20 · B · Étape 0 de la V3](2026-12-20-B-etape-0-v3.md)
+- [2026-12-21 · B · V3-1 : le serveur des visites](2026-12-21-B-serveur-visites.md)
