@@ -27,6 +27,8 @@ final class BullePhrase {
     private var tete = CGPoint.zero
 
     var estVisible: Bool { fenetre != nil }
+    /// Les questions affichées ou qui attendent leur tour.
+    var sujets: Set<UUID> { Set(([enCours].compactMap(\.self) + enAttente).compactMap(\.sujet)) }
 
     func dire(_ phrase: Phrase) {
         // « Sanjai a lu ton mot » trois fois de suite : une fois suffit.

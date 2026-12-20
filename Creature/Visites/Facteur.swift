@@ -24,6 +24,7 @@ final class Facteur {
 
     private var amis: [Ami] = []
     private var file = FileDeScenes()
+    private var demandesAmi = DemandesSansReponse()
     /// Les mots que tient l'invitée en ce moment (tous du même ami).
     private var motsEnMain: [Message] = [] { didSet { compter() } }
     /// Au retour, les mots qu'elle garde dans les mains jusqu'à ce qu'on clique sur elle.
@@ -73,10 +74,11 @@ final class Facteur {
             guard !silence else { return }
             dire(Phrase(texte: "\(ami.creature.nom), la créature de \(ami.pseudo), a grandi ! 🎉"))
         case let .demandeAmi(id, pseudo):
-            dire(Phrase(texte: "\(pseudo) veut être ton ami", boutons: [
-                Phrase.Bouton(titre: "Accepter") { [weak self] in self?.demander(.repondreDemandeAmi(id: id, accepter: true)) },
-                Phrase.Bouton(titre: "Plus tard") {},
-            ], duree: ReglagesVisites.dureeQuestion, sujet: id))
+            demandesAmi.ajouter(.init(id: id, pseudo: pseudo))
+            poserLesDemandes()
+        case .demandeAmiFinie(let id):
+            demandesAmi.retirer(id)
+            bulle.oublier(id)
         case .message(let message):
             // Sa créature est justement là : elle prend aussi celui-ci.
             if bande.estLa, let premier = motsEnMain.first, premier.expediteur.id == message.expediteur.id {
@@ -140,12 +142,12 @@ final class Facteur {
     func actualiserSilence() {
         let horsScene = !creature.absences.isDisjoint(with: [.pleinEcran, .reunion, .veille, .verrouillage, .sansProfil])
         dock.cacher(horsScene)
-        if creature.estCachee { bulle.taire() }
+        if creature.estCachee { seTaire() }
         let nouveau = nePasDeranger || !creature.absences.subtracting([.livraison, .voyage]).isEmpty
         guard nouveau != silence else { return }
         silence = nouveau
         if silence {
-            bulle.taire()
+            seTaire()
             poserLaBoite()
             let enMain = motsEnMain
             motsEnMain = []
@@ -154,6 +156,21 @@ final class Facteur {
             dock.changer { pile in mots.forEach { pile.poser($0) } }
         } else {
             avancer()
+        }
+    }
+
+    private func seTaire() {
+        demandesAmi.reposer(bulle.sujets)
+        bulle.taire()
+    }
+
+    private func poserLesDemandes() {
+        guard !demandesAmi.estVide, !silence, !creature.estCachee else { return }
+        for demande in demandesAmi.aPoser(a: maintenant) {
+            dire(Phrase(texte: "\(demande.pseudo) veut être ton ami", boutons: [
+                Phrase.Bouton(titre: "Accepter") { [weak self] in self?.demander(.repondreDemandeAmi(id: demande.id, accepter: true)) },
+                Phrase.Bouton(titre: "Plus tard") { [weak self] in self?.demandesAmi.retirer(demande.id) },
+            ], duree: ReglagesVisites.dureeQuestion, sujet: demande.id))
         }
     }
 
@@ -167,6 +184,7 @@ final class Facteur {
     func suivre() {
         let cadre = creature.cadreCreature
         bulle.suivre(tete: CGPoint(x: cadre.midX, y: cadre.maxY + 6 + creature.apparence.tenue.depassement))
+        poserLesDemandes()
         guard !boite.isEmpty else { return }
         let t = maintenant
         if t >= finBoite {

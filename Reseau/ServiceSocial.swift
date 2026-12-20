@@ -345,6 +345,7 @@ final class ServiceSocial {
         boucle?.cancel()
         boucle = nil
         client?.oublierSession()
+        demandes.forEach { versCreature?(.demandeAmiFinie(id: $0.id)) }
         (compte, amis, demandes, enPanne, retrouve) = (nil, [], [], false, false)
         (conservation.carnet, conservation.attente) = (nil, Attente())
         tri = TriDesArrivees()

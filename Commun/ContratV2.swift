@@ -69,6 +69,7 @@ enum EvenementSocial: Equatable, Sendable {
     case nouvelAmi(Ami)
     case amiGrandit(Ami)                                    // il vient de passer un stade
     case demandeAmi(id: UUID, pseudo: String)
+    case demandeAmiFinie(id: UUID)                          // acceptée, refusée ou retirée : ne plus en parler
     case message(Message)                                   // en direct
     case boiteAuxLettres([Message])                         // au retour
     case envoi(id: UUID, SuiviEnvoi, de: Ami? = nil)        // « livré » et « lu » disent chez qui

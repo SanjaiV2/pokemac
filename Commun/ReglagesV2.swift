@@ -106,6 +106,8 @@ enum ReglagesVisites {
     static let dureePhrase: TimeInterval = 4
     /// Une question avec des boutons attend plus longtemps une réponse.
     static let dureeQuestion: TimeInterval = 20
+    /// Une demande d'ami restée sans réponse : elle la repose après ce temps-là.
+    static let rappelDemandeAmi: TimeInterval = 600
     /// Ta créature reste sur place ce temps-là quand une invitée arrive.
     static let dureeAccueil: TimeInterval = 14
     /// Un nouvel ami : sa créature vient dire bonjour.

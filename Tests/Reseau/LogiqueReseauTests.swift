@@ -78,7 +78,7 @@ struct LogiqueReseauTests {
         let d = DemandeEchange(id: UUID(), pseudo: "Léa", creature: CreatureEchangee(Self.profil()))
         #expect(tri.trier(battement(demandes: [d]), maintenant: t0) == [.demandeAmi(id: d.id, pseudo: "Léa")])
         #expect(tri.trier(battement(demandes: [d]), maintenant: t0).isEmpty)
-        _ = tri.trier(battement(), maintenant: t0)
+        #expect(tri.trier(battement(), maintenant: t0) == [.demandeAmiFinie(id: d.id)])
         #expect(tri.trier(battement(demandes: [d]), maintenant: t0) == [.demandeAmi(id: d.id, pseudo: "Léa")])
     }
 

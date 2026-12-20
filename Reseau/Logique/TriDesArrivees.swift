@@ -45,7 +45,9 @@ struct TriDesArrivees {
         for demande in b.demandes where demandesVues.insert(demande.id).inserted {
             evenements.append(.demandeAmi(id: demande.id, pseudo: demande.pseudo))
         }
-        demandesVues.formIntersection(b.demandes.map(\.id))   // refusée puis redemandée : on la remontre
+        let finies = demandesVues.subtracting(b.demandes.map(\.id))
+        evenements += finies.map { .demandeAmiFinie(id: $0) }
+        demandesVues.subtract(finies)   // refusée puis redemandée : on la remontre
 
         for signal in b.signaux {
             signauxAConfirmer.insert(signal.id)

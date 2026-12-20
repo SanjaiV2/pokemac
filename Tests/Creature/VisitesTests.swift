@@ -36,6 +36,26 @@ struct VisitesTests {
         #expect(rien == nil)
     }
 
+    @Test func uneDemandeDAmiNEstJamaisPerdue() {
+        let (lea, max) = (DemandesSansReponse.Demande(id: UUID(), pseudo: "Léa"), DemandesSansReponse.Demande(id: UUID(), pseudo: "Max"))
+        var demandes = DemandesSansReponse()
+        demandes.ajouter(lea)
+        demandes.ajouter(lea)
+        // Cachée en réunion : on ne demande rien à `demandes`, la question attend.
+        #expect(demandes.aPoser(a: 5000) == [lea])
+        #expect(demandes.aPoser(a: 5001) == [])
+        // Elle se cache avant la réponse : la question revient avec elle.
+        demandes.reposer([lea.id])
+        #expect(demandes.aPoser(a: 5010) == [lea])
+        demandes.ajouter(max)
+        #expect(demandes.aPoser(a: 5011) == [max])
+        // Sans réponse : un rappel plus tard, sauf pour celle qui est réglée.
+        demandes.retirer(max.id)
+        #expect(demandes.aPoser(a: 5010 + ReglagesVisites.rappelDemandeAmi) == [lea])
+        demandes.retirer(lea.id)
+        #expect(demandes.estVide)
+    }
+
     @Test func tocTocPerimeOuEnDouble() {
         let sanjai = ami("Sanjai")
         var file = FileDeScenes()
