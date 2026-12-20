@@ -148,9 +148,9 @@ begin
     if v.id is null then raise exception 'visite_inconnue'; end if;
     if etat is not null and v.etat = 'en_cours' then
         if v.hote = mon_id then
-            update prive.visites set etat_hote = prive.etat_propre(etat), maj_hote = now() where id = visite returning * into v;
+            update prive.visites set etat_hote = prive.etat_propre(etat), maj_hote = now(), activite = now() where id = visite returning * into v;
         else
-            update prive.visites set etat_visiteur = prive.etat_propre(etat), maj_visiteur = now() where id = visite returning * into v;
+            update prive.visites set etat_visiteur = prive.etat_propre(etat), maj_visiteur = now(), activite = now() where id = visite returning * into v;
         end if;
     end if;
     return prive.vue_visite(v, mon_id);
