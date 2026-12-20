@@ -24,16 +24,23 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     /// La mémoire locale de B (SwiftData, sur le Mac uniquement) : profil, jours actifs, curseurs, stats.
     private let memoire = DelegueApp.ouvrirMemoire()
     /// La fiche de la créature (B), ouverte au double-clic.
-    private lazy var fiche = FenetreFiche(memoire: memoire)
+    private lazy var fiche = FenetreFiche(memoire: memoire, social: social)
+    /// Les amis, les voyages, la santé et la météo (B).
+    private let social = ServiceSocial()
+    private let journal = FenetreRecap()
+    private let raccourci = RaccourciGlobal()
     /// Les réglages de l'utilisateur (B), gardés d'un lancement à l'autre.
     private let reglages = ModeleReglages()
     private lazy var fenetreReglages = FenetreReglages(modele: reglages, modeleFiche: fiche.modele)
+    /// La fenêtre « Amis » (B) : la liste, les demandes, le compte.
+    private lazy var fenetreAmis = FenetreAmis(modele: reglages, modeleFiche: fiche.modele, social: social)
     /// Les capteurs de B : leurs événements vont au cerveau de la créature (sauf les familles de
     /// réactions coupées dans les réglages) et à la mémoire (toujours, pour des statistiques justes).
     private lazy var capteurs = CentraleCapteurs { [weak self] evenement in
         guard let self else { return }
         if let filtre = self.reglages.filtrer(evenement) { self.creature.recevoir(filtre) }
         self.memoire?.recevoir(evenement)
+        self.social.recevoir(evenement)
     }
     /// Vrai une fois la créature née (après l'accueil si c'est la première fois).
     private var nee = false
@@ -47,11 +54,11 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
             guard let self, self.nee else { return }
             self.creature.cacherPendant(ReglagesPreferences.dureeCacher)
         },
-        ouvrirFiche: { [weak self] in
-            guard let self, self.nee else { return }
-            let cadre = self.creature.cadreCreature
-            self.fiche.ouvrir(x: cadre.midX, y: cadre.maxY)
-        },
+        ecrireUnMot: { [weak self] in self?.ecrireUnMot() },
+        courrier: ({ [weak self] in self?.creature.facteur.etat.aLire ?? 0 }, { [weak self] in self?.creature.recevoir(.lireCourrier) }),
+        demandes: ({ [weak self] in self?.social.demandes.count ?? 0 }, { [weak self] in self?.ouvrirAmis() }),
+        ouvrirAmis: { [weak self] in self?.ouvrirAmis() },
+        ouvrirFiche: { [weak self] in self?.ouvrirFiche() },
         ouvrirReglages: { [weak self] in self?.fenetreReglages.ouvrir() },
         quitter: { DelegueApp.quitter() },
         outilsDeTest: outilsDeTest(),
@@ -66,12 +73,19 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
             }
         }
         menu.actions = actions
+        brancherAmis()
         // Réglages changés : le cerveau suit tout de suite.
         reglages.versCreature = { [weak self] evenement in self?.creature.recevoir(evenement) }
         reglages.oublierCreneau = { [weak self] in self?.creature.cerveau.oublierCreneau() }
         reglages.surEffacerProfil = { [weak self] in self?.recommencer() }
         // Le profil change (jour actif, stade, objet, souvenir…) : la fiche se rafraîchit.
-        memoire?.surChangement = { [weak self] profil in self?.fiche.modele.mettreAJour(profil) }
+        // La créature s'habille ou grandit tout de suite, et les amis la verront changée.
+        memoire?.surChangement = { [weak self] profil in
+            guard let self else { return }
+            self.fiche.modele.mettreAJour(profil)
+            self.social.recevoir(profil)
+            if self.nee { self.creature.recevoir(.profilChange(profil)) }
+        }
         creature.surCaresse = { [weak self] in self?.memoire?.noterCaresse() }
         memoire?.demarrer()
         // Une créature née avec l'ancien stockage provisoire passe dans la mémoire (une seule fois).
@@ -126,7 +140,95 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
             demarree = true
         }
         nee = true
+        social.recevoir(profil)
+        social.demarrer()
+        appliquer(reglages.preferences)
         if nouvelle { creature.direBulle(profil.couleur.brillante ? "✨" : "👋") }
+    }
+
+    // MARK: - Amis, rappels, météo
+
+    private func brancherAmis() {
+        social.versCreature = { [weak self] evenement in
+            guard let self, self.nee else { return }
+            self.notifier(evenement)
+            self.creature.recevoir(evenement)
+        }
+        creature.surDemandeSociale = { [weak self] demande in self?.social.recevoir(demande) }
+        social.surFaits = { [weak self] in self?.memoire?.progresser() }
+        social.ouvrirAmis = { [weak self] in self?.ouvrirAmis() }
+        social.ouvrirRecap = { [weak self] in
+            guard let self, let creature = self.fiche.modele.contenu else { return }
+            self.journal.ouvrir(self.social.recap(semaine: self.memoire?.semaine() ?? (0, 0, 0)), creature: creature)
+        }
+        fiche.modele.actions = ActionsAmis(
+            ecrire: { [weak self] ami in self?.creature.recevoir(.ecrire(a: ami)) },
+            relire: { [weak self] mot in self?.creature.recevoir(.ouvrirCarte(mot)) },
+            revoir: { [weak self] voyage in self?.creature.recevoir(.ouvrirVoyage(voyage)) },
+            ouvrirAmis: { [weak self] in self?.ouvrirAmis() },
+            remplacer: { [weak self] profil in self?.memoire?.enregistrer(profil) }
+        )
+        NotificationsMac.brancher { [weak self] in self?.creature.recevoir(.lireCourrier) }
+        reglages.surPreferences = { [weak self] preferences in self?.appliquer(preferences) }
+        memoire?.faitsSociaux = { [weak self] in
+            let compteurs = self?.social.conservation.compteurs
+            return (compteurs?.aEuUnAmi ?? false, compteurs?.totalMotsRecus ?? 0)
+        }
+    }
+
+    private func appliquer(_ preferences: PreferencesUtilisateur) {
+        guard nee else { return }
+        social.regler(rappels: preferences.rappels, ville: preferences.ville)
+        capteurs.activer(telechargements: preferences.telechargements, clavier: preferences.clavier)
+        raccourci.installer(preferences.raccourci) { [weak self] in self?.ecrireUnMot() }
+    }
+
+    private func notifier(_ evenement: EvenementSocial) {
+        guard reglages.preferences.notifications, creature.estCachee else { return }
+        switch evenement {
+        case .message(let mot): NotificationsMac.annoncer([mot])
+        case .boiteAuxLettres(let mots): NotificationsMac.annoncer(mots)
+        default: break
+        }
+    }
+
+    private func ecrireUnMot() {
+        guard nee else { return }
+        creature.recevoir(.ecrire(a: nil))
+    }
+
+    private func ouvrirAmis() {
+        guard nee else { return }
+        fenetreAmis.ouvrir()
+    }
+
+    private func ouvrirFiche() {
+        guard nee else { return }
+        let cadre = creature.cadreCreature
+        fiche.ouvrir(x: cadre.midX, y: cadre.maxY)
+    }
+
+    /// Une invitation `pokemac://invitation/…` : rien ne se passe sans un oui dans l'onglet « Amis ».
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let jeton = urls.lazy.compactMap(ServiceSocial.jeton).first else { return }
+        fiche.modele.invitation = jeton
+        ouvrirAmis()
+    }
+
+    /// Les amis la voient partir tout de suite, sans jamais retarder la fermeture.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard social.compte != nil else { return .terminateNow }
+        let adieu = Task { await social.quitter() }
+        Task {
+            await withTaskGroup(of: Void.self) { groupe in
+                groupe.addTask { await adieu.value }
+                groupe.addTask { try? await Task.sleep(for: .seconds(ReglagesReseau.delaiAdieu)) }
+                await groupe.next()
+                groupe.cancelAll()
+                NSApp.reply(toApplicationShouldTerminate: true)
+            }
+        }
+        return .terminateLater
     }
 
     // MARK: - Menus
@@ -153,7 +255,8 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
     /// Le panneau de test et les plateformes : seulement dans le build de debug.
     private func outilsDeTest() -> [(titre: String, coche: () -> Bool, action: () -> Void)] {
         #if DEBUG
-        let panneau = PanneauDebug { [weak self] evenement in self?.creature.recevoir(evenement) }
+        let panneau = PanneauDebug(envoyer: { [weak self] evenement in self?.creature.recevoir(evenement) },
+                                   envoyerSocial: { [weak self] evenement in self?.creature.recevoir(evenement) })
         return [
             ("Panneau de test…", { false }, { panneau.ouvrir() }),
             ("Afficher les plateformes", { [weak self] in self?.creature.afficherPlateformes ?? false },

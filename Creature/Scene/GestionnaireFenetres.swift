@@ -14,6 +14,10 @@ final class GestionnaireFenetres {
     var surSouris: ((EvenementSouris) -> Void)? {
         didSet { vue.surSouris = surSouris }
     }
+    /// Appelé quand on lâche un fichier sur la créature.
+    var surFichier: ((FichierDepose) -> Void)? {
+        didSet { vue.surFichier = surFichier }
+    }
     /// Appelé à chaque image (horloge synchronisée avec l'écran).
     var surImage: ((TimeInterval) -> Void)? {
         didSet { vue.surImage = surImage }
@@ -66,6 +70,12 @@ final class GestionnaireFenetres {
     /// Capte les clics seulement quand la souris est sur la créature ; sinon tout passe à travers.
     func capter(_ actif: Bool) {
         if fenetre.ignoresMouseEvents == actif { fenetre.ignoresMouseEvents = !actif }
+    }
+
+    /// Un fichier est juste au-dessus d'elle : la fenêtre l'accepte (sinon il passe à travers).
+    func accepterDepot(_ actif: Bool) {
+        vue.accepteDepot = actif
+        capter(actif)
     }
 
     /// Pause complète : plus aucune image calculée (0 % de CPU).

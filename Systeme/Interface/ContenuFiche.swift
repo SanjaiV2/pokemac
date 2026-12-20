@@ -1,6 +1,7 @@
 // Ce que montre la fiche de la créature, calculé à partir du profil (logique pure, testée).
 // Rien ici ne nomme une app : la fiche ne montre que le profil (règle d'or 4).
 
+import AppKit
 import Foundation
 
 struct ContenuFiche: Equatable {
@@ -30,6 +31,8 @@ struct ContenuFiche: Equatable {
     var stade: String
     var joursActifs: Int
     var anniversaire: Date
+    var objetsPortes: [Objet]
+    var adulte: Bool
     var curseurs: [Curseur]
     var objets: [LigneObjet]
     var souvenirs: [Souvenir]    // du plus récent au plus ancien
@@ -42,6 +45,8 @@ struct ContenuFiche: Equatable {
         stade = Progression.nom(p.stade)
         joursActifs = p.joursActifs
         anniversaire = p.anniversaire
+        objetsPortes = p.objetsPortes
+        adulte = p.stade == .adulte || p.stade == .ancienne
         curseurs = [
             Curseur(nom: "Énergie", valeur: p.curseurs.energie,
                     phrase: Self.phrase(p.nom, p.curseurs.energie,
@@ -78,6 +83,11 @@ struct ContenuFiche: Equatable {
         case .echarpe: "Écharpe"
         case .badgeAmi: "Badge d'ami"
         case .ballon: "Ballon"
+        case .casqueAudio: "Casque audio"
+        case .couronne: "Couronne"
+        case .plante: "Plante en pot"
+        case .bonnetDeNoel: "Bonnet de Noël"
+        case .citrouille: "Citrouille"
         }
     }
 
@@ -88,10 +98,31 @@ struct ContenuFiche: Equatable {
         case .bonnetDeNuit: return "Utiliser le Mac après minuit, \(r.nuitsPourBonnet) nuits différentes"
         case .lunettesDeSoleil: return "Utiliser le Mac avant 7 h, \(r.matinsPourLunettes) matins différents"
         case .echarpe: return "\(r.joursDAffileePourEcharpe) jours actifs d'affilée"
-        case .badgeAmi: return "Se faire un premier ami (bientôt)"
-        case .ballon: return "Recevoir 10 messages d'amis (bientôt)"
+        case .badgeAmi: return "Se faire un premier ami"
+        case .ballon: return "Recevoir \(r.motsPourBallon) mots d'amis"
+        case .casqueAudio: return "\(Int(r.musiquePourCasque / 3600)) heures de musique au premier plan"
+        case .couronne: return "\(r.joursPourCouronne) jours actifs"
+        case .plante: return "\(r.joursPourPlante) jours actifs"
+        case .bonnetDeNoel: return "Être là entre le 15 et le 31 décembre"
+        case .citrouille: return "Être là entre le 25 et le 31 octobre"
         }
     }
+}
+
+/// Ce que la fiche fait faire à la créature (branché dans `App/`).
+struct ActionsAmis {
+    var ecrire: (UUID) -> Void = { _ in }
+    var relire: (Message) -> Void = { _ in }
+    var revoir: (Voyage) -> Void = { _ in }
+    /// Ouvre la fenêtre « Amis ».
+    var ouvrirAmis: () -> Void = {}
+    /// La créature retrouvée avec un code de secours prend la place de celle-ci.
+    var remplacer: (ProfilCreature) -> Void = { _ in }
+}
+
+struct AvisFiche: Equatable {
+    let texte: String
+    let erreur: Bool
 }
 
 /// L'état de la fiche ouverte : le profil affiché, et les actions sur les objets.
@@ -99,11 +130,39 @@ struct ContenuFiche: Equatable {
 @Observable
 final class ModeleFiche {
     private(set) var contenu: ContenuFiche?
+    /// L'onglet ouvert de la fiche.
+    var onglet = OngletFiche.personnalite
+    /// Une invitation ouverte depuis un lien `pokemac://`, en attente d'un oui.
+    var invitation: String?
+    /// Ce qui vient de marcher ou d'échouer, montré en bas de la fiche quel que soit le défilement.
+    private(set) var avis: AvisFiche?
+    @ObservationIgnored private var finAvis: Task<Void, Never>?
+    /// Le compte et les amis ; nil dans les tests.
+    @ObservationIgnored var social: ServiceSocial?
+    @ObservationIgnored var actions = ActionsAmis()
     private let memoire: Memoire?
 
     init(memoire: Memoire?) {
         self.memoire = memoire
         contenu = memoire?.profil.map(ContenuFiche.init)
+    }
+
+    func dire(_ texte: String, erreur: Bool = false) {
+        avis = AvisFiche(texte: texte, erreur: erreur)
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: texte, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
+        finAvis?.cancel()
+        finAvis = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(erreur ? ReglagesFiche.dureeErreur : ReglagesFiche.dureeAvis))
+            guard !Task.isCancelled else { return }
+            self?.avis = nil
+        }
+    }
+
+    func taire() {
+        finAvis?.cancel()
+        avis = nil
     }
 
     func mettreAJour(_ profil: ProfilCreature) {

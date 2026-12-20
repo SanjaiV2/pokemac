@@ -7,6 +7,9 @@ final class ObservateurMonde {
     private(set) var carte = CarteMonde.vide
     var surMiseAJour: ((CarteMonde) -> Void)?
     private var minuteur: Timer?
+    private var dernierChangement = CACurrentMediaTime()
+    private var lecturesParSeconde: Double = 0
+    private var observateurs: [NSObjectProtocol] = []
 
     /// Apps dont les fenêtres ne sont pas des plateformes (éléments système, ou apps qui
     /// mentent sur leur position : à compléter quand on en trouve).
@@ -18,11 +21,36 @@ final class ObservateurMonde {
 
     func demarrer() {
         guard minuteur == nil else { return }
-        lire()
-        let minuteur = Timer(timeInterval: 1 / Reglages.lecturesFenetresParSeconde, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.lire() }
+        // Une app ou un Bureau change : des fenêtres vont sûrement bouger, on regarde de près tout de suite.
+        let centre = NSWorkspace.shared.notificationCenter
+        observateurs = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification,
+                        NSWorkspace.didHideApplicationNotification, NSWorkspace.didTerminateApplicationNotification].map {
+            centre.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reveiller() }
+            }
         }
-        minuteur.tolerance = 0.02
+        reveiller()
+    }
+
+    private func reveiller() {
+        dernierChangement = CACurrentMediaTime()
+        lire()
+        ajusterRythme()
+    }
+
+    /// Vite quand les fenêtres bougent, doucement quand plus rien ne change.
+    private func ajusterRythme() {
+        let voulu = Cadence.lecturesFenetres(calmeDepuis: CACurrentMediaTime() - dernierChangement)
+        guard voulu != lecturesParSeconde || minuteur == nil else { return }
+        lecturesParSeconde = voulu
+        minuteur?.invalidate()
+        let minuteur = Timer(timeInterval: 1 / voulu, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.lire()
+                self?.ajusterRythme()
+            }
+        }
+        minuteur.tolerance = 0.15 / voulu
         RunLoop.main.add(minuteur, forMode: .common)
         self.minuteur = minuteur
     }
@@ -36,6 +64,8 @@ final class ObservateurMonde {
     func arreter() {
         minuteur?.invalidate()
         minuteur = nil
+        observateurs.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+        observateurs = []
     }
 
     /// Relit les fenêtres ; la carte n'est reconstruite que si quelque chose a bougé.
@@ -43,6 +73,7 @@ final class ObservateurMonde {
         let ecrans = Self.lireEcrans()
         let fenetres = Self.lireFenetres()
         guard forcer || ecrans != carte.ecrans || fenetres != carte.fenetres else { return }
+        dernierChangement = CACurrentMediaTime()
         carte = CarteMonde(ecrans: ecrans, fenetres: fenetres)
         surMiseAJour?(carte)
     }

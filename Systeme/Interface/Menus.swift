@@ -10,6 +10,11 @@ import SwiftUI
 struct ActionsMenu {
     var basculerCreature: () -> Void = {}
     var cacherUneHeure: () -> Void = {}
+    var ecrireUnMot: () -> Void = {}
+    /// Les mots qui attendent d'être lus, et les demandes d'amis : leur ligne n'existe que s'il y en a.
+    var courrier: (nombre: () -> Int, lire: () -> Void) = ({ 0 }, {})
+    var demandes: (nombre: () -> Int, ouvrir: () -> Void) = ({ 0 }, {})
+    var ouvrirAmis: () -> Void = {}
     var ouvrirFiche: () -> Void = {}
     var ouvrirReglages: () -> Void = {}
     var quitter: () -> Void = {}
@@ -37,6 +42,14 @@ struct PanneauMenu: View {
             entete
             FiletNuit().padding(.vertical, 8)
             VStack(spacing: 2) {
+                let (mots, demandes) = (actions.courrier.nombre(), actions.demandes.nombre())
+                if mots > 0 { ligne("envelope.badge", mots == 1 ? "Lire ton mot" : "Lire tes \(mots) mots", actions.courrier.lire, attend: true) }
+                if demandes > 0 {
+                    ligne("person.badge.plus", demandes == 1 ? "Voir ta demande d'ami" : "Voir tes \(demandes) demandes d'amis",
+                          actions.demandes.ouvrir, attend: true)
+                }
+                ligne("envelope", "Écrire un mot", actions.ecrireUnMot)
+                ligne("person.2", "Amis", actions.ouvrirAmis)
                 if avecBascule { ligne("eye", "Afficher / cacher la créature", actions.basculerCreature) }
                 if !avecBascule { ligne("moon.zzz", "Cacher 1 heure", actions.cacherUneHeure) }
                 ligne("person.text.rectangle", "Ouvrir la fiche", actions.ouvrirFiche)
@@ -82,7 +95,8 @@ struct PanneauMenu: View {
             HStack(spacing: 12) {
                 Group {
                     if let contenu {
-                        PortraitCreature(espece: contenu.espece, couleur: accent, taille: 58, anime: true)
+                        PortraitCreature(espece: contenu.espece, couleur: accent, taille: 58, anime: true,
+                                         objets: contenu.objetsPortes, adulte: contenu.adulte)
                     } else {
                         Image(systemName: "pawprint.fill")
                             .font(.system(size: 22))
@@ -133,9 +147,9 @@ struct PanneauMenu: View {
     }
 
     private func ligne(_ icone: String, _ titre: String, _ action: @escaping () -> Void,
-                       ton: LigneMenu.Ton = .normal, coche: Bool? = nil) -> some View {
+                       ton: LigneMenu.Ton = .normal, coche: Bool? = nil, attend: Bool = false) -> some View {
         let accent = actions.modeleFiche?.contenu.map { StyleNuit.couleur($0.teinte) } ?? StyleNuit.accent
-        return LigneMenu(icone: icone, titre: titre, accent: accent, ton: ton, coche: coche) {
+        return LigneMenu(icone: icone, titre: titre, accent: accent, ton: ton, coche: coche, attend: attend) {
             fermer()
             action()
         }
@@ -150,15 +164,17 @@ private struct LigneMenu: View {
     var accent: Color = StyleNuit.accent
     var ton: Ton = .normal
     var coche: Bool?
+    /// Quelque chose attend : l'icône est allumée sans même passer dessus.
+    var attend = false
     let action: () -> Void
     @State private var survol = false
 
     var body: some View {
         let couleur = ton == .danger ? StyleNuit.danger : StyleNuit.texte
-        let couleurIcone = ton == .danger ? StyleNuit.danger : (survol ? .white : StyleNuit.doux)
+        let couleurIcone = ton == .danger ? StyleNuit.danger : survol || attend ? StyleNuit.texteSur(accent) : StyleNuit.doux
         let fondIcone = ton == .danger
             ? StyleNuit.danger.opacity(survol ? 0.25 : 0.12)
-            : (survol ? accent : StyleNuit.fond.opacity(0.8))
+            : (survol || attend ? accent : StyleNuit.fond.opacity(0.8))
 
         Button(action: action) {
             HStack(spacing: 10) {
@@ -168,7 +184,7 @@ private struct LigneMenu: View {
                     .frame(width: 26, height: 26)
                     .background(fondIcone, in: RoundedRectangle(cornerRadius: 8))
                     .scaleEffect(survol ? 1.08 : 1)
-                Text(titre).font(StyleNuit.police(13, .medium)).foregroundStyle(couleur)
+                Text(titre).font(StyleNuit.police(13, attend ? .bold : .medium)).foregroundStyle(couleur)
                 Spacer(minLength: 6)
                 if coche == true {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(accent)

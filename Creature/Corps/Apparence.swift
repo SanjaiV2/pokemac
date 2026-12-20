@@ -32,6 +32,10 @@ final class Apparence {
     private var marchant = false
     /// Les calques des dessins de l'espèce ; nil = forme provisoire.
     private var habit: CalquesPlanche?
+    /// Ce qu'elle porte et ce qu'elle tient (rien sans dessins).
+    var tenue = Tenue() { didSet { habit?.tenue = tenue } }
+    /// Stade Adulte (ou Ancienne) : un liseré de sa teinte.
+    var adulte = false { didSet { habit?.adulte = adulte } }
     /// « Réduire les animations » (Accessibilité) : plus de respiration, de danse ni de balancement.
     private var animationsReduites: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
@@ -404,7 +408,7 @@ final class Apparence {
         etoiles = nil
         guard visibles else { return }
         let ronde = Calque()
-        ronde.position = CGPoint(x: taille / 2, y: taille + 8)
+        ronde.position = CGPoint(x: taille / 2, y: taille + 8 + tenue.depassement)
         let chemin = CGPath(ellipseIn: CGRect(x: -16, y: -5, width: 32, height: 10), transform: nil)
         for i in 0..<3 {
             let etoile = Dessin.calque(image: Dessin.symbole("★", taille: 12, couleur: .systemYellow))
@@ -426,7 +430,7 @@ final class Apparence {
         racine.sublayers?.filter { $0.name == "bulle" }.forEach { $0.removeFromSuperlayer() }
         let bulle = Dessin.calque(image: Dessin.bulle(texte))
         bulle.name = "bulle"
-        bulle.position = CGPoint(x: taille / 2, y: taille + 32)
+        bulle.position = CGPoint(x: taille / 2, y: taille + 32 + tenue.depassement)
         let apparition = CABasicAnimation(keyPath: "transform.scale")
         apparition.fromValue = 0.3
         apparition.toValue = 1
@@ -613,6 +617,8 @@ extension Apparence {
         habit = planche.map { CalquesPlanche(planche: $0, taille: taille) }
         if let habit {
             corps.addSublayer(habit.dessin)
+            habit.tenue = tenue
+            habit.adulte = adulte
             habit.teindre(teinte.cgColor, animer: false)
             habit.fermerYeux(postureActuelle == .dort)
             habit.montrer(.face, versLaDroite: true)

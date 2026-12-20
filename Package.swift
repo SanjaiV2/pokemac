@@ -27,7 +27,7 @@ let package = Package(
             dependencies: ["NettoyageImages", "GenerationImages"],
             path: ".",
             // Données lues par l'app depuis son bundle ; les tests les lisent directement.
-            exclude: ["Systeme/Capteurs/TableApps.json"],
+            exclude: ["Systeme/Capteurs/TableApps.json", "Reseau/Serveur.json"],
             sources: [
                 "Tests",
                 "Commun",
@@ -40,11 +40,17 @@ let package = Package(
                 "Creature/Corps/ChuteEvitee.swift",
                 "Creature/Corps/AnimationAttente.swift",
                 "Creature/Corps/ActiviteDessinee.swift",
+                "Creature/Corps/Planche.swift",
+                "Creature/Corps/Dessin.swift",
+                "Creature/Corps/TenueDessinee.swift",
+                "Creature/Scene/Cadence.swift",
                 "Creature/Scene/DetecteurGestes.swift",
                 "Creature/Cerveau",
                 "Creature/Accueil/ProfilCreature.swift",
                 "Creature/Accueil/StockageProvisoire.swift",
                 "Systeme",
+                "Reseau",
+                "Creature/Visites/Logique",
             ],
             // Comme le projet Xcode : tout est isolé sur le fil principal par défaut.
             swiftSettings: [.defaultIsolation(MainActor.self)]

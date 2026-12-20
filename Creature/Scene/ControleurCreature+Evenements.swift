@@ -18,6 +18,8 @@ extension ControleurCreature {
             cacher(.verrouillage)
         case .deverrouillage:
             reapparaitre(.verrouillage)
+        case .nePasDeranger(let actif):
+            facteur.nePasDeranger = actif
         default:
             break
         }

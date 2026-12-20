@@ -12,3 +12,7 @@ CLAUDE.md
 Docs/CLAUDE_*.md
 Docs/cahier-des-charges.md
 .env
+
+# Supabase
+Serveur/supabase/.temp/
+Serveur/supabase/.branches/

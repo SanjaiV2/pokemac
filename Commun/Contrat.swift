@@ -77,6 +77,8 @@ struct Personnalite: Sendable, Equatable {
 
 enum Objet: String, Sendable, CaseIterable {
     case bonnetDeNuit, lunettesDeSoleil, echarpe, badgeAmi, ballon
+    // V2
+    case casqueAudio, couronne, plante, bonnetDeNoel, citrouille
 }
 
 enum Stade: String, Sendable, CaseIterable {

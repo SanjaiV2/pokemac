@@ -1,5 +1,10 @@
 # Journal des tâches (de la plus récente à la plus ancienne)
 
+- [2026-12-20 — V2 : une demande d'ami n'est plus jamais perdue (A)](2026-12-20-A-v2-demande-ami.md)
+- [2026-12-19 — V2 : plus solide, plus simple, plus claire (A)](2026-12-19-A-v2-ameliorations.md)
+- [2026-12-19 — V2 : optimisation, jusqu'à 40 fois moins de calcul (A)](2026-12-19-A-v2-optimisation.md)
+- [2026-12-19 — V2 : elle porte tes mots, visites et interface (A)](2026-12-19-A-v2-creature-interface.md)
+- [2026-12-19 — V2 : le serveur et le réseau, gratuits (A)](2026-12-19-A-v2-serveur-reseau.md)
 - [2026-12-18 — Elle écoute en réunion et écrit sur un carnet (A)](2026-12-18-A-ecoute-ecrit.md)
 - [2026-12-18 — Le popcorn à la façon de chacun (A)](2026-12-18-A-popcorn.md)
 - [2026-12-18 — Les activités dessinées pour tous les persos (A)](2026-12-18-A-activites-fin.md)
@@ -45,3 +50,5 @@
 - [2026-12-11 — A3 Physique](2026-12-11-A-physique.md)
 - [2026-12-11 — A2 Carte du monde](2026-12-11-A-carte-du-monde.md)
 - [2026-12-11 — A1 Fenêtre transparente](2026-12-11-A-fenetre-transparente.md)
+- [2026-12-20 · B · Refonte des menus : fenêtre Amis](2026-12-20-B-refont-menu.md)
+- [2026-12-20 · B · Le build Release ne plante plus](2026-12-20-B-fix-release.md)

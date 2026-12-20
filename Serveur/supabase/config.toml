@@ -1,0 +1,12 @@
+# Réglages du projet Supabase (offre gratuite), envoyés par Serveur/mettre-en-ligne.sh.
+project_id = "pokemac"
+
+[api]
+schemas = ["public"]
+max_rows = 1000
+
+[auth]
+enabled = true
+enable_signup = true
+# Un compte sans e-mail ni mot de passe : créé seulement quand on ajoute son premier ami.
+enable_anonymous_sign_ins = true

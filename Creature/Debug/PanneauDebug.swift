@@ -10,8 +10,11 @@ final class PanneauDebug {
     private var fenetre: NSPanel?
     private let envoyer: (EvenementSysteme) -> Void
 
-    init(envoyer: @escaping (EvenementSysteme) -> Void) {
+    private let envoyerSocial: (EvenementSocial) -> Void
+
+    init(envoyer: @escaping (EvenementSysteme) -> Void, envoyerSocial: @escaping (EvenementSocial) -> Void) {
         self.envoyer = envoyer
+        self.envoyerSocial = envoyerSocial
     }
 
     func ouvrir() {
@@ -26,7 +29,7 @@ final class PanneauDebug {
             panneau.isFloatingPanel = true
             panneau.hidesOnDeactivate = false
             panneau.isReleasedWhenClosed = false
-            panneau.contentView = NSHostingView(rootView: VuePanneauDebug(envoyer: envoyer))
+            panneau.contentView = NSHostingView(rootView: VuePanneauDebug(envoyer: envoyer, envoyerSocial: envoyerSocial))
             panneau.center()
             fenetre = panneau
         }
@@ -37,6 +40,7 @@ final class PanneauDebug {
 
 private struct VuePanneauDebug: View {
     let envoyer: (EvenementSysteme) -> Void
+    let envoyerSocial: (EvenementSocial) -> Void
     @State private var pleinEcran = false
     @State private var reunion = false
     @State private var nePasDeranger = false
@@ -44,6 +48,31 @@ private struct VuePanneauDebug: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                section("Amis (faux réseau)") {
+                    social("Deux amis là", .amis(FauxAmis.tous))
+                    social("Sanjai arrive", .amiConnecte(FauxAmis.tous[0]))
+                    social("Nouvel ami", .nouvelAmi(FauxAmis.tous[1]))
+                    social("Ami qui grandit", .amiGrandit(FauxAmis.tous[0]))
+                    social("Demande d'ami", .demandeAmi(id: UUID(), pseudo: "Léa"))
+                    ForEach(Papier.allCases, id: \.self) { papier in
+                        Button("Mot : \(papier.rawValue)") { envoyerSocial(.message(FauxAmis.mot(papier))) }
+                    }
+                    Button("3 mots au retour") { envoyerSocial(.boiteAuxLettres(Papier.allCases.prefix(3).map(FauxAmis.mot))) }
+                    social("Toc toc", .tocToc(de: FauxAmis.tous[1]))
+                    social("Réaction ❤️", .reaction(.coeur, de: FauxAmis.tous[0]))
+                    social("Écrire", .ecrire(a: nil))
+                }
+                section("Voyages, santé, météo") {
+                    social("Départ", .departVoyage)
+                    ForEach(Destination.allCases, id: \.self) { d in
+                        social("Retour : \(d.rawValue)", .retourVoyage(Voyage(destination: d, retourLe: Date(), amiCroise: FauxAmis.tous[0].creature)))
+                    }
+                    ForEach(RappelSante.allCases, id: \.self) { social("Rappel \($0.rawValue)", .rappel($0)) }
+                    social("Pluie", .meteo(.pluie))
+                    social("Neige", .meteo(.neige))
+                    social("Beau", .meteo(.autre))
+                    social("Petit journal", .recapPret)
+                }
                 section("App au premier plan") {
                     ForEach(CategorieApp.allCases, id: \.self) { categorie in
                         bouton(categorie.rawValue, .appActive(categorie: categorie))
@@ -95,6 +124,10 @@ private struct VuePanneauDebug: View {
         .frame(minWidth: 520, minHeight: 560)
     }
 
+    private func social(_ titre: String, _ evenement: EvenementSocial) -> some View {
+        Button(titre) { envoyerSocial(evenement) }
+    }
+
     private func section(_ titre: String, @ViewBuilder contenu: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(titre).font(.headline)
@@ -104,6 +137,25 @@ private struct VuePanneauDebug: View {
 
     private func bouton(_ titre: String, _ evenement: EvenementSysteme) -> some View {
         Button(titre) { envoyer(evenement) }
+    }
+}
+
+/// Deux amis inventés, pour voir les visites sans serveur.
+enum FauxAmis {
+    static let tous = [
+        Ami(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, pseudo: "Sanjai",
+            creature: CreatureAmie(nom: "Pixel", espece: .reveur, couleur: Couleur(teinte: .violet, brillante: false),
+                                   stade: .adulte, objetsPortes: [.couronne, .echarpe]),
+            presence: .enLigne, statut: "en cours 📚", vuLe: Date()),
+        Ami(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, pseudo: "Meena",
+            creature: CreatureAmie(nom: "Ruby", espece: .gamer, couleur: Couleur(teinte: .orange, brillante: false),
+                                   stade: .jeune, objetsPortes: [.lunettesDeSoleil]),
+            presence: .absent, statut: nil, vuLe: Date()),
+    ]
+
+    static func mot(_ papier: Papier) -> Message {
+        Message(id: UUID(), expediteur: tous[0], texte: "Coucou ! On se fait une partie ce soir ? J'apporte les pizzas, toi tu choisis le jeu.",
+                papier: papier, emoji: "🍕", envoyeLe: Date())
     }
 }
 

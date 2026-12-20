@@ -13,6 +13,9 @@ enum RaisonAbsence: Hashable {
     /// Veille ou écran verrouillé : pause complète, 0 % de CPU.
     case veille
     case verrouillage
+    /// Partie porter un mot à un ami, ou en voyage pendant que le Mac dormait.
+    case livraison
+    case voyage
 }
 
 /// Disparaître et revenir (règle d'or n° 6 : le plein écran est sacré).
@@ -20,11 +23,12 @@ extension ControleurCreature {
     var estCachee: Bool { !absences.isEmpty }
 
     /// Cache la créature pour une raison ; elle revient quand toutes les raisons sont levées.
-    func cacher(_ raison: RaisonAbsence) {
+    func cacher(_ raison: RaisonAbsence, sansFondu: Bool = false) {
         let etaitVisible = absences.isEmpty
         absences.insert(raison)
+        facteur.actualiserSilence()
         guard etaitVisible else { return }
-        let fondu = [.veille, .verrouillage].contains(raison) ? 0 : Reglages.dureeFondu
+        let fondu = sansFondu || [.veille, .verrouillage].contains(raison) ? 0 : Reglages.dureeFondu
         animerOpacite(vers: 0, duree: fondu)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(fondu))
@@ -36,7 +40,9 @@ extension ControleurCreature {
     }
 
     func reapparaitre(_ raison: RaisonAbsence) {
-        guard absences.remove(raison) != nil, absences.isEmpty else { return }
+        guard absences.remove(raison) != nil else { return }
+        facteur.actualiserSilence()
+        guard absences.isEmpty else { return }
         monde.demarrer()
         monde.lire(forcer: true)
         fenetres.fenetre.orderFrontRegardless()
@@ -47,6 +53,9 @@ extension ControleurCreature {
     /// Profil effacé : elle disparaît en fondu (et tout ce qu'elle faisait s'arrête) jusqu'à `renaitre`.
     func partir() {
         finirChuteEvitee()
+        passage = nil
+        scene = nil
+        absences.subtract([.livraison, .voyage])
         apparence.gigoter(false)
         cachette = nil
         apparence.montrerSeulement(xMin: nil, xMax: nil)

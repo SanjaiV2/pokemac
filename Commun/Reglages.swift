@@ -10,6 +10,11 @@ enum Reglages {
     static let imagesParSeconde = 60
     /// Images par seconde quand elle marche tranquillement ou reste sur place.
     static let imagesParSecondeCalme = 30
+    /// Immobile et loin de la souris, puis endormie (la respiration et les effets, joués par macOS, restent fluides).
+    static let imagesParSecondeRepos = 15
+    static let imagesParSecondeSommeil = 10
+    /// La souris à moins de cette distance (en points) : on repasse à 30 images pour réagir tout de suite.
+    static let distanceSourisProche: CGFloat = 220
     /// Images d'animation par seconde : la marche en 4 temps (marche1, marche3, marche2, marche4).
     static let imagesDeMarcheParSeconde: Double = 8
     /// Images d'animation tenues par chaque pose quand elle gigote en tombant ou grimpe (tombe ↔ tombe2, dos ↔ dos2).
@@ -54,6 +59,9 @@ enum Reglages {
     // MARK: Carte du monde
     /// Lectures de la position des fenêtres par seconde (15 coûtait 1 % de CPU, d'où 8).
     static let lecturesFenetresParSeconde: Double = 8
+    /// Aucune fenêtre n'a bougé depuis ce temps : on ne regarde plus que 3 fois par seconde.
+    static let delaiFenetresCalmes: TimeInterval = 3
+    static let lecturesFenetresCalmes: Double = 3
     /// Lectures par seconde quand un bouton de la souris est enfoncé (on déplace peut-être une fenêtre).
     static let lecturesFenetresRapides: Double = 30
     /// Zone interdite en haut à gauche de chaque fenêtre (boutons rouge, jaune, vert).
@@ -302,8 +310,8 @@ enum ReglagesEvolution {
     ]
 
     // MARK: Stades (elle ne régresse jamais)
-    /// Jours actifs pour atteindre un stade. V1 : Jeune seulement (Adulte 30 et Ancienne 180 arrivent en V2-V3).
-    static let joursActifsParStade: [Stade: Int] = [.jeune: 7]
+    /// Jours actifs pour atteindre un stade (Ancienne, 180 jours, arrive en V3).
+    static let joursActifsParStade: [Stade: Int] = [.jeune: 7, .adulte: 30]
 
     // MARK: Objets (gagnés en vivant, pas en payant)
     /// Bonnet de nuit : Mac utilisé après minuit, 3 nuits différentes.
@@ -317,16 +325,31 @@ enum ReglagesEvolution {
     static let heuresMatinTot = 5..<7
     /// Temps d'usage réel (hors inactivité) qu'il faut dans la plage pour qu'une nuit ou un matin compte.
     static let usageMinPlage: TimeInterval = 5 * 60
-    // Badge d'ami (1er ami) et ballon (10 messages) : conditions de la V2, jamais débloqués en V1.
+    /// Ballon : 10 mots reçus. Casque : 10 heures de musique au premier plan (sur 90 jours gardés).
+    static let motsPourBallon = 10
+    static let musiquePourCasque: TimeInterval = 10 * 3600
+    /// Plante en pot (elle pousse ensuite avec les jours) et couronne : jours actifs.
+    static let joursPourPlante = 30
+    static let joursPourCouronne = 100
+    /// Objets de saison : il suffit d'être là ces jours-là.
+    static let saisons: [Objet: (mois: Int, jours: ClosedRange<Int>)] = [
+        .bonnetDeNoel: (12, 15...31),
+        .citrouille: (10, 25...31),
+    ]
 
     /// Ce qu'elle peut porter : 1 objet de tête + des accessoires (1, puis 2 dès le stade Adulte).
-    static let objetsDeTete: Set<Objet> = [.bonnetDeNuit]
+    static let objetsDeTete: Set<Objet> = [.bonnetDeNuit, .casqueAudio, .couronne, .bonnetDeNoel, .citrouille]
     static let objetsDeTeteMax = 1
     static let accessoiresMax: [Stade: Int] = [.bebe: 1, .jeune: 1, .adulte: 2, .ancienne: 2]
 }
 
 /// La fiche de la créature (tâche B6 de B, `Systeme/Interface/`).
 enum ReglagesFiche {
+    /// Durée de chaque pose du portrait animé (fiche, menu, réglages).
+    static let dureePosePortrait: TimeInterval = 0.38
+    /// « Code copié » reste affiché ce temps-là ; une erreur, plus longtemps, pour être lue.
+    static let dureeAvis: TimeInterval = 4
+    static let dureeErreur: TimeInterval = 8
     /// Taille de la fenêtre de la fiche, en points.
     static let largeur: CGFloat = 420
     static let hauteur: CGFloat = 600
