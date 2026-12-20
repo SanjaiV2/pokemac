@@ -109,6 +109,9 @@ final class BullePhrase {
 /// Une vue SwiftUI dont les boutons marchent dès le premier clic, sans activer l'app.
 final class VueClicDirect<Contenu: View>: NSHostingView<Contenu> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    // Vide, mais écrit : sans lui, l'optimiseur de Swift 6.3.3 plante sur ce destructeur générique (build Release).
+    @_optimize(none) deinit {}
 }
 
 private struct VuePhrase: View {
