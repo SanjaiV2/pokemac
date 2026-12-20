@@ -71,6 +71,8 @@ Chaque ligne a un choix par défaut. Sans remarque de Sanjai, on prend le défau
 
 **Rendez-vous 1 :** une visite entre les deux Mac, du « Aller voir » au « Rentrer ».
 
+> **État au 21/12/2026 : la vague 1 est écrite et testée en local** (serveur local, deux comptes de bout en bout, 252 tests, builds Debug et Release propres). Reste : appliquer la migration au vrai serveur (`Serveur/mettre-en-ligne.sh`) et l'essai à deux vrais Mac. Écarts avec ce qui est écrit plus haut : l'invitée marche sur la bande au ras du Dock (comme les mots), pas encore sur les fenêtres ; l'état « en visite chez Sanjai » n'est pas affiché dans la fenêtre Amis.
+
 ### Vague 2 : les interactions
 
 | Tâche | Contenu |
