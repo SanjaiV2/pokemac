@@ -10,12 +10,13 @@ Ce plan vaut accord quand Sanjai l'a lu et validé. Avant ça, on ne code pas la
 
 La V3 s'appuie sur le serveur et le réseau de la V2. Il faut d'abord que la V2 soit dans `main`.
 
-- [ ] Le build Release plante dans le compilateur (Swift 6.3.3) : trouver la ligne qui le déclenche et la contourner. Le Debug plante aussi sur `VueReglages+Onglets.swift` (contournement déjà fait dans la PR de la fenêtre Amis).
-- [ ] Le raccourci ⌥⌘M est actif par défaut, alors que `CLAUDE.md` dit « pas de raccourcis clavier globaux » : le mettre sur « Aucun » par défaut.
-- [ ] Le rythme de frappe demande la permission « Surveillance de l'entrée », alors que `CLAUDE.md` interdit toute permission d'écran ou d'accessibilité : décider (le retirer, ou mettre à jour la règle).
+- [x] Le build Release plantait dans le compilateur (Swift 6.3.3) : corrigé (PR #42).
+- [x] Essai à deux, sur deux vrais Mac : fait par Sanjai et Hariz, tout marche.
+- [x] PR `v2` → `main` : fusionnée (PR #40).
+- [ ] Le raccourci ⌥⌘M est actif par défaut, alors que `CLAUDE.md` dit « pas de raccourcis clavier globaux » : le mettre sur « Aucun » par défaut, ou changer la règle.
+- [ ] Le rythme de frappe demande la permission « Surveillance de l'entrée », alors que `CLAUDE.md` interdit toute permission d'écran ou d'accessibilité : le retirer, ou changer la règle.
 - [ ] `Outils/NettoyageImages/Logique/Nettoyage.swift:415` : la variable `reseau` cache la fonction `reseau(_:hauteur:)`, ce qui bloque `swift test`. Corriger.
-- [ ] Un essai à deux, sur deux vrais Mac, de bout en bout : ajout d'ami, mot en direct, mot hors ligne, toc-toc, voyage.
-- [ ] PR `v2` → `main`, puis la version `0.2.0` du `.dmg`.
+- [ ] La version `0.2.0` du `.dmg` (si on veut la publier).
 
 ## 1. Ce qu'on a déjà, et ce qui manque
 
