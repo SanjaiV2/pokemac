@@ -62,6 +62,8 @@ final class ControleurCreature {
     var surDemandeSociale: ((DemandeSociale) -> Void)? {
         didSet { facteur.demander = surDemandeSociale ?? { _ in } }
     }
+    /// Elle est en visite chez un ami (ou l'accueille) : la visite en direct se joue.
+    var enVisite = false
     /// Sa course vers le bord de l'écran (ou son retour) quand elle livre un mot.
     var passage: Passage?
     /// Une petite scène sur place (s'étirer, danser sur un fichier…).

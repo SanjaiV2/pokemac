@@ -16,6 +16,8 @@ enum RaisonAbsence: Hashable {
     /// Partie porter un mot à un ami, ou en voyage pendant que le Mac dormait.
     case livraison
     case voyage
+    /// Partie chez un ami : sa créature est là-bas, une visite en direct.
+    case visite
 }
 
 /// Disparaître et revenir (règle d'or n° 6 : le plein écran est sacré).

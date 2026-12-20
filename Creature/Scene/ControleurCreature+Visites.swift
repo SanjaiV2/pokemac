@@ -34,7 +34,7 @@ extension ControleurCreature {
     // MARK: - Partir et revenir
 
     /// Elle prend sa sacoche et court jusqu'au bord de l'écran. Faux si elle ne peut pas (tenue, en chute…).
-    func partirLivrer(avecSacoche: Bool = true) -> Bool {
+    func partirLivrer(avecSacoche: Bool = true, raison: RaisonAbsence = .livraison) -> Bool {
         guard physique.mode != .tenue, chuteEvitee == nil, passage == nil,
               let ecran = monde.carte.ecran(contenant: physique.position) ?? monde.carte.ecrans.first,
               let sol = monde.carte.sol(ecran: ecran.index) else { return false }
@@ -54,7 +54,11 @@ extension ControleurCreature {
         }
         Son.tink.jouer()
         passage = Passage(sens: .sortie, depart: depart, arrivee: bord + (versLaGauche ? -1 : 1) * Reglages.tailleCreature,
-                          sol: sol, apres: { [weak self] in self?.cacher(.livraison, sansFondu: true) })
+                          sol: sol, apres: { [weak self] in
+            // La visite a pu finir pendant sa course : elle ne disparaît plus.
+            guard let self, raison != .visite || self.enVisite else { return }
+            self.cacher(raison, sansFondu: true)
+        })
         return true
     }
 

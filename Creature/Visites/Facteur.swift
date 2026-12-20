@@ -16,6 +16,8 @@ final class Facteur {
     var demander: (DemandeSociale) -> Void = { _ in }
 
     private let bande = BandeVisite()
+    /// Les visites en direct (V3).
+    private(set) lazy var visiteEnDirect = VisiteEnDirect(creature: creature)
     private let carte = FenetreCarte()
     private let ecriture = FenetreEcriture()
     let dock = CourrierDock()
@@ -47,7 +49,39 @@ final class Facteur {
         dock.surVoyage = { [weak self] in self?.lireLeVoyage() }
         dock.surJournal = { [weak self] in self?.lireLeJournal() }
         dock.surPile = { [weak self] in self?.compter() }
+        DispatchQueue.main.async { [weak self] in self?.brancherVisites() }
     }
+
+    private func brancherVisites() {
+        visiteEnDirect.demander = { [weak self] in self?.demander($0) }
+        visiteEnDirect.dire = { [weak self] in self?.dire($0) }
+    }
+
+    // MARK: - Les visites en direct (V3)
+
+    /// « X veut venir chez toi » : une question avec deux boutons, ou un refus discret si ce n'est pas le moment.
+    private func recevoirDemandeVisite(_ id: UUID, de ami: Ami) {
+        guard !silence, !creature.estCachee, !visiteEnDirect.estEnCours else {
+            demander(.repondreVisite(id: id, accepter: false))
+            return
+        }
+        creature.saluer()
+        dire(Phrase(texte: "\(ami.pseudo) veut venir chez toi", boutons: [
+            Phrase.Bouton(titre: "Accepter") { [weak self] in self?.demander(.repondreVisite(id: id, accepter: true)) },
+            Phrase.Bouton(titre: "Refuser") { [weak self] in self?.demander(.repondreVisite(id: id, accepter: false)) },
+        ], duree: 55, sujet: id))
+    }
+
+    /// Menu « Aller voir » : elle demande à l'ami si elle peut venir, et attend sa réponse.
+    func allerVoir(_ ami: Ami) {
+        guard !visiteEnDirect.estEnCours else { return dire(Phrase(texte: "Tu es déjà en visite")) }
+        guard !silence, !creature.estCachee else { return }
+        demander(.allerVoir(ami: ami.id))
+        dire(Phrase(texte: "Je demande à \(ami.pseudo) si je peux venir…", duree: 6))
+    }
+
+    func rentrerDeVisite() { visiteEnDirect.rentrer() }
+    var enVisite: Bool { visiteEnDirect.estEnCours }
 
     private func compter() {
         let total = dock.pile.mots.count + boite.count + motsEnMain.count
@@ -131,8 +165,16 @@ final class Facteur {
             allerFaireCoucou(chez: ami)
         case .souci(let phrase):
             dire(Phrase(texte: phrase, duree: 6))
-        case .demandeVisite, .visiteCommence, .etatVisite, .visiteFinie:
-            break   // V3-3 : la créature en visite
+        case let .demandeVisite(id, ami):
+            recevoirDemandeVisite(id, de: ami)
+        case .visiteCommence(let visite):
+            bulle.oublier(visite.id)
+            visiteEnDirect.commence(visite)
+        case .etatVisite(let etat):
+            visiteEnDirect.recevoir(etat: etat)
+        case let .visiteFinie(visite, raison):
+            bulle.oublier(visite.id)
+            visiteEnDirect.finie(visite, raison)
         }
     }
 
@@ -144,8 +186,9 @@ final class Facteur {
     func actualiserSilence() {
         let horsScene = !creature.absences.isDisjoint(with: [.pleinEcran, .reunion, .veille, .verrouillage, .sansProfil])
         dock.cacher(horsScene)
+        visiteEnDirect.actualiserSilence(horsScene: horsScene)
         if creature.estCachee { seTaire() }
-        let nouveau = nePasDeranger || !creature.absences.subtracting([.livraison, .voyage]).isEmpty
+        let nouveau = nePasDeranger || !creature.absences.subtracting([.livraison, .voyage, .visite]).isEmpty
         guard nouveau != silence else { return }
         silence = nouveau
         if silence {

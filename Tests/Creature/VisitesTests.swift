@@ -161,3 +161,39 @@ struct VisitesTests {
         }
     }
 }
+
+struct MarcheInviteeTests {
+    @Test func elleEntreEtResteDansLEcran() {
+        var hasard = SystemRandomNumberGenerator()
+        var marche = MarcheInvitee(depart: -0.05, maintenant: 0)
+        #expect(marche.etat.x == 0 && marche.etat.sens == 1 && marche.etat.anim == "marche")
+        var t = 0.0
+        for _ in 0..<6000 {
+            t += 0.05
+            marche.avancer(dt: 0.05, maintenant: t, vitesse: 0.08, hote: 0.5, ecart: 0.1, hasard: &hasard)
+            #expect((-0.06...1.0).contains(marche.x))
+        }
+    }
+
+    @Test func elleLaisseDeLaPlaceALHote() {
+        var hasard = SystemRandomNumberGenerator()
+        for _ in 0..<200 {
+            let but = MarcheInvitee.choisir(depuis: 0.3, hote: 0.5, ecart: 0.12, hasard: &hasard)
+            #expect((0.08...0.92).contains(but))
+            #expect(abs(but - 0.5) >= 0.12 || abs(but - 0.3) <= 0.12)
+        }
+    }
+
+    @Test func elleSArreteEtRepart() {
+        var hasard = SystemRandomNumberGenerator()
+        var marche = MarcheInvitee(depart: 0.4, maintenant: 0)
+        var etats: Set<String> = []
+        var t = 0.0
+        for _ in 0..<2000 {
+            t += 0.05
+            marche.avancer(dt: 0.05, maintenant: t, vitesse: 0.1, hote: nil, ecart: 0.1, hasard: &hasard)
+            etats.insert(marche.etat.anim)
+        }
+        #expect(etats == ["marche", "repos"])
+    }
+}
