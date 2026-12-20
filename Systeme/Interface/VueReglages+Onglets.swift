@@ -4,14 +4,6 @@
 import SwiftUI
 
 extension VueReglages {
-    // MARK: - Amis
-
-    @ViewBuilder var amis: some View {
-        if let modeleFiche, let social = modeleFiche.social {
-            ReglagesAmis(modele: modele, modeleFiche: modeleFiche, social: social, accent: accent)
-        }
-    }
-
     // MARK: - Santé et météo
 
     var sante: some View {
@@ -171,9 +163,9 @@ private struct ReglageVille: View {
     }
 }
 
-// MARK: - Le compte
+// MARK: - Le compte (affiché dans la fenêtre « Amis », onglet « Mon compte »)
 
-private struct ReglagesAmis: View {
+struct ReglagesAmis: View {
     @Bindable var modele: ModeleReglages
     let modeleFiche: ModeleFiche
     let social: ServiceSocial
@@ -207,7 +199,7 @@ private struct ReglagesAmis: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(social.serveurPret ? "Tu n'as pas encore de compte" : "Les amis arrivent bientôt").font(StyleNuit.police(15, .bold))
                         Text(social.serveurPret
-                             ? "Choisis un pseudo dans la fiche de ta créature, onglet « Amis ». Ni email ni mot de passe."
+                             ? "Choisis un pseudo dans l'onglet « Mes amis ». Ni email ni mot de passe."
                              : "Le serveur de PokéMac n'est pas encore ouvert. Tout le reste marche sans lui.")
                             .font(StyleNuit.police(13))
                             .foregroundStyle(StyleNuit.doux)
@@ -279,7 +271,7 @@ private struct ReglagesAmis: View {
                             accent: accent, actif: Binding(get: { compte.fantome }, set: { f in enregistrer { $0.fantome = f } }))
                 FiletNuit()
                 LigneOption(emoji: "🔔", titre: "Notifications du Mac", detail: "Un mot arrive pendant qu'elle est cachée : macOS te prévient.",
-                            accent: accent, actif: Binding(get: { modele.preferences.notifications }, set: activerNotifications))
+                            accent: accent, actif: Binding(get: { modele.preferences.notifications }, set: { activerNotifications($0) }))
                 FiletNuit()
                 bloc {
                     Text("Changer de Mac").font(StyleNuit.police(13, .semibold))

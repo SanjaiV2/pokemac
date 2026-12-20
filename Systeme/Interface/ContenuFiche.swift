@@ -114,7 +114,7 @@ struct ActionsAmis {
     var ecrire: (UUID) -> Void = { _ in }
     var relire: (Message) -> Void = { _ in }
     var revoir: (Voyage) -> Void = { _ in }
-    /// Ouvre la fiche sur l'onglet « Amis » (depuis les réglages).
+    /// Ouvre la fenêtre « Amis ».
     var ouvrirAmis: () -> Void = {}
     /// La créature retrouvée avec un code de secours prend la place de celle-ci.
     var remplacer: (ProfilCreature) -> Void = { _ in }
@@ -130,7 +130,7 @@ struct AvisFiche: Equatable {
 @Observable
 final class ModeleFiche {
     private(set) var contenu: ContenuFiche?
-    /// L'onglet ouvert (le menu et les invitations peuvent ouvrir « Amis » directement).
+    /// L'onglet ouvert de la fiche.
     var onglet = OngletFiche.personnalite
     /// Une invitation ouverte depuis un lien `pokemac://`, en attente d'un oui.
     var invitation: String?

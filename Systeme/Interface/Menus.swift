@@ -14,8 +14,7 @@ struct ActionsMenu {
     /// Les mots qui attendent d'être lus, et les demandes d'amis : leur ligne n'existe que s'il y en a.
     var courrier: (nombre: () -> Int, lire: () -> Void) = ({ 0 }, {})
     var demandes: (nombre: () -> Int, ouvrir: () -> Void) = ({ 0 }, {})
-    /// Elle ne montre plus rien : les mots se posent sans bruit, les amis voient « ne pas déranger ».
-    var nePasDeranger: (actif: () -> Bool, basculer: () -> Void) = ({ false }, {})
+    var ouvrirAmis: () -> Void = {}
     var ouvrirFiche: () -> Void = {}
     var ouvrirReglages: () -> Void = {}
     var quitter: () -> Void = {}
@@ -50,9 +49,9 @@ struct PanneauMenu: View {
                           actions.demandes.ouvrir, attend: true)
                 }
                 ligne("envelope", "Écrire un mot", actions.ecrireUnMot)
+                ligne("person.2", "Amis", actions.ouvrirAmis)
                 if avecBascule { ligne("eye", "Afficher / cacher la créature", actions.basculerCreature) }
                 if !avecBascule { ligne("moon.zzz", "Cacher 1 heure", actions.cacherUneHeure) }
-                ligne("bell.slash", "Ne pas déranger", actions.nePasDeranger.basculer, coche: actions.nePasDeranger.actif())
                 ligne("person.text.rectangle", "Ouvrir la fiche", actions.ouvrirFiche)
                 ligne("gearshape", "Réglages…", actions.ouvrirReglages)
             }

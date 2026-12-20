@@ -1,12 +1,11 @@
-// Les réglages (SwiftUI), en quatre onglets dans le style de nuit de l'accueil. « Général » : à gauche,
+// Les réglages (SwiftUI), en trois onglets dans le style de nuit de l'accueil. « Général » : à gauche,
 // le son, le rythme, l'heure de coucher et l'ouverture au démarrage ; à droite, une ligne par famille
-// de réactions. Les trois autres sont dans `VueReglages+Onglets.swift`. Tout s'applique tout de suite, sans bouton « Enregistrer ».
+// de réactions. Les deux autres sont dans `VueReglages+Onglets.swift`. Tout s'applique tout de suite, sans bouton « Enregistrer ».
 
 import SwiftUI
 
 enum OngletReglages: String, CaseIterable {
     case general = "Général"
-    case amis = "Amis"
     case sante = "Santé et météo"
     case bonus = "Bonus"
 }
@@ -31,7 +30,6 @@ struct VueReglages: View {
                 SelecteurNuit(choix: $onglet, options: OngletReglages.allCases.map { ($0, $0.rawValue) }, accent: accent)
                 switch onglet {
                 case .general: general
-                case .amis: amis
                 case .sante: sante
                 case .bonus: bonus
                 }

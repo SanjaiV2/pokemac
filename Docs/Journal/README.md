@@ -50,3 +50,4 @@
 - [2026-12-11 — A3 Physique](2026-12-11-A-physique.md)
 - [2026-12-11 — A2 Carte du monde](2026-12-11-A-carte-du-monde.md)
 - [2026-12-11 — A1 Fenêtre transparente](2026-12-11-A-fenetre-transparente.md)
+- [2026-12-20 · B · Refonte des menus : fenêtre Amis](2026-12-20-B-refont-menu.md)
