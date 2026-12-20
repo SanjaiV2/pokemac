@@ -52,3 +52,4 @@
 - [2026-12-11 — A1 Fenêtre transparente](2026-12-11-A-fenetre-transparente.md)
 - [2026-12-20 · B · Refonte des menus : fenêtre Amis](2026-12-20-B-refont-menu.md)
 - [2026-12-20 · B · Le build Release ne plante plus](2026-12-20-B-fix-release.md)
+- [2026-12-20 · B · Étape 0 de la V3](2026-12-20-B-etape-0-v3.md)

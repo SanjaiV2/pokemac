@@ -412,8 +412,8 @@ private func trouverYeux(_ grille: Grille) -> [CGPoint] {
 /// Nettoie une planche : les vues sont rendues de gauche à droite.
 public func nettoyer(_ image: CGImage, vues attendues: Int, ajustement: Ajustement = Ajustement()) throws -> [VueNettoyee] {
     let octets = Octets(image)
-    let reseau = ajustement.hauteur.map { reseau(octets, hauteur: $0) } ?? trouverReseau(octets)
-    var planche = grillePlanche(octets, reseau)
+    let trame = ajustement.hauteur.map { reseau(octets, hauteur: $0) } ?? trouverReseau(octets)
+    var planche = grillePlanche(octets, trame)
     effacerFrangeVerte(&planche)
     rogner(&planche, rangees: ajustement.rognerHaut)
     effacerPetitesTaches(&planche)

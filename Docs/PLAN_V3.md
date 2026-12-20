@@ -13,9 +13,9 @@ La V3 s'appuie sur le serveur et le réseau de la V2. Il faut d'abord que la V2 
 - [x] Le build Release plantait dans le compilateur (Swift 6.3.3) : corrigé (PR #42).
 - [x] Essai à deux, sur deux vrais Mac : fait par Sanjai et Hariz, tout marche.
 - [x] PR `v2` → `main` : fusionnée (PR #40).
-- [ ] Le raccourci ⌥⌘M est actif par défaut, alors que `CLAUDE.md` dit « pas de raccourcis clavier globaux » : le mettre sur « Aucun » par défaut, ou changer la règle.
-- [ ] Le rythme de frappe demande la permission « Surveillance de l'entrée », alors que `CLAUDE.md` interdit toute permission d'écran ou d'accessibilité : le retirer, ou changer la règle.
-- [ ] `Outils/NettoyageImages/Logique/Nettoyage.swift:415` : la variable `reseau` cache la fonction `reseau(_:hauteur:)`, ce qui bloque `swift test`. Corriger.
+- [x] Le raccourci ⌥⌘M : **pas un problème**. La règle « pas de raccourcis clavier globaux » de `CLAUDE.md` est dans la section « Tests à la souris » : elle dit de ne pas *utiliser* de raccourcis globaux pendant nos essais. Le cahier des charges prévoit ⌥⌘M pour « Écrire un mot », et on peut le changer ou le retirer dans les réglages.
+- [x] Le rythme de frappe : **pas un problème non plus**. Il demande « Surveillance de l'entrée », que le cahier des charges liste comme permission bonus (éteinte par défaut, jamais écran ni accessibilité). Il ne garde aucune touche.
+- [x] `Nettoyage.swift` : la variable locale `reseau` cachait la fonction du même nom (corrigé). `swift test` passe dans le dépôt : 241 tests.
 - [ ] La version `0.2.0` du `.dmg` (si on veut la publier).
 
 ## 1. Ce qu'on a déjà, et ce qui manque
