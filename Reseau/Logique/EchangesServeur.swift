@@ -95,6 +95,7 @@ struct SignalEchange: Codable, Equatable {
         var message: UUID?
         var reaction: String?
         var stade: String?
+        var visite: UUID?
     }
     var id: Int64
     var type: String

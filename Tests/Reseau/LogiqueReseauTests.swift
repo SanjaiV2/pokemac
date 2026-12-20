@@ -255,3 +255,95 @@ struct ProgressionV2Tests {
         #expect(Progression.stade(joursActifs: 400, actuel: .adulte) == .adulte)
     }
 }
+
+// MARK: - Visites (V3)
+
+@Suite("Visites : logique")
+struct LogiqueVisitesTests {
+    let moi = LogiqueReseauTests()
+
+    func vue(_ id: UUID, role: String = "visiteur", etat: String, raison: String? = nil, autre: VueVisiteEchange.Autre? = nil,
+             ami: AmiEchange? = nil) -> VueVisiteEchange {
+        VueVisiteEchange(id: id, role: role, etat: etat, raison: raison, ami: ami ?? moi.ami(), autre: autre)
+    }
+
+    @Test func uneDemandeAcceptee() {
+        var suivi = SuiviVisite()
+        let id = UUID()
+        suivi.suivre(Visite(id: id, ami: moi.ami().ami, role: .visiteur))
+        #expect(suivi.active && !suivi.enCours)
+        #expect(suivi.lire(vue(id, etat: "demandee")).isEmpty)
+        let evenements = suivi.lire(vue(id, etat: "en_cours"))
+        #expect(evenements.count == 1)
+        guard case .visiteCommence(let visite) = evenements.first else { Issue.record("pas de départ : \(evenements)"); return }
+        #expect(visite.id == id && visite.role == .visiteur)
+        #expect(suivi.enCours)
+        // Deux fois la même chose : un seul événement.
+        #expect(suivi.lire(vue(id, etat: "en_cours")).isEmpty)
+    }
+
+    @Test func lEtatDeLAmiNeSertQuAChaqueChangement() {
+        var suivi = SuiviVisite()
+        let id = UUID()
+        let a = VueVisiteEchange.Autre(x: 0.2, sens: 1, anim: "marche", age: 0.1)
+        #expect(suivi.lire(vue(id, role: "hote", etat: "en_cours", autre: a)).contains(.etatVisite(EtatVisite(x: 0.2, sens: 1, anim: "marche"))))
+        // L'âge change à chaque appel mais ne dit rien de nouveau.
+        let meme = VueVisiteEchange.Autre(x: 0.2, sens: 1, anim: "marche", age: 0.9)
+        #expect(suivi.lire(vue(id, role: "hote", etat: "en_cours", autre: meme)).isEmpty)
+        let autre = VueVisiteEchange.Autre(x: 0.3, sens: 1, anim: "repos", age: 0)
+        #expect(suivi.lire(vue(id, role: "hote", etat: "en_cours", autre: autre)) == [.etatVisite(EtatVisite(x: 0.3, sens: 1, anim: "repos"))])
+    }
+
+    @Test func laFinNeSertQuUneFois() {
+        var suivi = SuiviVisite()
+        let id = UUID()
+        _ = suivi.lire(vue(id, etat: "en_cours"))
+        let fin = suivi.lire(vue(id, etat: "finie", raison: "hors_ligne"))
+        guard case .visiteFinie(let visite, let raison) = fin.first else { Issue.record("pas de fin : \(fin)"); return }
+        #expect(visite.id == id && raison == .horsLigne)
+        #expect(!suivi.active)
+        #expect(suivi.lire(vue(id, etat: "finie", raison: "hors_ligne")).isEmpty)
+        // Une visite finie ne revient pas à la vie à cause d'une vieille réponse.
+        #expect(suivi.lire(vue(id, etat: "en_cours")).isEmpty)
+        suivi.suivre(Visite(id: id, ami: moi.ami().ami, role: .visiteur))
+        #expect(!suivi.active)
+    }
+
+    @Test func refusEtDemandeExpireeSontDitsAuVisiteur() {
+        var suivi = SuiviVisite()
+        let (a, b) = (UUID(), UUID())
+        suivi.suivre(Visite(id: a, ami: moi.ami().ami, role: .visiteur))
+        if case .visiteFinie(_, let raison)? = suivi.lire(vue(a, etat: "finie", raison: "refusee")).first { #expect(raison == .refusee) } else { Issue.record("refus perdu") }
+        suivi.suivre(Visite(id: b, ami: moi.ami().ami, role: .visiteur))
+        if case .visiteFinie(_, let raison)? = suivi.lire(vue(b, etat: "finie", raison: "expiree")).first { #expect(raison == .expiree) } else { Issue.record("expiration perdue") }
+    }
+
+    @Test func rentrerSoiMeme() {
+        var suivi = SuiviVisite()
+        let id = UUID()
+        _ = suivi.lire(vue(id, etat: "en_cours"))
+        let fin = suivi.terminer(.rentre)
+        #expect(fin.count == 1 && !suivi.active)
+        #expect(suivi.terminer(.rentre).isEmpty)
+    }
+
+    @Test func laDemandeArriveParUnSignal() {
+        var tri = TriDesArrivees()
+        let id = UUID()
+        let a = moi.ami()
+        let s = SignalEchange(id: 21, type: "visite", de: a, donnees: .init(visite: id))
+        #expect(tri.trier(moi.battement(signaux: [s]), maintenant: moi.t0).contains(.demandeVisite(id: id, de: a.ami)))
+        #expect(!tri.trier(moi.battement(signaux: [s]), maintenant: moi.t0).contains(.demandeVisite(id: id, de: a.ami)))
+    }
+
+    @Test func leServeurSeDecodeTelQuIlParle() throws {
+        let json = """
+        {"id":"\(UUID().uuidString)","role":"hote","etat":"en_cours","raison":null,
+         "ami":{"id":"\(UUID().uuidString)","pseudo":"Hariz","statut":null,"presence":"enLigne","vu_le":1790000000,
+                "creature":{"nom":"Bit","espece":"codeur","teinte":"bleu","brillante":false,"stade":"jeune","objets":[]}},
+         "autre":{"x":0.4,"sens":-1,"anim":"marche","age":0.2}}
+        """
+        let vue = try JSONDecoder().decode(VueVisiteEchange.self, from: Data(json.utf8))
+        #expect(vue.visite.role == .hote && vue.autre?.sens == -1 && vue.visite.ami.pseudo == "Hariz")
+    }
+}

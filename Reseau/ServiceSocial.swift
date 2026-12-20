@@ -40,6 +40,8 @@ final class ServiceSocial {
     @ObservationIgnored var ouvrirAmis: (() -> Void)?
 
     @ObservationIgnored private let client: ClientSupabase?
+    /// Les visites en direct (V3).
+    @ObservationIgnored private let visites: ServiceVisite?
     @ObservationIgnored let conservation: Conservation
     @ObservationIgnored private let horloge: () -> Date
     @ObservationIgnored private var presence = SuiviPresence()
@@ -62,10 +64,12 @@ final class ServiceSocial {
     init(client: ClientSupabase? = ConfigurationServeur.actuelle.map { ClientSupabase(url: $0.url, cle: $0.cle) },
          conservation: Conservation = Conservation(), horloge: @escaping () -> Date = Date.init) {
         self.client = client
+        visites = client.map(ServiceVisite.init)
         self.conservation = conservation
         self.horloge = horloge
         motsGardes = conservation.mots
         voyages = conservation.voyages
+        visites?.versCreature = { [weak self] in self?.versCreature?($0) }
         // Sans attendre Internet : le compte et les amis de la dernière fois.
         guard client?.aUneSession == true, let carnet = conservation.carnet else { return }
         compte = carnet.moi
@@ -132,6 +136,7 @@ final class ServiceSocial {
     func quitter() async {
         conservation.compteurs.dernierSigne = horloge()
         boucle?.cancel()
+        await visites?.quitter()
         guard let client, compte != nil else { return }
         try? await client.executer("battement", ["presence": Presence.horsLigne.rawValue])
     }
@@ -198,6 +203,7 @@ final class ServiceSocial {
             if demandes != b.demandes { demandes = b.demandes }
             conservation.carnet = Carnet(moi: b.moi, amis: b.amis.map(\.ami))
             tri.confirmer(signaux: signaux, messages: messages)
+            await visites?.nettoyerAuLancement()
             // Écran verrouillé ou veille : rien ne s'anime, tout attendra dans la boîte aux lettres.
             guard !dehors, presence.sessionOuverte else { return }
             // Ouverts pendant que le réseau était coupé : le serveur ne le sait pas encore.
@@ -409,6 +415,19 @@ final class ServiceSocial {
         if let chez = amis.first(where: { $0.id == ami }) { versCreature?(.tocTocParti(chez: chez)) }
     }
 
+    var visiteEnCours: Bool { visites?.enVisite == true }
+
+    func repondreVisite(_ id: UUID, accepter: Bool) async throws {
+        try await visites?.repondre(id, accepter: accepter)
+    }
+
+    /// « Aller voir » : la demande part, et la créature attend la réponse de l'ami.
+    func allerVoir(_ ami: UUID) async throws {
+        guard let visites else { throw ErreurReseau.inattendue }
+        guard let chez = amis.first(where: { $0.id == ami }) else { throw ErreurReseau.refus("pas_ami") }
+        try await visites.allerVoir(chez)
+    }
+
     func jeterMot(_ id: UUID) {
         conservation.jeter(id)
         motsGardes = conservation.mots
@@ -432,6 +451,10 @@ final class ServiceSocial {
         case let .repondreDemandeAmi(id, accepter): tenter { try await self.repondreDemande(id, accepter: accepter) }
         case .ouvrirRecap: ouvrirRecap?()
         case .ajouterAmi: ouvrirAmis?()
+        case .allerVoir(let ami): tenter { try await self.allerVoir(ami) }
+        case let .repondreVisite(id, accepter): tenter { try await self.visites?.repondre(id, accepter: accepter) }
+        case .rentrer: Task { await visites?.rentrer() }
+        case .monEtat(let etat): visites?.etat(etat)
         }
     }
 

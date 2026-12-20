@@ -131,6 +131,8 @@ final class Facteur {
             allerFaireCoucou(chez: ami)
         case .souci(let phrase):
             dire(Phrase(texte: phrase, duree: 6))
+        case .demandeVisite, .visiteCommence, .etatVisite, .visiteFinie:
+            break   // V3-3 : la créature en visite
         }
     }
 
