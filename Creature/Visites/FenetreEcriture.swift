@@ -15,13 +15,13 @@ final class FenetreEcriture {
 
     /// `pres` : le cadre de la créature ; `reponseA` : la carte qu'on vient de lire ; `brouillon` : un mot qui n'est pas parti, à reprendre.
     func ouvrir(amis: [Ami], a destinataire: UUID?, pres creature: CGRect, reponseA message: Message? = nil, brouillon: Brouillon? = nil,
-                envoyer: @escaping (Brouillon, Ami) -> Void) {
+                envoyer: @escaping (Brouillon, Ami, Date?) -> Void) {
         fermer()
         modele.preparer(amis: amis, destinataire: destinataire, reponseA: message, brouillon: brouillon)
         let vue = VueClicDirect(rootView: VueEcriture(modele: modele, annuler: { [weak self] in self?.fermer() }, envoyer: { [weak self] in
             guard let self, let pret = self.modele.brouillonPret else { return }
             self.fermer()
-            envoyer(pret.brouillon, pret.ami)
+            envoyer(pret.brouillon, pret.ami, pret.quand)
         }))
         let taille = VueEcriture.taille(reponse: modele.reponse != nil)
         let fenetre = FenetreClavier(cadre: CGRect(origin: Self.origine(taille: taille, pres: creature), size: taille))
@@ -60,6 +60,9 @@ final class ModeleEcriture {
     }
     var papier = Papier.lettre
     var emoji: String?
+    /// V3 : le mot part à cette heure-là au lieu de partir tout de suite.
+    var programmer = false
+    var quand = Date().addingTimeInterval(3600)
     /// Le mot auquel on répond, pour l'avoir sous les yeux.
     private var question: Message?
     private var id = UUID()
@@ -103,11 +106,12 @@ final class ModeleEcriture {
     var peutEnvoyer: Bool { ami != nil && (!texteNet.isEmpty || emoji != nil) }
     private var texteNet: String { texte.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var brouillonPret: (brouillon: Brouillon, ami: Ami)? {
+    var brouillonPret: (brouillon: Brouillon, ami: Ami, quand: Date?)? {
         guard peutEnvoyer, let ami else { return nil }
         let brouillon = Brouillon(id: id, destinataire: ami.id, texte: texteNet, papier: papier, emoji: emoji)
-        (id, texte, emoji) = (UUID(), "", nil)
-        return (brouillon, ami)
+        let heure = programmer && quand > Date() ? quand : nil
+        (id, texte, emoji, programmer) = (UUID(), "", nil, false)
+        return (brouillon, ami, heure)
     }
 }
 
@@ -117,7 +121,7 @@ struct VueEcriture: View {
     let envoyer: () -> Void
     @FocusState private var ecrit: Bool
 
-    static func taille(reponse: Bool) -> CGSize { CGSize(width: 452, height: reponse ? 530 : 500) }
+    static func taille(reponse: Bool) -> CGSize { CGSize(width: 452, height: reponse ? 570 : 540) }
     private static let reduction: CGFloat = 0.85
 
     private var accent: Color { modele.ami.map { StyleNuit.couleur($0.creature.couleur.teinte) } ?? StyleNuit.accent }
@@ -129,6 +133,7 @@ struct VueEcriture: View {
             feuille
             papiers
             autocollants
+            programmation
             Spacer(minLength: 0)
             pied
         }
@@ -166,6 +171,21 @@ struct VueEcriture: View {
         }
         .scrollIndicators(.never)
         .frame(height: 32)
+    }
+
+    /// « Programmer » : le mot part à l'heure choisie, si l'app est ouverte ; sinon à l'ouverture suivante.
+    private var programmation: some View {
+        HStack(spacing: 10) {
+            Toggle("Programmer", isOn: $modele.programmer)
+                .toggleStyle(.checkbox)
+                .font(StyleNuit.police(12.5, .semibold))
+            if modele.programmer {
+                DatePicker("", selection: $modele.quand, in: Date()..., displayedComponents: [.date, .hourAndMinute])
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+            }
+            Spacer()
+        }
     }
 
     private func rappel(_ texte: String) -> some View {
@@ -256,7 +276,7 @@ struct VueEcriture: View {
             Spacer()
             Button("Annuler", action: annuler).buttonStyle(BoutonNuit())
             Button(action: envoyer) {
-                Label("Envoyer", systemImage: "paperplane.fill").font(StyleNuit.police(13, .bold))
+                Label(modele.programmer ? "Programmer" : "Envoyer", systemImage: modele.programmer ? "clock.fill" : "paperplane.fill").font(StyleNuit.police(13, .bold))
             }
             .buttonStyle(BoutonNuit(ton: .accent(accent)))
             .keyboardShortcut(.return, modifiers: .command)

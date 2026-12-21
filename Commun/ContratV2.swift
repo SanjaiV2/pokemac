@@ -58,6 +58,25 @@ struct Voyage: Equatable, Sendable {
     var amiCroise: CreatureAmie?
 }
 
+// MARK: V3 : les visites en direct
+
+enum RoleVisite: String, Sendable { case visiteur, hote }
+
+/// Où est la créature et ce qu'elle fait : seulement ça passe entre les deux Mac.
+struct EtatVisite: Equatable, Sendable {
+    var x: Double                   // de 0 (bord gauche de l'écran) à 1 (bord droit)
+    var sens: Int                   // -1 vers la gauche, 1 vers la droite
+    var anim: String                // « repos », « marche »… (lettres et chiffres, 20 au plus)
+}
+
+struct Visite: Equatable, Sendable {
+    let id: UUID
+    var ami: Ami                    // l'autre : chez qui je vais, ou qui vient chez moi
+    var role: RoleVisite
+}
+
+enum FinVisite: String, Sendable { case refusee, expiree, rentre, horsLigne, inactive }
+
 enum Meteo: String, Sendable { case pluie, neige, autre }
 enum RappelSante: String, CaseIterable, Sendable { case pause, eau, yeux }
 
@@ -87,6 +106,10 @@ enum EvenementSocial: Equatable, Sendable {
     case ecrire(a: UUID?)                                   // menu, fiche ou raccourci : « Écrire un mot »
     case lireCourrier                                       // menu ou notification : ouvrir le premier mot qui attend
     case tocTocParti(chez: Ami)                             // elle va faire coucou chez lui
+    case demandeVisite(id: UUID, de: Ami)                   // « X veut venir chez toi » : Accepter / Refuser
+    case visiteCommence(Visite)                             // la demande est acceptée : on part / il arrive
+    case etatVisite(EtatVisite)                             // où est la créature de l'ami (souvent : 2 à 3 fois par seconde)
+    case visiteFinie(Visite, FinVisite)                     // refusée, rentrée, ami parti… : tout le monde rentre
     case souci(String)                                      // ce qu'on vient de demander n'a pas marché : la phrase à dire
 }
 
@@ -110,4 +133,9 @@ enum DemandeSociale: Equatable, Sendable {
     case repondreDemandeAmi(id: UUID, accepter: Bool)
     case ouvrirRecap
     case ajouterAmi                                         // « Écrire un mot » sans aucun ami
+    case allerVoir(ami: UUID)                               // V3 : demander à aller chez lui
+    case repondreVisite(id: UUID, accepter: Bool)
+    case programmer(Brouillon, le: Date)                    // V3 : un mot qui partira à cette heure-là
+    case rentrer                                            // la visite finit, de mon côté
+    case monEtat(EtatVisite)                                // où est ma créature (seulement pendant une visite)
 }

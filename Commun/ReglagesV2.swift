@@ -24,6 +24,10 @@ enum ReglagesReseau {
     static let delaiAdieu: TimeInterval = 1
     /// « Sanjai est là » : pas deux fois en 10 minutes pour le même ami (Wi-Fi qui coupe et revient).
     static let reposAmiConnecte: TimeInterval = 600
+    /// Pendant une visite seulement : toutes les 0,4 s, on donne la position de sa créature et on lit celle de l'ami.
+    static let intervalleVisite: TimeInterval = 0.4
+    /// Autant d'échecs de suite pendant une visite (≈ 5 s) : on la considère finie.
+    static let echecsVisiteMax = 12
     /// Plusieurs changements de profil à la suite partent en une seule fois.
     static let delaiEnvoiProfil: TimeInterval = 2
     /// Inactif depuis ce temps : « absent » pour les amis.
@@ -102,6 +106,8 @@ enum ReglagesVisites {
     static let imagesParSeconde: Double = 30
     /// Hauteur de la bande, au ras du Dock, où marchent les invitées.
     static let hauteurBande: CGFloat = 170
+    /// La petite fleur laissée après une visite d'au moins 10 secondes.
+    static let dureeTrace: TimeInterval = 600
     /// Une phrase au-dessus d'elle reste affichée.
     static let dureePhrase: TimeInterval = 4
     /// Une question avec des boutons attend plus longtemps une réponse.

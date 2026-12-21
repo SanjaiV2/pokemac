@@ -54,7 +54,7 @@ struct ProgressionTests {
         #expect(Progression.stade(joursActifs: 0, actuel: .bebe) == .bebe)
         #expect(Progression.stade(joursActifs: 6, actuel: .bebe) == .bebe)
         #expect(Progression.stade(joursActifs: 7, actuel: .bebe) == .jeune)
-        #expect(Progression.stade(joursActifs: 500, actuel: .bebe) == .adulte)   // Ancienne arrive en V3
+        #expect(Progression.stade(joursActifs: 500, actuel: .bebe) == .ancienne)   // Ancienne : 180 jours (V3)
         #expect(Progression.stade(joursActifs: 2, actuel: .jeune) == .jeune)    // jamais en arrière
     }
 

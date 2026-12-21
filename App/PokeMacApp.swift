@@ -58,6 +58,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         courrier: ({ [weak self] in self?.creature.facteur.etat.aLire ?? 0 }, { [weak self] in self?.creature.recevoir(.lireCourrier) }),
         demandes: ({ [weak self] in self?.social.demandes.count ?? 0 }, { [weak self] in self?.ouvrirAmis() }),
         ouvrirAmis: { [weak self] in self?.ouvrirAmis() },
+        visite: ({ [weak self] in self?.creature.facteur.enVisite ?? false }, { [weak self] in self?.creature.facteur.rentrerDeVisite() }),
         ouvrirFiche: { [weak self] in self?.ouvrirFiche() },
         ouvrirReglages: { [weak self] in self?.fenetreReglages.ouvrir() },
         quitter: { DelegueApp.quitter() },
@@ -157,12 +158,14 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         creature.surDemandeSociale = { [weak self] demande in self?.social.recevoir(demande) }
         social.surFaits = { [weak self] in self?.memoire?.progresser() }
         social.ouvrirAmis = { [weak self] in self?.ouvrirAmis() }
+        social.surSouvenir = { [weak self] texte in self?.memoire?.ajouterSouvenir(texte) }
         social.ouvrirRecap = { [weak self] in
             guard let self, let creature = self.fiche.modele.contenu else { return }
             self.journal.ouvrir(self.social.recap(semaine: self.memoire?.semaine() ?? (0, 0, 0)), creature: creature)
         }
         fiche.modele.actions = ActionsAmis(
             ecrire: { [weak self] ami in self?.creature.recevoir(.ecrire(a: ami)) },
+            allerVoir: { [weak self] ami in self?.creature.facteur.allerVoir(ami) },
             relire: { [weak self] mot in self?.creature.recevoir(.ouvrirCarte(mot)) },
             revoir: { [weak self] voyage in self?.creature.recevoir(.ouvrirVoyage(voyage)) },
             ouvrirAmis: { [weak self] in self?.ouvrirAmis() },

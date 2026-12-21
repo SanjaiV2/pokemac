@@ -125,6 +125,56 @@ struct DeuxComptesTests {
         try await c.service.supprimerCompte()
     }
 
+    @Test func uneVisiteDeBoutEnBout() async throws {
+        let (a, b) = (App("Bit"), App("Braise"))
+        try await a.service.creerCompte(pseudo: "Hariz")
+        try await b.service.creerCompte(pseudo: "Sanjai")
+        let codeB = try #require(b.service.compte?.code)
+        _ = try await a.service.demanderAmi(code: codeB)
+        try await b.attendre("la demande") { if case .demandeAmi = $0 { true } else { false } }
+        try await b.service.repondreDemande(try #require(b.service.demandes.first).id, accepter: true)
+        try await a.attendreAmis(1)
+        try await b.attendreAmis(1)
+        let (idA, idB) = (try #require(b.service.amis.first?.id), try #require(a.service.amis.first?.id))
+
+        // Hariz demande à aller voir Sanjai, qui accepte
+        try await a.service.allerVoir(idB)
+        try await b.attendre("la demande de visite") { if case .demandeVisite(_, let de) = $0 { de.id == idA } else { false } }
+        let demande = try #require(b.recus.compactMap { e -> UUID? in if case .demandeVisite(let id, _) = e { id } else { nil } }.first)
+        try await b.service.repondreVisite(demande, accepter: true)
+        try await a.attendre("le départ chez lui") { if case .visiteCommence(let v) = $0 { v.role == .visiteur && v.ami.id == idB } else { false } }
+        try await b.attendre("l'arrivée chez lui") { if case .visiteCommence(let v) = $0 { v.role == .hote && v.ami.id == idA } else { false } }
+        await #expect(throws: ErreurReseau.refus("deja_en_visite")) { try await a.service.allerVoir(idB) }
+
+        // Ils se voient bouger
+        a.service.recevoir(.monEtat(EtatVisite(x: 0.25, sens: -1, anim: "marche")))
+        b.service.recevoir(.monEtat(EtatVisite(x: 0.75, sens: 1, anim: "repos")))
+        try await b.attendre("sa créature") { $0 == .etatVisite(EtatVisite(x: 0.25, sens: -1, anim: "marche")) }
+        try await a.attendre("la créature de l'ami") { $0 == .etatVisite(EtatVisite(x: 0.75, sens: 1, anim: "repos")) }
+
+        // Une interaction passe de l'un à l'autre comme un simple mot d'animation
+        for activite in ActiviteCommune.allCases {
+            a.service.recevoir(.monEtat(EtatVisite(x: 0.5, sens: 1, anim: activite.rawValue)))
+            try await b.attendre(activite.titre) { $0 == .etatVisite(EtatVisite(x: 0.5, sens: 1, anim: activite.rawValue)) }
+        }
+
+        // Elle rentre : l'autre le sait
+        a.service.recevoir(.rentrer)
+        try await a.attendre("fin chez elle") { if case .visiteFinie(_, .rentre) = $0 { true } else { false } }
+        try await b.attendre("fin chez lui") { if case .visiteFinie(_, .rentre) = $0 { true } else { false } }
+        #expect(!a.service.visiteEnCours && !b.service.visiteEnCours)
+
+        // Une demande refusée
+        try await a.service.allerVoir(idB)
+        try await b.attendre("la 2e demande") { if case .demandeVisite(let id, _) = $0 { id != demande } else { false } }
+        let seconde = try #require(b.recus.compactMap { e -> UUID? in if case .demandeVisite(let id, _) = e, id != demande { id } else { nil } }.first)
+        try await b.service.repondreVisite(seconde, accepter: false)
+        try await a.attendre("le refus") { if case .visiteFinie(_, .refusee) = $0 { true } else { false } }
+
+        try await a.service.supprimerCompte()
+        try await b.service.supprimerCompte()
+    }
+
     @Test func sessionRenouveleeUneSeuleFois() async throws {
         let url = URL(string: ProcessInfo.processInfo.environment["POKEMAC_SERVEUR"]!)!
         let stockage = StockageSession(fichier: nil)

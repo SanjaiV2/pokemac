@@ -31,6 +31,10 @@ enum ErreurReseau: Error, Equatable {
             case "pseudo_invalide": "Choisis un pseudo de 1 à 20 caractères."
             case "statut_trop_long": "Le panneau est trop petit : 40 caractères au plus."
             case "deja_un_compte": "Ce Mac a déjà un compte."
+            case "pas_dispo": "Tu dois être en ligne (ni absent, ni en mode fantôme) pour partir en visite."
+            case "deja_en_visite": "Tu es déjà en visite."
+            case "ami_occupe": "Ton ami a déjà de la visite."
+            case "visite_inconnue": "Cette visite est terminée."
             case "message_efface": "Ce mot est déjà effacé du serveur, on ne peut plus le signaler."
             case "sans_profil": ErreurReseau.nonConnecte.phrase
             default: ErreurReseau.inattendue.phrase

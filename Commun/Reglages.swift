@@ -310,8 +310,8 @@ enum ReglagesEvolution {
     ]
 
     // MARK: Stades (elle ne régresse jamais)
-    /// Jours actifs pour atteindre un stade (Ancienne, 180 jours, arrive en V3).
-    static let joursActifsParStade: [Stade: Int] = [.jeune: 7, .adulte: 30]
+    /// Jours actifs pour atteindre un stade (Ancienne : 180 jours, V3).
+    static let joursActifsParStade: [Stade: Int] = [.jeune: 7, .adulte: 30, .ancienne: 180]
 
     // MARK: Objets (gagnés en vivant, pas en payant)
     /// Bonnet de nuit : Mac utilisé après minuit, 3 nuits différentes.
