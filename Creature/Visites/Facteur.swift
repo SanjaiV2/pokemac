@@ -408,8 +408,12 @@ final class Facteur {
         carte.fermer()
         guard !amis.isEmpty else { return demander(.ajouterAmi) }
         let pres = creature.estCachee ? CGRect(origin: NSEvent.mouseLocation, size: .zero) : creature.cadreCreature
-        ecriture.ouvrir(amis: amis, a: ami, pres: pres, reponseA: message, brouillon: brouillon) { [weak self] brouillon, ami in
-            self?.livrer(brouillon, a: ami)
+        ecriture.ouvrir(amis: amis, a: ami, pres: pres, reponseA: message, brouillon: brouillon) { [weak self] brouillon, ami, quand in
+            guard let quand else { return self?.livrer(brouillon, a: ami) ?? () }
+            // Un mot programmé : il part tout seul à l'heure dite, sans la scène de livraison.
+            self?.demander(.programmer(brouillon, le: quand))
+            let heure = quand.formatted(date: .abbreviated, time: .shortened)
+            self?.dire(Phrase(texte: "C'est noté : \(ami.pseudo) le recevra le \(heure)", duree: 6))
         }
     }
 

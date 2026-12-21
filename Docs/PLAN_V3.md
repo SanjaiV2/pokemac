@@ -93,6 +93,8 @@ Chaque ligne a un choix par défaut. Sans remarque de Sanjai, on prend le défau
 | **V3-9 `b3/messages-speciaux`** | Mot **programmé** (part à une heure donnée) et **anniversaire** (le jour de naissance de la créature de l'ami). L'« à tous » et l'« éphémère » ne sont pas faits |
 | **V3-10 `b3/stade-ancienne`** | Le stade « Ancienne » à 180 jours actifs : cérémonie de passage, aura dessinée en code, annonce aux amis. Solo, ne dépend pas du réseau |
 
+> **État au 21/12/2026 : la vague 3 est écrite et testée en local.** Écarts : le niveau d'amitié n'est pas envoyé au serveur (calculé et gardé sur chaque Mac) ; l'anniversaire de la créature de l'ami n'est pas fait (le serveur ne connaît pas la date).
+
 ### Vague 4 : si on a le temps (chacune seule, sans rien casser)
 
 | Tâche | Contenu |

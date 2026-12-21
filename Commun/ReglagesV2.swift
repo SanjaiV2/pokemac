@@ -106,6 +106,8 @@ enum ReglagesVisites {
     static let imagesParSeconde: Double = 30
     /// Hauteur de la bande, au ras du Dock, où marchent les invitées.
     static let hauteurBande: CGFloat = 170
+    /// La petite fleur laissée après une visite d'au moins 10 secondes.
+    static let dureeTrace: TimeInterval = 600
     /// Une phrase au-dessus d'elle reste affichée.
     static let dureePhrase: TimeInterval = 4
     /// Une question avec des boutons attend plus longtemps une réponse.

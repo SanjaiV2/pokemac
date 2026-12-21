@@ -241,6 +241,7 @@ struct VueAmis: View {
                     .font(StyleNuit.police(11.5))
                     .foregroundStyle(StyleNuit.doux)
                     .lineLimit(1)
+                niveau(social.liens[ami.id] ?? LienAmi())
             }
             Spacer(minLength: 8)
             if ami.estLa, !social.enPanne {
@@ -272,6 +273,21 @@ struct VueAmis: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
+    }
+
+    /// Le niveau d'amitié : un petit texte et une barre fine.
+    private func niveau(_ lien: LienAmi) -> some View {
+        HStack(spacing: 6) {
+            Text("Niveau \(lien.niveau + 1) · \(lien.nom)")
+                .font(StyleNuit.police(10.5, .semibold))
+                .foregroundStyle(accent)
+            ZStack(alignment: .leading) {
+                Capsule().fill(StyleNuit.filet)
+                Capsule().fill(accent).frame(width: 46 * lien.progression)
+            }
+            .frame(width: 46, height: 3)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// Son petit panneau s'il est là ; sinon, depuis quand il est parti.

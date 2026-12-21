@@ -24,6 +24,7 @@ final class VisiteEnDirect {
     private var activiteHote: (activite: ActiviteCommune, fin: TimeInterval)?
     private var activiteAmi: ActiviteCommune?
     private var actions: [BlocMenu] = []
+    private var debut: TimeInterval = 0
 
     var estEnCours: Bool { visite != nil }
 
@@ -44,6 +45,7 @@ final class VisiteEnDirect {
         scene.surClic = { [weak self] in self?.menu() }
         activiteHote = nil
         activiteAmi = nil
+        debut = CACurrentMediaTime()
         switch nouvelle.role {
         case .visiteur:
             marche = MarcheInvitee(depart: -0.05, maintenant: CACurrentMediaTime())
@@ -123,6 +125,9 @@ final class VisiteEnDirect {
 
     func finie(_ ancienne: Visite, _ raison: FinVisite) {
         let etaitEnCours = visite?.id == ancienne.id
+        let duree = CACurrentMediaTime() - debut
+        let ou = etatAmi?.x ?? 0.5
+        let zone = ecran
         if etaitEnCours {
             minuteur?.invalidate()
             minuteur = nil
@@ -143,12 +148,36 @@ final class VisiteEnDirect {
         }
         guard etaitEnCours || raison == .refusee || raison == .expiree else { return }
         // Sa créature rentre par le bord de l'écran, puis le dit.
+        let avecTrace = etaitEnCours && duree >= 10
         if ancienne.role == .visiteur, creature.absences.contains(.visite) {
             creature.revenir(.visite) { [weak self] in
                 if let phrase { self?.dire(Phrase(texte: phrase)) }
+                if avecTrace { self?.laisserTrace(de: ancienne.ami, x: ou, sur: zone) }
             }
-        } else if let phrase {
-            dire(Phrase(texte: phrase))
+        } else {
+            if let phrase { dire(Phrase(texte: phrase)) }
+            if avecTrace { laisserTrace(de: ancienne.ami, x: ou, sur: zone) }
+        }
+    }
+
+    /// Après une visite, une petite fleur reste là où l'ami s'est arrêté en dernier, dessinée en code, quelques minutes.
+    private func laisserTrace(de ami: Ami, x: Double, sur ecran: EcranMonde?) {
+        guard let ecran, !creature.estCachee else { return }
+        let (r, v, b) = ami.creature.couleur.teinte.rvb
+        let fleur = Dessin.calque(image: Dessin.symbole("✿", taille: 22, couleur: NSColor(red: r, green: v, blue: b, alpha: 1)), exacte: true)
+        creature.fenetres.calque.addSublayer(fleur)
+        creature.fixer(fleur, a: CGPoint(x: ecran.cadre.minX + CGFloat(x) * ecran.cadre.width, y: ecran.hauteurSol + 12))
+        let duree = ReglagesVisites.dureeTrace
+        let fondu = CABasicAnimation(keyPath: "opacity")
+        fondu.fromValue = 1
+        fondu.toValue = 0
+        fondu.beginTime = CACurrentMediaTime() + duree - 30
+        fondu.duration = 30
+        fondu.fillMode = .both
+        fleur.add(fondu, forKey: "fondu")
+        Task { [weak fleur] in
+            try? await Task.sleep(for: .seconds(duree))
+            fleur?.removeFromSuperlayer()
         }
     }
 

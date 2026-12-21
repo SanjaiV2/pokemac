@@ -135,6 +135,7 @@ enum DemandeSociale: Equatable, Sendable {
     case ajouterAmi                                         // « Écrire un mot » sans aucun ami
     case allerVoir(ami: UUID)                               // V3 : demander à aller chez lui
     case repondreVisite(id: UUID, accepter: Bool)
+    case programmer(Brouillon, le: Date)                    // V3 : un mot qui partira à cette heure-là
     case rentrer                                            // la visite finit, de mon côté
     case monEtat(EtatVisite)                                // où est ma créature (seulement pendant une visite)
 }

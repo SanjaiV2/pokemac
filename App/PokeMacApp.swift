@@ -158,6 +158,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         creature.surDemandeSociale = { [weak self] demande in self?.social.recevoir(demande) }
         social.surFaits = { [weak self] in self?.memoire?.progresser() }
         social.ouvrirAmis = { [weak self] in self?.ouvrirAmis() }
+        social.surSouvenir = { [weak self] texte in self?.memoire?.ajouterSouvenir(texte) }
         social.ouvrirRecap = { [weak self] in
             guard let self, let creature = self.fiche.modele.contenu else { return }
             self.journal.ouvrir(self.social.recap(semaine: self.memoire?.semaine() ?? (0, 0, 0)), creature: creature)

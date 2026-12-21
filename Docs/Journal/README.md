@@ -58,3 +58,4 @@
 - [2026-12-21 · B · V3-3 : la créature en visite](2026-12-21-B-visite-creature.md)
 - [2026-12-21 · B · V3-4 : l'interface des visites](2026-12-21-B-visite-interface.md)
 - [2026-12-21 · B · V3-5 et V3-6 : les interactions](2026-12-21-B-interactions.md)
+- [2026-12-21 · B · V3-7 à V3-10 : amitié, traces, mots programmés, Ancienne](2026-12-21-B-vague-3.md)

@@ -21,6 +21,8 @@ final class ServiceSocial {
     private(set) var aDemenage = false
     private(set) var motsGardes: [Message] = []
     private(set) var voyages: [Voyage] = []
+    /// Le lien avec chaque ami : mots, visites, minutes (niveau d'amitié).
+    private(set) var liens: [UUID: LienAmi] = [:]
     var nePasDeranger = false {
         didSet {
             guard nePasDeranger != oldValue else { return }
@@ -38,6 +40,9 @@ final class ServiceSocial {
     @ObservationIgnored var surFaits: (() -> Void)?
     @ObservationIgnored var ouvrirRecap: (() -> Void)?
     @ObservationIgnored var ouvrirAmis: (() -> Void)?
+    /// Une visite finie, un souvenir pour la fiche.
+    @ObservationIgnored var surSouvenir: ((String) -> Void)?
+    @ObservationIgnored private var debutsVisite: [UUID: Date] = [:]
 
     @ObservationIgnored private let client: ClientSupabase?
     /// Les visites en direct (V3).
@@ -69,6 +74,7 @@ final class ServiceSocial {
         self.horloge = horloge
         motsGardes = conservation.mots
         voyages = conservation.voyages
+        liens = Dictionary(uniqueKeysWithValues: conservation.liens.compactMap { cle, lien in UUID(uuidString: cle).map { ($0, lien) } })
         visites?.versCreature = { [weak self] in self?.versCreature?($0) }
         // Sans attendre Internet : le compte et les amis de la dernière fois.
         guard client?.aUneSession == true, let carnet = conservation.carnet else { return }
@@ -255,11 +261,33 @@ final class ServiceSocial {
                 conservation.compteurs.aEuUnAmi = true
                 surFaits?()
             }
-        case .message: compterMotsRecus(1)
-        case .boiteAuxLettres(let mots): compterMotsRecus(mots.count)
+        case .message(let mot):
+            compterMotsRecus(1)
+            lier(mot.expediteur.id) { $0.mots += 1 }
+        case .boiteAuxLettres(let mots):
+            compterMotsRecus(mots.count)
+            for mot in mots { lier(mot.expediteur.id) { $0.mots += 1 } }
+        case .visiteCommence(let visite): debutsVisite[visite.id] = horloge()
+        case .visiteFinie(let visite, _): finirVisite(visite)
         case .tocToc: conservation.compteurs.semaine.tocTocs += 1
         default: break
         }
+    }
+
+    private func lier(_ ami: UUID, _ modifier: (inout LienAmi) -> Void) {
+        var lien = liens[ami] ?? LienAmi()
+        modifier(&lien)
+        liens[ami] = lien
+        conservation.liens[ami.uuidString] = lien
+    }
+
+    /// Une visite qui avait commencé : elle compte pour le lien, et laisse un souvenir.
+    private func finirVisite(_ visite: Visite) {
+        guard let debut = debutsVisite.removeValue(forKey: visite.id) else { return }
+        let minutes = Int(horloge().timeIntervalSince(debut) / 60)
+        lier(visite.ami.id) { $0.visites += 1; $0.minutes += minutes }
+        let duree = minutes < 1 ? "moins d'une minute" : "\(minutes) min"
+        surSouvenir?(visite.role == .hote ? "Visite de \(visite.ami.pseudo), \(duree)" : "Chez \(visite.ami.pseudo), \(duree)")
     }
 
     private func compterMotsRecus(_ n: Int) {
@@ -453,6 +481,9 @@ final class ServiceSocial {
         case .ajouterAmi: ouvrirAmis?()
         case .allerVoir(let ami): tenter { try await self.allerVoir(ami) }
         case let .repondreVisite(id, accepter): tenter { try await self.visites?.repondre(id, accepter: accepter) }
+        case .programmer(let brouillon, let le):
+            conservation.programmes.append(MotProgramme(mot: BrouillonGarde(brouillon), le: le))
+            envoyerLesProgrammes()
         case .rentrer: Task { await visites?.rentrer() }
         case .monEtat(let etat): visites?.etat(etat)
         }
@@ -478,6 +509,7 @@ final class ServiceSocial {
             "papier": b.papier.rawValue, "emoji": b.emoji ?? NSNull(),
         ])
         conservation.compteurs.semaine.motsEnvoyes += 1
+        lier(b.destinataire) { $0.mots += 1 }
         versCreature?(.envoi(id: b.id, mode == "direct" ? .enRoute : .deposeDansSaBoite))
     }
 
@@ -513,7 +545,17 @@ final class ServiceSocial {
         if ville == nil { versCreature?(.meteo(.autre)) } else { releverMeteo() }
     }
 
+    /// Les mots dont l'heure est venue partent comme n'importe quel autre.
+    private func envoyerLesProgrammes() {
+        let maintenant = horloge()
+        let prets = conservation.programmes.filter { $0.le <= maintenant }
+        guard !prets.isEmpty else { return }
+        conservation.programmes.removeAll { $0.le <= maintenant }
+        for programme in prets { Task { await envoyer(programme.mot.brouillon) } }
+    }
+
     private func minute() {
+        envoyerLesProgrammes()
         let maintenant = horloge()
         if let rappel = sante.avancer(maintenant: maintenant, present: presence.sessionOuverte && !inactif) {
             versCreature?(.rappel(rappel))

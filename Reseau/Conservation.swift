@@ -108,6 +108,8 @@ final class Conservation {
     private let fichierCompteurs: FichierGarde<Compteurs>
     private let fichierAttente: FichierGarde<Attente>
     private let fichierCarnet: FichierGarde<Carnet?>
+    private let fichierLiens: FichierGarde<[String: LienAmi]>
+    private let fichierProgrammes: FichierGarde<[MotProgramme]>
 
     private(set) var mots: [Message]
     private(set) var voyages: [Voyage]
@@ -115,6 +117,10 @@ final class Conservation {
 
     var attente: Attente { didSet { if attente != oldValue { fichierAttente.ecrire(attente) } } }
     var carnet: Carnet? { didSet { if carnet != oldValue { fichierCarnet.ecrire(carnet) } } }
+    /// Ce qui lie chaque ami à toi (V3), par identifiant d'ami.
+    var liens: [String: LienAmi] { didSet { if liens != oldValue { fichierLiens.ecrire(liens) } } }
+    /// Les mots qui partiront à leur heure (V3).
+    var programmes: [MotProgramme] { didSet { if programmes != oldValue { fichierProgrammes.ecrire(programmes) } } }
 
     /// `fichier` : où ranger chaque fichier ; nil = rien n'est gardé (tests).
     init(fichier: @MainActor (String) -> URL? = { Dossier.fichier($0) }) {
@@ -128,6 +134,10 @@ final class Conservation {
         attente = fichierAttente.lire(sinon: Attente())
         fichierCarnet = FichierGarde(url: fichier("carnet.json"))
         carnet = fichierCarnet.lire(sinon: nil)
+        fichierLiens = FichierGarde(url: fichier("liens-amis.json"))
+        liens = fichierLiens.lire(sinon: [:])
+        fichierProgrammes = FichierGarde(url: fichier("mots-programmes.json"))
+        programmes = fichierProgrammes.lire(sinon: [])
     }
 
     func garder(_ message: Message) {

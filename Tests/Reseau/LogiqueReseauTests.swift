@@ -252,7 +252,7 @@ struct ProgressionV2Tests {
     @Test func adulteATrenteJours() {
         #expect(Progression.stade(joursActifs: 29, actuel: .jeune) == .jeune)
         #expect(Progression.stade(joursActifs: 30, actuel: .jeune) == .adulte)
-        #expect(Progression.stade(joursActifs: 400, actuel: .adulte) == .adulte)
+        #expect(Progression.stade(joursActifs: 179, actuel: .adulte) == .adulte)
     }
 }
 
@@ -345,5 +345,41 @@ struct LogiqueVisitesTests {
         """
         let vue = try JSONDecoder().decode(VueVisiteEchange.self, from: Data(json.utf8))
         #expect(vue.visite.role == .hote && vue.autre?.sens == -1 && vue.visite.ami.pseudo == "Hariz")
+    }
+}
+
+@Suite("V3 : amitié, programmation, Ancienne")
+struct LogiqueVague3Tests {
+    @Test func leNiveauMonteAvecLesMotsEtLesVisites() {
+        var lien = LienAmi()
+        #expect(lien.niveau == 0 && lien.nom == "Nouvel ami" && lien.progression == 0)
+        lien.mots = 5
+        #expect(lien.niveau == 1 && lien.nom == "Copain")
+        lien.visites = 2; lien.minutes = 30
+        #expect(lien.points == 60 && lien.niveau == 2)
+        lien.visites = 50
+        #expect(lien.niveau == 5 && lien.progression == 1)
+        #expect(LienAmi(visites: 0, minutes: 0, mots: 9).progression > 0.3)
+    }
+
+    @Test func ancienneA180Jours() {
+        #expect(Progression.stade(joursActifs: 179, actuel: .adulte) == .adulte)
+        #expect(Progression.stade(joursActifs: 180, actuel: .adulte) == .ancienne)
+        #expect(Progression.stade(joursActifs: 5, actuel: .ancienne) == .ancienne)   // elle ne régresse jamais
+        #expect(Progression.stade(joursActifs: 30, actuel: .bebe) == .adulte)
+    }
+
+    @Test func lesMotsProgrammesRestentApresUnRedemarrage() throws {
+        let dossier = FileManager.default.temporaryDirectory.appending(path: "pokemac-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let c = Conservation(fichier: { dossier.appending(path: $0) })
+        let b = Brouillon(id: UUID(), destinataire: UUID(), texte: "Bon anniversaire !", papier: .lettre, emoji: "🎉")
+        c.programmes = [MotProgramme(mot: BrouillonGarde(b), le: Date(timeIntervalSince1970: 1_900_000_000))]
+        let id = UUID().uuidString
+        c.liens[id] = LienAmi(visites: 1, minutes: 12, mots: 3)
+        let relu = Conservation(fichier: { dossier.appending(path: $0) })
+        #expect(relu.programmes.first?.mot.brouillon == b)
+        #expect(relu.liens[id]?.points == 28)
     }
 }

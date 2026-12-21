@@ -173,6 +173,7 @@ extension ControleurCreature {
             apparence.tenue.objets = nouveau.objetsPortes
             let grandit = avant.map { $0.stade != nouveau.stade } ?? false
             if grandit, !estCachee { feter(nouveau) } else { apparence.adulte = nouveau.estAdulte }
+            apparence.aura(nouveau.stade == .ancienne, couleur: apparence.teinte)
         }
         planter(nouveau)
     }

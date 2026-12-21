@@ -123,6 +123,7 @@ final class ControleurCreature {
         apparence.teindre(NSColor(red: r, green: v, blue: b, alpha: 1), brillante: profil.couleur.brillante)
         apparence.tenue.objets = profil.objetsPortes
         apparence.adulte = profil.estAdulte
+        apparence.aura(profil.stade == .ancienne, couleur: apparence.teinte)
         planter(profil)
     }
 
